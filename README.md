@@ -6,7 +6,7 @@
 > Upgrading? See [UPGRADING.md](UPGRADING.md) for the steps across each breaking change.
 
 📚 **Documentation:**  
-👉 https://fuzn.io/docs/testfuzn
+👉 https://fuznlabs.com/docs/testfuzn
 
 ## ✨ Key Features
 - 🧪 **One framework for all test types**  

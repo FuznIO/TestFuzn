@@ -97,7 +97,7 @@ internal class CockpitSink : ISinkPlugin
                 return true;
 
             var session = TestSession.Current;
-            string? suite = null;
+            var suite = _settings.Suite;
             string? targetEnvironment = null;
             string? executionEnvironment = null;
             string? nodeName = null;
@@ -106,8 +106,6 @@ internal class CockpitSink : ISinkPlugin
                 var configuration = session.Configuration;
                 if (configuration != null)
                 {
-                    if (configuration.Suite != null)
-                        suite = configuration.Suite.Name;
                     targetEnvironment = configuration.TargetEnvironment;
                     executionEnvironment = configuration.ExecutionEnvironment;
                 }

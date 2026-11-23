@@ -74,7 +74,7 @@ public class TestFuznRunnerCoreTests : Test
             .Step("The help names every argument the runner reads", context =>
             {
                 var help = string.Join(Environment.NewLine, TestFuznRunnerCore.HelpLines);
-                foreach (var argument in new[] { "--test-name=", "--target-environment=", "--execution-environment=", "--keep-last-n-runs=", "--cluster ", "--run-name=", "--cockpit-source=", "--runner=" })
+                foreach (var argument in new[] { "--test-name=", "--target-environment=", "--execution-environment=", "--keep-last-n-runs=", "--cluster ", "--cockpit-suite=", "--cockpit-source=", "--runner=" })
                     Assert.Contains(argument, help);
             });
     }

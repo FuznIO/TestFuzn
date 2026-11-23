@@ -10,7 +10,6 @@ internal class ClusterOptions
 
     public string Pool { get; set; } = "default";
     public int Workers { get; set; } = 1;
-    public TimeSpan ConnectionTimeout { get; set; } = ClusterProtocol.DefaultConnectionTimeout;
     public string? PackagePath { get; set; }
     public bool OpenBrowser { get; set; } = true;
 
@@ -25,9 +24,6 @@ internal class ClusterOptions
             throw new InvalidOperationException("TestFuzn:Cluster:Pool cannot be empty.");
         if (options.Workers < 1)
             throw new InvalidOperationException($"TestFuzn:Cluster:Workers must be at least 1, it is {options.Workers}.");
-        if (options.ConnectionTimeout <= TimeSpan.Zero)
-            options.ConnectionTimeout = ClusterProtocol.DefaultConnectionTimeout;
-
         return options;
     }
 }

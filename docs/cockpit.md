@@ -2,7 +2,7 @@
 
 Cockpit shows the results of all your test frameworks in one place. TestFuzn talks to it in three ways:
 
-- **The report:** send it with `cockpit upload --framework testfuzn` after the tests, like every other framework (see [Importing results](https://fuzn.io/docs/cockpit/importing-results) and Cockpit's Send results page). The command runs again safely: Cockpit imports a run once.
+- **The report:** send it with `cockpit upload --framework testfuzn` after the tests, like every other framework (see [Importing results](https://fuznlabs.com/docs/cockpit/importing-results) and Cockpit's Send results page). The command runs again safely: Cockpit imports a run once.
 - **Live data:** the Cockpit sink sends a load test's live charts while it runs.
 - **Cluster runs:** Cockpit is the hub (see [Cluster Runs](cluster-runs.md)); it imports a cluster run's report itself.
 
@@ -10,19 +10,22 @@ The sink is part of TestFuzn: there is no package to add and nothing to call in 
 
 ## When the Sink Sends
 
-Only when the run has all three settings. Pipelines set them; laptops do not, so developer runs stay out of Cockpit.
+Only when the run has all four settings. Pipelines set them; laptops do not, so developer runs stay out of Cockpit.
 
 | Setting | Where |
 |---------|-------|
 | URL | `TESTFUZN_COCKPIT_URL`, or `TestFuzn:Cockpit:Url` in appsettings |
 | API key | `TESTFUZN_COCKPIT_API_KEY`, or `TestFuzn:Cockpit:ApiKey` in appsettings (fine for a local Cockpit; keep a real key in the variable). The key belongs to a Cockpit project. |
-| Source | `--cockpit-source=<name>` or `TESTFUZN_COCKPIT_SOURCE` (the argument wins), Cockpit's name for the kind of run, e.g. `nightly`. Not in appsettings, so a local run does not go into the project's test runs by mistake. The argument needs the TestFuzn runner (`--runner=testfuzn` or `--cluster`) |
+| Suite | `--cockpit-suite=<name>` or `TESTFUZN_COCKPIT_SUITE` (the argument wins), the name of the suite in Cockpit. Never the suite name in code, so renaming it in code changes nothing in Cockpit. |
+| Source | `--cockpit-source=<name>` or `TESTFUZN_COCKPIT_SOURCE` (the argument wins), Cockpit's name for the kind of run, e.g. `nightly`. Not in appsettings, so a local run does not go into the project's test runs by mistake. The arguments need the TestFuzn runner (`--runner=testfuzn` or `--cluster`) |
+
+The suite and the source must exist in Cockpit. Create them on Cockpit's **Send results** page; Cockpit refuses a suite or source it does not have.
 
 Branch, commit and build number come from `TESTFUZN_COCKPIT_BRANCH`, `TESTFUZN_COCKPIT_COMMIT` and `TESTFUZN_COCKPIT_BUILD`, or from what GitHub Actions, Azure Pipelines and GitLab set. Without those, the branch and commit come from git, when the tests run inside a git repository.
 
 The log file is never sent, because it can be very large. Cockpit shows a link to it instead: set `TESTFUZN_COCKPIT_LOG_URL` to where the pipeline keeps the log, for example a build artifact. Without it, the link goes to the build page of GitHub Actions, Azure Pipelines or GitLab.
 
-In a [cluster run](cluster-runs.md) the sink does not run: the controller sends the live points itself, and the source, branch, commit, build number and log link go with the run as named fields. The API key stays on the machine that started the run.
+In a [cluster run](cluster-runs.md) the sink does not run: the controller sends the live points itself, and the suite, source, branch, commit, build number and log link go with the run as named fields. The API key stays on the machine that started the run.
 
 ## What the Sink Sends
 

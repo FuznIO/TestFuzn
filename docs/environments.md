@@ -90,9 +90,9 @@ You can create files that apply only when both execution and target environments
 
 ## Node-Specific Overrides
 
-You can have node-specific configuration. The **node name** comes from **Environment.MachineName**
+You can have node-specific configuration. The **node name** comes from **Environment.MachineName**, and the file name starts with `node-`.
 
-Example: `appsettings.node-worker-01.json`
+Example: on a machine named `worker-01`, TestFuzn loads `appsettings.node-worker-01.json`.
 
 ---
 
@@ -104,7 +104,7 @@ Environment and node-specific configuration files are loaded in a specific order
 2. `appsettings.exec-{executionEnv}.json` (optional)
 3. `appsettings.target-{targetEnv}.json` (optional)
 4. `appsettings.exec-{executionEnv}.target-{targetEnv}.json` (optional)
-5. `appsettings.{nodeName}.json` (optional)
+5. `appsettings.node-{nodeName}.json` (optional)
 
 ### Precedence Example
 
@@ -119,7 +119,7 @@ Files are loaded in this order (later values override earlier):
 2. `appsettings.exec-ci.json`
 3. `appsettings.target-staging.json`
 4. `appsettings.exec-ci.target-staging.json`
-5. `appsettings.worker-01.json`
+5. `appsettings.node-worker-01.json`
 
 See [Configuration](configuration.md) for details on `appsettings.json` structure and the `AppConfigurationManager` API.
 

@@ -7,6 +7,7 @@ jobs:
     env:
       TESTFUZN_COCKPIT_URL: https://cockpit.example.com
       TESTFUZN_COCKPIT_API_KEY: ${{ secrets.COCKPIT_API_KEY }}   # the project's API key; the run belongs to that project
+      TESTFUZN_COCKPIT_SUITE: Load tests   # required: the suite in Cockpit that gets the run
       TESTFUZN_COCKPIT_SOURCE: nightly     # required: Cockpit's name for the kind of run; without it, the run stops before it starts
     steps:
       - uses: actions/checkout@v4

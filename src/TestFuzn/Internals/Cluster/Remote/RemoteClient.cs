@@ -14,7 +14,6 @@ namespace Fuzn.TestFuzn.Internals.Cluster.Remote;
 // wait for its end and print the summary. Everything else about the run is in Cockpit.
 internal sealed class RemoteClient
 {
-    private const string RunNameArgument = "run-name";
     private static readonly TimeSpan ControllerJobPoll = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan QueuePoll = TimeSpan.FromSeconds(5);
 
@@ -35,8 +34,11 @@ internal sealed class RemoteClient
     public async Task<bool> Run()
     {
         var cancellationToken = _state.CancellationToken;
-        if (Cockpit.CockpitSettings.Load(_session.Configuration.AppConfiguration, _session.Cluster.Args).Source == null)
+        var settings = Cockpit.CockpitSettings.Load(_session.Configuration.AppConfiguration, _session.Cluster.Args);
+        if (settings.Source == null)
             throw new InvalidOperationException($"A cluster run needs a source, so Cockpit knows which runs to compare it with. Pass --{Cockpit.CockpitSettings.SourceArgument}=<name> or set {Cockpit.CockpitSettings.SourceVariable}, for example nightly-load.");
+        if (settings.Suite == null)
+            throw new InvalidOperationException($"A cluster run needs a suite: the name of the suite in Cockpit. Pass --{Cockpit.CockpitSettings.SuiteArgument}=<name> or set {Cockpit.CockpitSettings.SuiteVariable}.");
         using var cockpit = CockpitClientSettings.Connect(_session);
         _cockpitUrl = cockpit.Url;
 
@@ -49,7 +51,7 @@ internal sealed class RemoteClient
 
         Write($"Run [bold]{runId}[/] started on pool \"{_options.Pool}\" ({_options.Workers} worker{(_options.Workers == 1 ? "" : "s")}).");
 
-        var attachment = new RunAttachment(cockpit, runId, _options.ConnectionTimeout, liveUrl);
+        var attachment = new RunAttachment(cockpit, runId, ClusterProtocol.DefaultConnectionTimeout, liveUrl);
         attachment.Attach(_state);
 
         var entry = await attachment.WaitForEnd(cancellationToken, CancellationToken.None, elapsed => Write($"Running… {RunAttachment.FormatElapsed(elapsed)}"));
@@ -139,7 +141,6 @@ internal sealed class RemoteClient
         var entry = new RunEntry
         {
             RunId = runId,
-            Name = _session.Cluster.Args.TryGetValue(RunNameArgument, out var name) && name != ArgumentsParser.FlagValue ? name : null,
             TestName = testName,
             StartedBy = Environment.UserName,
             FromMachine = Environment.MachineName,
@@ -147,7 +148,7 @@ internal sealed class RemoteClient
             Workers = _options.Workers,
             TargetEnvironment = _session.Configuration.TargetEnvironment,
             StartedUtc = now,
-            ConnectionTimeoutSeconds = (int) _options.ConnectionTimeout.TotalSeconds
+            ConnectionTimeoutSeconds = (int) ClusterProtocol.DefaultConnectionTimeout.TotalSeconds
         };
 
         var cockpit = Cockpit.CockpitSettings.Load(_session.Configuration.AppConfiguration, _session.Cluster.Args);
@@ -164,7 +165,7 @@ internal sealed class RemoteClient
             TargetEnvironment = _session.Configuration.TargetEnvironment,
             Seed = Random.Shared.Next(),
             Entry = entry,
-            Suite = _session.Configuration.Suite.Name,
+            Suite = cockpit.Suite,
             Source = cockpit.Source,
             Branch = cockpit.Branch,
             Commit = cockpit.Commit,

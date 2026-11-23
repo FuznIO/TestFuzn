@@ -12,14 +12,15 @@ app and your test projects together.
 **1. Send the report with `cockpit upload`** after the tests, for example in CI:
 
 ```bash
-cockpit upload --framework testfuzn --source nightly
+cockpit upload --framework testfuzn --suite "My tests" --source nightly
 ```
 
 Cockpit's Send results page shows the full step for your CI. Cluster runs need no upload: Cockpit imports
 them itself when they end.
 
-**Cluster runs need a source.** Set `TESTFUZN_COCKPIT_SOURCE`, for example `nightly-load`. Without it the
-run stops before it starts. On your own machine, the branch and commit now come from git when no CI
+**Cockpit needs a suite and a source.** Set `TESTFUZN_COCKPIT_SUITE` and `TESTFUZN_COCKPIT_SOURCE`, for
+example `nightly-load`, and create both in Cockpit first (Send results). The suite name in code is no longer
+sent. Without them, live data is not sent and a cluster run stops before it starts. On your own machine, the branch and commit now come from git when no CI
 variable sets them.
 
 **2. Run one load test per cluster run.** With `--cluster` or `TESTFUZN_CLUSTER=true`, a second test in
@@ -40,7 +41,12 @@ makes one from the names (12 characters of a SHA-256 hash), and the XML reports 
 set by hand were left out of the report before. Two steps with the same id in a scenario, or two tests with
 the same id, now stop the test with an error that names both: give one of them another id.
 
-**7. Load errors are grouped by shape.** Error messages that differ only by an id, a decimal or a number of
+**7. Node files start with `node-`.** Rename `appsettings.{machine}.json` to `appsettings.node-{machine}.json`,
+for example `appsettings.worker-01.json` to `appsettings.node-worker-01.json`, and update the file name in
+the test project's `.csproj`. The old name is no longer loaded. The prefix stops a machine named, for example,
+`Development` from loading `appsettings.Development.json`.
+
+**8. Load errors are grouped by shape.** Error messages that differ only by an id, a decimal or a number of
 4 or more digits count as one error, shown with a placeholder: `Order {n} not found`. A step still keeps 10
 kinds of error; the rest now show as one `Other errors` row instead of being dropped, so the counts add up
 to the failed total.
@@ -231,7 +237,7 @@ dotnet remove package Fuzn.TestFuzn.Sinks.InfluxDB
 **3. Remove the `TestFuzn:InfluxDB` section** from your `appsettings*.json` files.
 
 **4. For live graphs**, run with `--runner=testfuzn` (see [Test Runners](docs/test-runners.md)), or send
-the data to Cockpit: set `TESTFUZN_COCKPIT_URL`, `TESTFUZN_COCKPIT_API_KEY` and `TESTFUZN_COCKPIT_SOURCE`.
+the data to Cockpit: set `TESTFUZN_COCKPIT_URL`, `TESTFUZN_COCKPIT_API_KEY`, `TESTFUZN_COCKPIT_SUITE` and `TESTFUZN_COCKPIT_SOURCE`.
 There is no package to add and nothing to call in `Startup` (see [Cockpit](docs/cockpit.md)).
 
 ---

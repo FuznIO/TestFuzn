@@ -40,7 +40,7 @@ internal class ClusterSessionInfo
 
     public LoadChildCoordinator? LoadChild { get; set; }
 
-    // Parsed command-line arguments, for the remote client's own options (--run-name, ...).
+    // Parsed command-line arguments, for the remote client's own options (--cockpit-suite, --cockpit-source).
     public Dictionary<string, string> Args { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public bool SinksEnabled => Role != ClusterRole.LoadChild && !RunLoadTestsOnCluster;

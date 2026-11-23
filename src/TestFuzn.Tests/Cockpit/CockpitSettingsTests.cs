@@ -29,6 +29,19 @@ public class CockpitSettingsTests : Test
                 var error = Assert.ThrowsExactly<InvalidOperationException>(() => CockpitSettings.Load(null, args));
                 Assert.AreEqual(CockpitSettings.SourceUsage, error.Message);
             })
+            .Step("--cockpit-suite=<name> sets the suite the same way", context =>
+            {
+                var args = new Dictionary<string, string> { [CockpitSettings.SuiteArgument] = "Checkout API" };
+
+                Assert.AreEqual("Checkout API", CockpitSettings.Load(null, args).Suite);
+            })
+            .Step("A bare --cockpit-suite is an error that shows how to pass the name", context =>
+            {
+                var args = new Dictionary<string, string> { [CockpitSettings.SuiteArgument] = Internals.ArgumentsParser.FlagValue };
+
+                var error = Assert.ThrowsExactly<InvalidOperationException>(() => CockpitSettings.Load(null, args));
+                Assert.AreEqual(CockpitSettings.SuiteUsage, error.Message);
+            })
             .Step("Without the argument, the source is the variable's, as before", context =>
             {
                 var expected = Environment.GetEnvironmentVariable(CockpitSettings.SourceVariable);

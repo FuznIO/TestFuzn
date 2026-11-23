@@ -88,6 +88,24 @@ public class LoadChildCoordinatorTests : Test
                     Directory.Delete(directory, recursive: true);
                 }
             })
+            .Step("A node file needs the node- prefix, so a machine name never loads another appsettings file", context =>
+            {
+                var directory = Directory.CreateTempSubdirectory("testfuzn-config").FullName;
+                try
+                {
+                    File.WriteAllText(Path.Combine(directory, "appsettings.json"), """{ "TestFuzn": { "Values": { "From": "base", "Other": "base" } } }""");
+                    File.WriteAllText(Path.Combine(directory, "appsettings.node-box.json"), """{ "TestFuzn": { "Values": { "From": "node" } } }""");
+                    File.WriteAllText(Path.Combine(directory, "appsettings.box.json"), """{ "TestFuzn": { "Values": { "Other": "unprefixed" } } }""");
+
+                    var root = new ConfigurationLoader().LoadConfigRoot(directory, "", "", "box");
+                    Assert.AreEqual("node", root["TestFuzn:Values:From"]);
+                    Assert.AreEqual("base", root["TestFuzn:Values:Other"]);
+                }
+                finally
+                {
+                    Directory.Delete(directory, recursive: true);
+                }
+            })
             .Step("Backslashes in data file paths become forward slashes", context =>
             {
                 Assert.AreEqual("InputData/users.csv", FileManager.NormalizePath(@"InputData\users.csv"));

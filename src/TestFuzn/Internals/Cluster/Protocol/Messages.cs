@@ -206,7 +206,6 @@ internal class RunControlReply
 internal class RunEntry
 {
     public string RunId { get; set; } = "";
-    public string? Name { get; set; }
     public string TestName { get; set; } = "";
     public string StartedBy { get; set; } = "";
     public string FromMachine { get; set; } = "";

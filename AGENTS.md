@@ -1,7 +1,7 @@
 # TestFuzn
 
 C# test framework: unit, end-to-end and load tests behind one fluent API. A scenario becomes a load test
-with `.Load().Simulations(...)`. User docs: `docs/` (copied to fuzn.io).
+with `.Load().Simulations(...)`. User docs: `docs/` (copied to fuznlabs.com).
 
 ## Build & test
 

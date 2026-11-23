@@ -69,7 +69,6 @@ The workers start your test exe. Its entry point comes from `Fuzn.TestFuzn.Adapt
     "Cluster": {
       "Pool": "playwright",
       "Workers": 3,
-      "ConnectionTimeout": "00:02:00",
       "PackagePath": null,
       "OpenBrowser": true
     },
@@ -82,7 +81,6 @@ The workers start your test exe. Its entry point comes from `Fuzn.TestFuzn.Adapt
 |---------|---------|---------|
 | `Pool` | `default` | Which workers run the test |
 | `Workers` | `1` | How many workers share the load |
-| `ConnectionTimeout` | 2 min | How long a silence may last before it counts as lost (a worker, the controller, or your attached client) |
 | `PackagePath` | – | A folder to upload instead of your `bin` folder, e.g. a `dotnet publish -r linux-x64` output when native packages only copy files for your own OS |
 | `OpenBrowser` | `true` | Opens the run's live page in your browser when the run is handed to the pool. Never on a CI server (`CI`, `TF_BUILD`, `GITHUB_ACTIONS` and the like are set). Useful in Visual Studio, whose Test Explorer shows the output only when the test ends |
 
@@ -95,15 +93,14 @@ The workers start your test exe. Its entry point comes from `Fuzn.TestFuzn.Adapt
 
 A key in `appsettings.json` is fine for a local Cockpit, so other developers can run without setting anything up. For a real Cockpit, keep the key in `TESTFUZN_COCKPIT_API_KEY`. Workers, and the controller on one of them, use the worker key (see [Set Up Worker Machines](worker-setup.md)); the API key stays on your machine.
 
-Every cluster run needs a source (`--cockpit-source=<name>` or `TESTFUZN_COCKPIT_SOURCE`, e.g. `nightly-load`): Cockpit's name for the kind of run, so it knows which runs to compare. Without one, the run stops before it starts. While the run goes on, it shows on Cockpit's cluster page. When it ends, Cockpit imports the report itself and the run goes into the project's test runs, with the branch, commit and build number of your machine or pipeline. On your own machine, the branch and commit come from git.
+Every cluster run needs a suite (`--cockpit-suite=<name>` or `TESTFUZN_COCKPIT_SUITE`) and a source (`--cockpit-source=<name>` or `TESTFUZN_COCKPIT_SOURCE`, e.g. `nightly-load`): the suite in Cockpit that gets the run, and Cockpit's name for the kind of run, so it knows which runs to compare. Both must exist in Cockpit. Without them, the run stops before it starts. While the run goes on, it shows on Cockpit's cluster page. When it ends, Cockpit imports the report itself and the run goes into the project's test runs, with the branch, commit and build number of your machine or pipeline. On your own machine, the branch and commit come from git.
 
 ---
 
 ## Running
 
 ```bash
-dotnet run --project MyTests -- --cluster --cockpit-source=soak                        # run, wait, print the result
-dotnet run --project MyTests -- --cluster --cockpit-source=soak --run-name="Soak test" # the same, with a name on Cockpit's cluster page
+dotnet run --project MyTests -- --cluster --cockpit-suite=Load --cockpit-source=soak  # run, wait, print the result
 ```
 
 - `--cluster` (or `TESTFUZN_CLUSTER=true`) prints the link to the live charts, a `Running…` line every 30 s, then the summary, the error and the link to the run in Cockpit, and exits with pass or fail.
@@ -201,7 +198,7 @@ await Scenario()
 |---------|------------|-----------------|
 | Execution environment | The machine | Each worker's own `TESTFUZN_EXECUTION_ENVIRONMENT`, set where the worker app starts |
 | Target environment | The run | Chosen on your machine and sent to the controller and every worker |
-| Node name | The machine | Each worker loads its own `appsettings.{machine}.json` |
+| Node name | The machine | Each worker loads its own `appsettings.node-{machine}.json` |
 
 ---
 

@@ -10,7 +10,7 @@ Agents that use [Context7](https://context7.com) can also look up the TestFuzn d
 ```text
 Add TestFuzn to this .NET solution.
 
-Read https://fuzn.io/docs/testfuzn/getting-started first and follow it exactly.
+Read https://fuznlabs.com/docs/testfuzn/getting-started first and follow it exactly.
 
 - Create a test project <name>.Tests with MSTest.Sdk and .NET 10, or use <existing test project>.
 - Add the packages Fuzn.TestFuzn, Fuzn.TestFuzn.Adapters.MSTest and Fuzn.TestFuzn.Plugins.Http.
@@ -26,10 +26,10 @@ Read https://fuzn.io/docs/testfuzn/getting-started first and follow it exactly.
 Write a TestFuzn test for <what to test, e.g. "creating and reading a product through POST and GET /api/products">.
 
 Read these pages first:
-https://fuzn.io/docs/testfuzn/scenarios
-https://fuzn.io/docs/testfuzn/steps
-https://fuzn.io/docs/testfuzn/shared-data
-https://fuzn.io/docs/testfuzn/http-testing
+https://fuznlabs.com/docs/testfuzn/scenarios
+https://fuznlabs.com/docs/testfuzn/steps
+https://fuznlabs.com/docs/testfuzn/shared-data
+https://fuznlabs.com/docs/testfuzn/http-testing
 
 Rules:
 - A class that inherits from Test, a [Test] method, and await Scenario() with one .Step("name", ...) per action.
@@ -48,9 +48,9 @@ Write a TestFuzn load test for <what to load, e.g. "GET /api/products">: <load, 
 It must pass when <goal, e.g. "no iteration fails and p99 is under 500 ms">.
 
 Read these pages first:
-https://fuzn.io/docs/testfuzn/scenarios
-https://fuzn.io/docs/testfuzn/load-testing
-https://fuzn.io/docs/testfuzn/test-runners
+https://fuznlabs.com/docs/testfuzn/scenarios
+https://fuznlabs.com/docs/testfuzn/load-testing
+https://fuznlabs.com/docs/testfuzn/test-runners
 
 Rules:
 - A load test is a normal scenario with .Load().Simulations(...). Reuse the steps of an existing test when one fits.

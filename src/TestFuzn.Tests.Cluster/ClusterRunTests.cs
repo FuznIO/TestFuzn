@@ -71,9 +71,9 @@ public class ClusterRunTests : Test
         await Scenario()
             .Step("A second run that needs the same workers waits in the queue, then runs and passes", async context =>
             {
-                var first = RunClient("--cluster", "--run-name=e2e queue first", "--test-name=" + TestClass + "Steady_load");
+                var first = RunClient("--cluster", "--test-name=" + TestClass + "Steady_load");
                 await Task.Delay(TimeSpan.FromSeconds(8));
-                var second = await RunClient("--cluster", "--run-name=e2e queue second", "--test-name=" + TestClass + "Fixed_load_with_warmup");
+                var second = await RunClient("--cluster", "--test-name=" + TestClass + "Fixed_load_with_warmup");
                 var firstRun = await first;
 
                 Assert.AreEqual(0, firstRun.ExitCode, firstRun.Output);
@@ -117,6 +117,7 @@ public class ClusterRunTests : Test
         // An automated run: no live page in the browser for each client this test starts.
         startInfo.Environment["CI"] = "true";
         startInfo.Environment["TESTFUZN_COCKPIT_SOURCE"] = "e2e-cluster";
+        startInfo.Environment["TESTFUZN_COCKPIT_SUITE"] = "TestFuzn Cluster";
         foreach (var variable in environment)
             startInfo.Environment[variable.Key] = variable.Value;
 

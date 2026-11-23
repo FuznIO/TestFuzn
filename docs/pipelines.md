@@ -11,6 +11,7 @@ jobs:
     env:
       TESTFUZN_COCKPIT_URL: https://cockpit.example.com
       TESTFUZN_COCKPIT_API_KEY: ${{ secrets.COCKPIT_API_KEY }}
+      TESTFUZN_COCKPIT_SUITE: Load tests
       TESTFUZN_COCKPIT_SOURCE: nightly
     steps:
       - uses: actions/checkout@v4
@@ -25,9 +26,9 @@ The same file is in [`examples/cluster/github-actions.yml`](../examples/cluster/
 
 ## Results in Cockpit
 
-A cluster run needs `TESTFUZN_COCKPIT_SOURCE`; without it the run stops before it starts. The run goes into the project's test runs when it ends: Cockpit imports the report itself, with the branch, commit and build number of the pipeline. No upload step is needed.
+A cluster run needs `TESTFUZN_COCKPIT_SUITE` and `TESTFUZN_COCKPIT_SOURCE`, and both must exist in Cockpit; without them the run stops before it starts. The run goes into the project's test runs when it ends: Cockpit imports the report itself, with the branch, commit and build number of the pipeline. No upload step is needed.
 
-Standard tests, and load tests that run on the build agent itself, send their report with `cockpit upload` (see [Importing results](https://fuzn.io/docs/cockpit/importing-results)).
+Standard tests, and load tests that run on the build agent itself, send their report with `cockpit upload` (see [Importing results](https://fuznlabs.com/docs/cockpit/importing-results)).
 
 ---
 

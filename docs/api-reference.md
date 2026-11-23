@@ -94,7 +94,6 @@
 | Argument | Description |
 |----------|-------------|
 | `--cluster` | Run the load test on the pool's workers (or `TESTFUZN_CLUSTER=true`) |
-| `--run-name="..."` | A readable name on Cockpit's cluster page |
 
 ---
 

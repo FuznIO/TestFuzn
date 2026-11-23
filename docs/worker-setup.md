@@ -9,6 +9,8 @@ Workers belong to no test project: every run brings its own build. Set a machine
 
 Many tools download what they need at run time (Playwright browsers with `InstallPlaywright`), so usually only OS libraries need a few Dockerfile lines.
 
+Every plugin in your `Startup` starts on every worker, whatever the test uses. So the workers need what those plugins need: with `UsePlaywright`, a browser and its OS libraries, even for a load test that opens no page. Keep load tests in a project without Playwright if your workers have no browsers.
+
 ---
 
 ## Cockpit
@@ -41,7 +43,7 @@ testfuzn-worker --pool playwright --work-dir /work
 - Before it runs a build, the worker hashes the unpacked files again and refuses a build that does not match its hash.
 - Builds land in `<work-dir>/runs/<runId>` and are deleted after the run. Logs land in `<work-dir>/results/load` and `<work-dir>/results/controller`; a run's report shows where.
 - On SIGTERM (e.g. a pod deletion) the worker stops its children and kills them after 30 s.
-- A load child whose controller goes quiet for the connection timeout stops by itself, so a lost controller never blocks a worker. The same happens when the worker cannot reach Cockpit for that long.
+- A load child whose controller goes quiet for 2 minutes stops by itself, so a lost controller never blocks a worker. The same happens when the worker cannot reach Cockpit for that long.
 
 ---
 

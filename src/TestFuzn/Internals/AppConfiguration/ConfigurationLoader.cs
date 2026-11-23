@@ -8,9 +8,13 @@ internal class ConfigurationLoader : IConfigurationLoader
 
     public IConfigurationRoot LoadConfigRoot(string executionEnvironment, string targetEnvironment, string nodeName)
     {
+        return LoadConfigRoot(Directory.GetCurrentDirectory(), executionEnvironment, targetEnvironment, nodeName);
+    }
+
+    internal IConfigurationRoot LoadConfigRoot(string basePath, string executionEnvironment, string targetEnvironment, string nodeName)
+    {
         lock (_configLocker)
         {
-            var basePath = Directory.GetCurrentDirectory();
             var builder = new ConfigurationBuilder()
                                 .SetBasePath(basePath)
                                 .AddJsonFile("appsettings.json", optional: true, reloadOnChange: false);
@@ -24,8 +28,9 @@ internal class ConfigurationLoader : IConfigurationLoader
             if (!string.IsNullOrEmpty(executionEnvironment) && !string.IsNullOrEmpty(targetEnvironment))
                 builder.AddJsonFile(FindFile(basePath, $"appsettings.exec-{executionEnvironment}.target-{targetEnvironment}.json"), optional: true, reloadOnChange: false);
 
+            // The node- prefix keeps a machine named e.g. "Development" from loading appsettings.Development.json.
             if (!string.IsNullOrEmpty(nodeName))
-                builder.AddJsonFile(FindFile(basePath, $"appsettings.{nodeName}.json"), optional: true, reloadOnChange: false);
+                builder.AddJsonFile(FindFile(basePath, $"appsettings.node-{nodeName}.json"), optional: true, reloadOnChange: false);
 
             var configRoot = builder.Build();
 
