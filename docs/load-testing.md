@@ -138,13 +138,13 @@ Available properties on `WarmupStats`:
 
 ## Watching a Load Test Run
 
-Under the default MSTest runner there is no console output while a load test runs. Pass `--runner=testfuzn` to run it under TestFuzn's own runner instead, which prints live statistics as the test executes. See [Test Runners](test-runners.md).
+Under the default MSTest runner there is no console output while a load test runs. Run it with `testfuzn` as the first argument, e.g. `dotnet run --project <test project> -- testfuzn <full test name>`, to run it under TestFuzn's own runner instead, which prints live statistics as the test executes. To watch it in Cockpit under any runner, add `--cockpit`. See [Test Runners](test-runners.md).
 
 To run the load on other machines, see [Cluster Runs](cluster-runs.md).
 
 Under the MSTest runner, tests can run in parallel. That is fine for short load tests. Mark a long load test with `[DoNotParallelize]`, so it runs alone and other tests do not take its CPU and change its numbers. The TestFuzn runner runs one test at a time.
 
-In the load report, the charts over time show each interval on its own: the iterations per second (ok, failed and the planned target), the P50, P95 and P99 duration, and the virtual users, which is the average number of iterations running at the same time. Each point covers the iterations that ended since the point before. A spike late in a long run therefore shows. A run keeps at most 100 points, evenly spread: 3 s apart at first, and further apart as the run gets longer. The snapshot table shows the totals from the start of the measurement.
+In the load report, the charts over time show each interval on its own: the iterations per second (ok, failed and the planned target), the P50, P95 and P99 duration, and the virtual users, which is the average number of iterations running at the same time (an iteration that still runs counts too). Each point covers the iterations that ended since the point before. A spike late in a long run therefore shows. A point is written also when no iteration ended, so a pause or a system that hangs shows as 0 iterations per second. A run keeps at most 100 points, evenly spread: 3 s apart at first, and further apart as the run gets longer. The snapshot table shows the totals from the start of the measurement.
 
 ## Run-Once Hooks
 
@@ -172,6 +172,7 @@ Define load patterns to simulate real-world traffic. A **rate** is iterations st
 | `FixedLoad(rate, interval, duration)` | Starts `rate` iterations per interval |
 | `GradualLoadIncrease(startRate, endRate, duration)` | Changes the rate per second evenly from `startRate` to `endRate`; a lower `endRate` ramps down |
 | `FixedConcurrentLoad(count, duration)` | Keeps `count` iterations running at the same time (virtual users) |
+| `GradualConcurrentLoadIncrease(startCount, endCount, duration)` | Changes the number running at the same time (virtual users) evenly from `startCount` to `endCount`; a lower `endCount` ramps down |
 | `RandomLoadPerSecond(minRate, maxRate, duration)` | Starts a random number per second, between `minRate` and `maxRate` |
 | `Pause(duration)` | Starts nothing |
 
@@ -233,6 +234,22 @@ simulations.FixedConcurrentLoad(
 );
 ```
 
+### Gradual Concurrent Load Increase
+
+Change the number of iterations running at the same time evenly over a duration. Use it to ramp virtual users up before a steady load, and down after it:
+
+```csharp
+simulations.GradualConcurrentLoadIncrease(
+    startCount: 0,                         // no virtual users at the start
+    endCount: 200,                         // 200 virtual users at the end
+    duration: TimeSpan.FromMinutes(2)
+);
+simulations.FixedConcurrentLoad(200, TimeSpan.FromMinutes(10));              // the same 200 keep running
+simulations.GradualConcurrentLoadIncrease(200, 0, TimeSpan.FromMinutes(1));  // ramps down
+```
+
+The simulations share their virtual users: the fixed load above goes on with the 200 that the ramp started. When the count goes down, no new iteration starts until enough have ended; a running iteration is never stopped.
+
 ### Random Load Per Second
 
 Start a random number of iterations each second, spread over the second:
@@ -281,7 +298,7 @@ See [Warmup > Assert While Warming Up](#assert-while-warming-up) above.
 
 ### Assert While Running
 
-Continuous validation during the test. If assertion fails, the test stops:
+Validation during the test. It runs now and then while the iterations run (about once per second), and once more when the last iteration has ended. If the assertion fails, the test stops:
 
 ```csharp
 .Load().AssertWhileRunning((context, stats) =>
@@ -327,7 +344,7 @@ On `Ok` and `Failed`:
 | Metric | Description |
 |--------|-------------|
 | `Count` | Number of iterations (or step runs) |
-| `PerSecond` | Iterations (or step runs) per second |
+| `PerSecond` | Iterations (or step runs) per second, with decimals (e.g. `0.4`) |
 | `DurationMin` | Shortest duration |
 | `DurationMax` | Longest duration |
 | `DurationMean` | Average duration |

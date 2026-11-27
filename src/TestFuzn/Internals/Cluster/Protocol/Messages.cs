@@ -38,6 +38,10 @@ internal class ControllerJob
     public int Protocol { get; set; } = ClusterProtocol.Version;
     public string RunId { get; set; } = "";
     public string TestName { get; set; } = "";
+
+    // The group and name as in the report, so Cockpit shows the test the same way as in its test lists.
+    public string? GroupName { get; set; }
+    public string? DisplayName { get; set; }
     public string EntryAssembly { get; set; } = "";
     public Dictionary<string, string> Builds { get; set; } = new();
     public string Pool { get; set; } = "";
@@ -54,7 +58,7 @@ internal class ControllerJob
     public string? Branch { get; set; }
     public string? Commit { get; set; }
     public string? BuildNumber { get; set; }
-    public string? LogUrl { get; set; }
+    public string? BuildUrl { get; set; }
 
     public string? ControllerWorkerId { get; set; }
 

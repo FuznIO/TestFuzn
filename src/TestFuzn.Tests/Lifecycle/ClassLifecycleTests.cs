@@ -12,6 +12,7 @@ public class ClassLifecycleTests : Test, IBeforeClass, IAfterClass, IBeforeTest
 
     public Task BeforeClass(Context context)
     {
+        Assert.IsNull(context.Info.TestName);
         Interlocked.Increment(ref BeforeClassCallCount);
         return Task.CompletedTask;
     }

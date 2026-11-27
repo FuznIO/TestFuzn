@@ -24,7 +24,7 @@
 - ✅ **MSTest compatible**  
   Built-in support for the widely used MSTest framework — reuse what you already know and love.
 - 🖥️ **Live load test view**  
-  Run load tests with `--runner=testfuzn` and watch the phases, per-step stats and errors live in the terminal, with the same sections and names as the HTML report.
+  Run a load test from the terminal (`dotnet run --project <test project> -- testfuzn <full test name>`) and watch the phases, per-step stats and errors live in the terminal, with the same sections and names as the HTML report.
 
 ## 🚀 A Quick Look
 
@@ -97,7 +97,7 @@ Now make it a load test — same scenario, same steps, two extra lines:
 
 That's the whole idea: the test you already wrote becomes the load test. No second tool, no rewriting your scenario in another DSL — and you get response-time percentiles, throughput and an HTML report out of it.
 
-Other simulations include `OneTimeLoad`, `GradualLoadIncrease`, `FixedConcurrentLoad` and `RandomLoadPerSecond`. See [Load Testing](docs/load-testing.md) for the full set.
+Other simulations include `OneTimeLoad`, `GradualLoadIncrease`, `FixedConcurrentLoad`, `GradualConcurrentLoadIncrease` and `RandomLoadPerSecond`. See [Load Testing](docs/load-testing.md) for the full set.
 
 ## 📦 NuGet Packages
 

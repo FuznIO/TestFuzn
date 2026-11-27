@@ -123,8 +123,8 @@ internal static class LoadSummaryLayout
     private static RenderedLine TitleLine(Scenario scenario, ScenarioLoadResult result, int scenarioNumber, int scenarioCount, int width, ColorMode colorMode)
     {
         var title = scenarioCount == 1
-            ? LiveDashboardLayout.ScenarioTitlePrefix + NameOf(scenario.Name)
-            : "Scenario " + scenarioNumber + " - " + NameOf(scenario.Name);
+            ? LiveDashboardLayout.ScenarioTitlePrefix + DisplayText.Readable(scenario.Name)
+            : "Scenario " + scenarioNumber + " - " + DisplayText.Readable(scenario.Name);
 
         return LiveDashboardLayout.TitleLine(title, LiveDashboardLayout.StatusMarkup(result.Status, isCompleted: true, spinnerGlyph: null),
             result.TestRunTotalDuration(), width, colorMode);
@@ -216,7 +216,7 @@ internal static class LoadSummaryLayout
     private static IReadOnlyList<RenderedLine> TotalsLines(ScenarioLoadResult result, int width, ColorMode colorMode)
     {
         return LiveDashboardLayout.TotalsLines(result.Count, result.Ok.Count, result.Failed.Count,
-            result.Ok.PerSecond, result.HasWarmupStep(), (long)result.WarmupOkCount + result.WarmupFailedCount, width, colorMode);
+            result.PerSecond, result.HasWarmupStep(), (long)result.WarmupOkCount + result.WarmupFailedCount, width, colorMode);
     }
 
     private static List<string?> ErrorLines(ScenarioLoadResult result, int width)

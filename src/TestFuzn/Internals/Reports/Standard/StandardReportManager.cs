@@ -20,10 +20,7 @@ internal class StandardReportManager
         var groupResults = standardResultsManager.GetSuiteResults();
 
         var data = new StandardReportData();
-        data.Suite = new Contracts.Reports.SuiteInfo();
-        data.Suite.Name = _testSession.Configuration.Suite.Name;
-        data.Suite.Id = _testSession.Configuration.Suite.Id;
-        data.Suite.Metadata = _testSession.Configuration.Suite.Metadata;
+        data.SuiteName = _testSession.Configuration.SuiteName;
         data.TestRunId = _testSession.TestRunId;
         data.TestRunStartTime = _testSession.TestRunStartTime;
         data.TestRunEndTime = _testSession.TestRunEndTime;

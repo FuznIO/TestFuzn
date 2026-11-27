@@ -47,27 +47,16 @@ internal class StandardXmlReportWriter : IStandardReport
                 writer.WriteElementString("TargetEnvironment", _testSession.Configuration?.TargetEnvironment);
                 writer.WriteElementString("StartTime", reportData.TestRunStartTime.ToString("o"));
                 writer.WriteElementString("EndTime", reportData.TestRunEndTime.ToString("o"));
+                var runLog = _testSession.RunLog.ToText(true, _testSession.FullLogLocation);
+                if (runLog != null)
+                    writer.WriteElementString("Log", runLog);
 
                 var runSummary = ComputeSummary(reportData.GroupResults.Values);
                 WriteSummary(writer, runSummary);
 
                 writer.WriteStartElement("Suite");
                 {
-                    writer.WriteElementString("Name", reportData.Suite.Name);
-                    writer.WriteElementString("Id", reportData.Suite.Id);
-
-                    if (reportData.Suite.Metadata != null)
-                    {
-                        writer.WriteStartElement("Metadata");
-                        foreach (var metadata in reportData.Suite.Metadata)
-                        {
-                            writer.WriteStartElement("Property");
-                            writer.WriteElementString("Key", metadata.Key);
-                            writer.WriteElementString("Value", metadata.Value);
-                            writer.WriteEndElement();
-                        }
-                        writer.WriteEndElement();
-                    }
+                    writer.WriteElementString("Name", reportData.SuiteName);
 
                     WriteSummary(writer, runSummary);
 
@@ -166,6 +155,9 @@ internal class StandardXmlReportWriter : IStandardReport
         writer.WriteElementString("CleanupStartTime", testResult.CleanupStartTime.ToString("o"));
         writer.WriteElementString("CleanupEndTime", testResult.CleanupEndTime.ToString("o"));
         writer.WriteElementString("CleanupDuration", testResult.CleanupDuration().ToString(@"hh\:mm\:ss\.fff"));
+
+        if (testResult.Log != null)
+            writer.WriteElementString("Log", testResult.Log);
 
         if (testResult.TestType == TestType.Load)
         {

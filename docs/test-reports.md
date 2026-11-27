@@ -12,6 +12,7 @@ The HTML reports look like [Cockpit](cockpit.md), so a run reads the same in bot
 |------|-------------|
 | `TestReport.html` | Visual HTML report with test status, step details, comments, and attachments |
 | `TestReport.xml` | Machine-readable XML report for CI/CD integration |
+| `TestFuzn_Log.log` | The full log of the run. Each test's short log is in both reports (see [Logging](steps.md#logging)) |
 
 ---
 
@@ -50,8 +51,9 @@ By default, reports are saved under a `TestFuznResults` directory in the test ex
 ```
 
 You can override the location with:
+- Command line (after `testfuzn <test name>`): `--results-directory=<path>`. Under `dotnet test`, `--results-directory` is MSTest's own option
 - Environment variable: `TESTFUZN_RESULTS_DIRECTORY`
-- Command line: `--results-directory <path>`
+- appsettings: `TestFuzn:ResultsDirectory`
 
 When a custom results directory is supplied, the extra `TestFuznResults` segment is **not** appended — TestFuzn writes directly into the directory you specified:
 
@@ -64,23 +66,34 @@ When a custom results directory is supplied, the extra `TestFuznResults` segment
 By default, TestFuzn keeps the last **10 test runs** per assembly and automatically deletes older ones during cleanup. Only directories created by TestFuzn (identified by an internal `.testfuzn` marker file) are deleted.
 
 To change the retention limit:
+- Command line: `--keep-last-n-runs=<number>` (`dotnet test`, the test exe, or after `testfuzn <test name>`)
 - Environment variable: `TESTFUZN_KEEP_LAST_N_RUNS`
-- Command line: `--keep-last-n-runs <number>`
+- appsettings: `TestFuzn:KeepLastNRuns`
 
 Set to `0` to disable cleanup and keep all runs.
 
 ---
 
-## `[Group]` Attribute
+## Groups
 
-Specifies the group name for a test class. Tests in the same group are reported together.  
-If not specified, the fully qualified class name (namespace + class name) is used.
+The group is the full class name, as it is in the code: `MyApp.Tests.Api.ProductHttpTests`. Reports show
+`_` as a space. To regroup tests, move them to another namespace or class. For more ways to slice tests,
+use [`[Tags]`](filtering.md#tags-attribute).
+
+---
+
+## Suite Name
+
+The reports show the suite name at the top. It is the test assembly name unless you set it in `Startup`:
 
 ```csharp
-[TestClass]
-[Group("Product API Tests")]
-public class ProductHttpTests : Test { ... }
+public void Configure(TestFuznConfiguration configuration)
+{
+    configuration.SuiteName = "Product API Tests";
+}
 ```
+
+Cockpit does not use this name: it takes the suite from `--cockpit-suite`. See [Cockpit](cockpit.md).
 
 ---
 

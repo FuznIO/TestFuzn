@@ -147,7 +147,7 @@ internal static class LiveDashboardLayout
 
     private static void AddSingleScenario(List<RenderedLine> lines, LiveMetricsSnapshot snapshot, int width, ColorMode colorMode, string? spinnerGlyph)
     {
-        lines.Add(TitleLine(ScenarioTitlePrefix + snapshot.ScenarioName, StatusMarkup(snapshot, spinnerGlyph), snapshot.Duration, width, colorMode));
+        lines.Add(TitleLine(ScenarioTitlePrefix + DisplayText.Readable(snapshot.ScenarioName), StatusMarkup(snapshot, spinnerGlyph), snapshot.Duration, width, colorMode));
         lines.Add(BlankLine);
 
         if (snapshot.Description.Length > 0)
@@ -229,7 +229,7 @@ internal static class LiveDashboardLayout
                 PhaseName(snapshot),
                 StatusMarkup(snapshot, spinnerGlyph),
                 FormatCount((long)snapshot.Ok.Count + snapshot.Failed.Count),
-                FormatCount(snapshot.PerSecond),
+                FormatRate(snapshot.PerSecond),
                 snapshot.Ok.DurationMean.ToTestFuznDuration(),
                 snapshot.Ok.DurationMedian.ToTestFuznDuration(),
                 snapshot.Ok.DurationPercentile95.ToTestFuznDuration(),
@@ -287,14 +287,14 @@ internal static class LiveDashboardLayout
             snapshot.PerSecond, snapshot.HasWarmup, (long)snapshot.WarmupOkCount + snapshot.WarmupFailedCount, width, colorMode);
     }
 
-    internal static IReadOnlyList<RenderedLine> TotalsLines(long total, int okCount, int failedCount, int perSecond, bool hasWarmup, long warmupCount, int width, ColorMode colorMode)
+    internal static IReadOnlyList<RenderedLine> TotalsLines(long total, int okCount, int failedCount, double perSecond, bool hasWarmup, long warmupCount, int width, ColorMode colorMode)
     {
         var parts = new List<string>
         {
             "[" + SecondaryStyle + "]" + TotalLabel + "[/] " + FormatCount(total),
             "[" + SecondaryStyle + "]" + SuccessfulLabel + "[/] [" + OkStyle + "]" + FormatCount(okCount) + "[/] " + PercentageMarkup(okCount, total),
             "[" + SecondaryStyle + "]" + FailedLabel + "[/] [" + FailedStyle + "]" + FormatCount(failedCount) + "[/] " + PercentageMarkup(failedCount, total),
-            "[" + SecondaryStyle + "]" + PerSecondLabel + "[/] " + FormatCount(perSecond)
+            "[" + SecondaryStyle + "]" + PerSecondLabel + "[/] " + FormatRate(perSecond)
         };
 
         if (hasWarmup)
@@ -461,7 +461,7 @@ internal static class LiveDashboardLayout
         {
             var groupName = group.Key;
             if (scenarioName != null)
-                groupName = scenarioName + " · " + groupName;
+                groupName = scenarioName + " - " + groupName;
 
             lines.Add(MetricsTableLayout.Styled(FailedStyle, MarkupParser.Escape(groupName) + ":"));
             foreach (var error in group)
@@ -504,6 +504,17 @@ internal static class LiveDashboardLayout
             return rate.ToString("0.0", CultureInfo.InvariantCulture);
 
         return rate.ToString("0", CultureInfo.InvariantCulture);
+    }
+
+    // Whole numbers from 100, one decimal from 10, two below: a slow rate such as 0.4 still shows.
+    internal static string FormatRate(double rate)
+    {
+        if (rate >= 100)
+            return rate.ToString("0", CultureInfo.InvariantCulture);
+        if (rate >= 10)
+            return rate.ToString("0.#", CultureInfo.InvariantCulture);
+
+        return rate.ToString("0.##", CultureInfo.InvariantCulture);
     }
 
     internal static string FormatCount(long count)

@@ -38,7 +38,7 @@ public class Context
     /// <summary>
     /// Gets the service provider for resolving dependencies from the IoC container.
     /// </summary>
-    public IServiceProvider ServicesProvider => IterationState.ServiceProvider;
+    public IServiceProvider ServiceProvider => IterationState.ServiceProvider;
 
     /// <summary>
     /// Gets the file manager for loading test data from CSV and JSON files.

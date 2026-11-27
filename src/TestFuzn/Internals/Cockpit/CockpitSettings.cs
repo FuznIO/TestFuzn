@@ -2,69 +2,66 @@ namespace Fuzn.TestFuzn.Internals.Cockpit;
 
 internal class CockpitSettings
 {
-    public const string UrlVariable = Cluster.Protocol.CockpitConnection.UrlVariable;
-    public const string ApiKeyVariable = Cluster.Protocol.CockpitConnection.ApiKeyVariable;
-    public const string SourceVariable = "TESTFUZN_COCKPIT_SOURCE";
-    public const string SourceArgument = "cockpit-source";
-    public const string SourceUsage = "--" + SourceArgument + " requires a value: --" + SourceArgument + "=<name>";
-    public const string SuiteVariable = "TESTFUZN_COCKPIT_SUITE";
-    public const string SuiteArgument = "cockpit-suite";
-    public const string SuiteUsage = "--" + SuiteArgument + " requires a value: --" + SuiteArgument + "=<name>";
-    public const string LogUrlVariable = "TESTFUZN_COCKPIT_LOG_URL";
-
     public string? Url { get; init; }
     public string? ApiKey { get; init; }
-    public string? Source { get; init; }
     public string? Suite { get; init; }
+    public string? Source { get; init; }
     public string? Branch { get; init; }
     public string? Commit { get; init; }
     public string? BuildNumber { get; init; }
-    public string? LogUrl { get; init; }
+    public string? BuildUrl { get; init; }
+    public bool OpenBrowser { get; init; } = true;
 
-    public bool IsComplete => !string.IsNullOrWhiteSpace(Url) && !string.IsNullOrWhiteSpace(ApiKey)
-        && !string.IsNullOrWhiteSpace(Source) && !string.IsNullOrWhiteSpace(Suite);
-
-    // The URL and API key come from TestFuzn:Cockpit in appsettings or the variables (a variable wins), the
-    // same settings cluster runs use; nothing is sent without a source. Branch, commit and build number fall
-    // back to what common CI systems set (GitHub Actions, Azure Pipelines, GitLab), branch and commit then to local git.
-    // The source comes from --cockpit-source or the variable (the argument wins), never from appsettings: a source
-    // in a checked-in file would put every developer's local run into the project's test runs. The suite comes from
-    // --cockpit-suite or its variable the same way, never from the suite name in code: Cockpit refuses a suite or
-    // source it does not have, so a renamed suite in code cannot start a new suite by mistake.
-    public static CockpitSettings Load(AppConfigurationManager? appConfiguration, IReadOnlyDictionary<string, string>? args = null)
+    // Url, key, suite and source follow the settings order (flag, variable, appsettings). They only say where to
+    // send; --cockpit or --cluster decides whether to send. Cockpit refuses a suite or source it does not have, so a typo cannot
+    // start a new suite. Branch, commit and build number come from what common CI systems set (GitHub Actions,
+    // Azure Pipelines, GitLab), branch and commit then from local git.
+    public static CockpitSettings Load(SettingsReader settings)
     {
-        CockpitSection? section = null;
-        if (appConfiguration != null && appConfiguration.HasSection("Cockpit"))
-            section = appConfiguration.GetRequiredSection<CockpitSection>("Cockpit");
+        if (settings == null)
+            throw new ArgumentNullException(nameof(settings), "Settings cannot be null.");
 
-        var url = Variable(UrlVariable);
-        if (url == null && section != null && !string.IsNullOrWhiteSpace(section.Url))
-            url = section.Url;
+        var url = settings.Get(Settings.CockpitUrl);
         if (url != null)
             url = url.TrimEnd('/');
 
-        var apiKey = Variable(ApiKeyVariable);
-        if (apiKey == null && section != null && !string.IsNullOrWhiteSpace(section.ApiKey))
-            apiKey = section.ApiKey;
-
-        var branch = FirstVariable("TESTFUZN_COCKPIT_BRANCH", "GITHUB_REF_NAME", "BUILD_SOURCEBRANCHNAME", "CI_COMMIT_REF_NAME");
+        var branch = FirstVariable("GITHUB_REF_NAME", "BUILD_SOURCEBRANCHNAME", "CI_COMMIT_REF_NAME");
         if (branch == null)
             branch = LocalGit.Branch;
-        var commit = FirstVariable("TESTFUZN_COCKPIT_COMMIT", "GITHUB_SHA", "BUILD_SOURCEVERSION", "CI_COMMIT_SHA");
+        var commit = FirstVariable("GITHUB_SHA", "BUILD_SOURCEVERSION", "CI_COMMIT_SHA");
         if (commit == null)
             commit = LocalGit.Commit;
 
         return new CockpitSettings
         {
             Url = url,
-            ApiKey = apiKey,
-            Source = ArgumentValue(args, SourceArgument, SourceUsage) ?? Variable(SourceVariable),
-            Suite = ArgumentValue(args, SuiteArgument, SuiteUsage) ?? Variable(SuiteVariable),
+            ApiKey = settings.Get(Settings.CockpitApiKey),
+            Suite = settings.Get(Settings.CockpitSuite),
+            Source = settings.Get(Settings.CockpitSource),
             Branch = branch,
             Commit = commit,
-            BuildNumber = FirstVariable("TESTFUZN_COCKPIT_BUILD", "GITHUB_RUN_NUMBER", "BUILD_BUILDNUMBER", "CI_PIPELINE_ID"),
-            LogUrl = Variable(LogUrlVariable) ?? CiBuildUrl()
+            BuildNumber = FirstVariable("GITHUB_RUN_NUMBER", "BUILD_BUILDNUMBER", "CI_PIPELINE_ID"),
+            BuildUrl = CiBuildUrl(),
+            OpenBrowser = settings.GetSwitch(Settings.CockpitOpenBrowser) ?? true
         };
+    }
+
+    // One message with every missing value and where to set it, so the user fixes them all at once.
+    public void ThrowIfMissing(string sender)
+    {
+        var missing = new List<string>();
+        if (Url == null)
+            missing.Add("- Url: " + WhereToSet(Settings.CockpitUrl) + ".");
+        if (ApiKey == null)
+            missing.Add("- API key: " + WhereToSet(Settings.CockpitApiKey) + ". A project key from the project's settings in Cockpit.");
+        if (Suite == null)
+            missing.Add("- Suite: " + WhereToSet(Settings.CockpitSuite) + ". The suite must exist in Cockpit.");
+        if (Source == null)
+            missing.Add("- Source: " + WhereToSet(Settings.CockpitSource) + ", e.g. local or nightly. The source must exist in the suite.");
+        if (missing.Count == 0)
+            return;
+
+        throw new InvalidOperationException($"{sender} sends to Cockpit, and these settings are missing:{Environment.NewLine}{string.Join(Environment.NewLine, missing)}");
     }
 
     // The log is never uploaded (it can be gigabytes); without an explicit link, Cockpit links to the CI build page.
@@ -85,15 +82,9 @@ internal class CockpitSettings
         return Variable("CI_JOB_URL");
     }
 
-    private static string? ArgumentValue(IReadOnlyDictionary<string, string>? args, string name, string usage)
+    public static string WhereToSet(Setting setting)
     {
-        if (args == null || !args.TryGetValue(name, out var value))
-            return null;
-        // A bare --cockpit-source, or one with a space before the name, parses as a flag.
-        if (value == ArgumentsParser.FlagValue || string.IsNullOrWhiteSpace(value))
-            throw new InvalidOperationException(usage);
-
-        return value.Trim();
+        return Settings.WhereToSet(setting);
     }
 
     private static string? FirstVariable(params string[] names)
@@ -112,11 +103,5 @@ internal class CockpitSettings
     {
         var value = Environment.GetEnvironmentVariable(name);
         return string.IsNullOrWhiteSpace(value) ? null : value;
-    }
-
-    private class CockpitSection
-    {
-        public string? Url { get; set; }
-        public string? ApiKey { get; set; }
     }
 }

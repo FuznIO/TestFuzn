@@ -33,14 +33,15 @@
 | `Step(string, Action/Func)` | Create sub-step |
 | `Cleanup(Action/Func)` | Register cleanup action for end of iteration |
 | `Comment(string)` | Add comment to execution |
-| `Attach(string, content)` | Attach file to step |
+| `Attach(string, content)` | Attach file to step. Load tests skip it. |
 | `CreateHttpRequest(string)` | Create HTTP request (requires HTTP plugin) |
 | `CreateWebSocketConnection(string, Action<FluentWebSocketRequest>?)` | Create and connect a WebSocket connection with optional configuration (requires WebSocket plugin) |
 | `CreateBrowserPage(browserType?, device?, configureBrowserContext?)` | Create Playwright browser page with optional browser type, device emulation, and context options (requires Playwright plugin) |
 | `GetPlaywright()` | Get the Playwright instance for direct API access such as device descriptors (requires Playwright plugin) |
 | `Files` | Access the `FileManager` for loading test data from CSV and JSON files |
 | `AppConfiguration` | Access the `AppConfigurationManager` for reading values from `appsettings.json` |
-| `ServicesProvider` | Access the `IServiceProvider` for resolving dependencies from the IoC container |
+| `ServiceProvider` | Access the `IServiceProvider` for resolving dependencies from the IoC container |
+| `Info` | Facts about the run: `TestName` (null in suite and class hooks), `TestRunId`, `TargetEnvironment`, `ExecutionEnvironment`, `NodeName`, `CorrelationId`, `CancellationToken`, `WorkerIndex`, `WorkerCount` |
 
 ---
 
@@ -93,7 +94,10 @@
 
 | Argument | Description |
 |----------|-------------|
-| `--cluster` | Run the load test on the pool's workers (or `TESTFUZN_CLUSTER=true`) |
+| `--cluster` | Runs the first load test of the run on the pool's workers (or `TESTFUZN_CLUSTER_ENABLED=true`, or `TestFuzn:Cluster:Enabled`). See [Cluster Runs](cluster-runs.md) |
+| `--cockpit` | Sends live data of the run's one load test and, at the end, the report to Cockpit (or `TESTFUZN_COCKPIT_ENABLED=true`, or `TestFuzn:Cockpit:Enabled`). See [Cockpit](cockpit.md) |
+| `--cluster-pool`, `--cluster-workers`, `--cluster-package-path` | The cluster settings, also as `TESTFUZN_CLUSTER_*` and `TestFuzn:Cluster:*` (see [TestFuzn Settings](configuration.md#testfuzn-settings)) |
+| `--cockpit-open-browser` | Opens the live page in the browser. Default `true`, never in CI (or `TESTFUZN_COCKPIT_OPEN_BROWSER`, or `TestFuzn:Cockpit:OpenBrowser`) |
 
 ---
 
@@ -106,6 +110,7 @@
 | `FixedLoad(rate, duration)` | Starts `rate` iterations per second |
 | `FixedLoad(rate, interval, duration)` | Starts `rate` iterations per interval |
 | `FixedConcurrentLoad(count, duration)` | Keeps `count` iterations running at the same time (virtual users) |
+| `GradualConcurrentLoadIncrease(start, end, duration)` | Changes the number running at the same time evenly from `start` to `end`; a lower `end` ramps down |
 | `RandomLoadPerSecond(min, max, duration)` | Starts a random number per second, between `min` and `max` |
 | `Pause(duration)` | Starts nothing |
 

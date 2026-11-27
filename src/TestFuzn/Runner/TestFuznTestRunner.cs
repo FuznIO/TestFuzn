@@ -43,12 +43,12 @@ internal class TestFuznTestRunner
         TestSession.Default = testSession;
         try
         {
-            var parsedArgs = new ArgumentsParser(new EnvironmentWrapper()).Parse(args);
+            var parsedArgs = new ArgumentsParser().Parse(args);
             await testSession.Init<TStartup>(testFramework, parsedArgs);
 
             if (!testSession.Cluster.SkipSuiteHooks && iTestClassInstance is IBeforeClass beforeClass)
             {
-                var context = ContextFactory.CreateContext(testSession, testSession.ServiceProvider, testFramework, "BeforeClass");
+                var context = ContextFactory.CreateContext(testSession, testSession.ServiceProvider, testFramework, null, "BeforeClass");
                 await beforeClass.BeforeClass(context);
             }
 
@@ -66,7 +66,7 @@ internal class TestFuznTestRunner
         {
             if (!testSession.Cluster.SkipSuiteHooks && iTestClassInstance is IAfterClass afterClass)
             {
-                var context = ContextFactory.CreateContext(testSession, testSession.ServiceProvider, testFramework, "AfterClass");
+                var context = ContextFactory.CreateContext(testSession, testSession.ServiceProvider, testFramework, null, "AfterClass");
                 await afterClass.AfterClass(context);
             }
 

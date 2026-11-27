@@ -446,7 +446,7 @@ public async Task Product_api_load_test()
 }
 ```
 
-Every response sent with TestFuzn's HTTP client is counted by status code for its step. The load report shows them in a **Status codes** table, for example `200 × 2,980 · 503 × 20`, and so do Cockpit's load pages, while the test runs and after. A 4xx or 5xx shows in red even when the test does not check the status, so a load test that quietly gets `429 Too Many Requests` stands out.
+Every response sent with TestFuzn's HTTP client is counted by status code for its step. The load report shows them in a **Status codes** table, for example `200 × 2,980 - 503 × 20`, and so do Cockpit's load pages, while the test runs and after. A 4xx or 5xx shows in red even when the test does not check the status, so a load test that quietly gets `429 Too Many Requests` stands out.
 
 See the [Load Testing](load-testing.md) documentation for more details on load test configuration and assertions.
 

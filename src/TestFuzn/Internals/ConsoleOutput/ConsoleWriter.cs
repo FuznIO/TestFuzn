@@ -5,6 +5,7 @@ using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Contracts;
 using Fuzn.TestFuzn.Contracts.Adapters;
 using Fuzn.TestFuzn.Contracts.Results.Standard;
+using Fuzn.TestFuzn.Internals.Utils;
 
 namespace Fuzn.TestFuzn.Internals.ConsoleOutput;
 
@@ -40,7 +41,7 @@ internal class ConsoleWriter
             {
                 Cells =
                 {
-                    new AdvancedTableCell($"Scenario: {scenario.Name}", 4),
+                    new AdvancedTableCell($"Scenario: {DisplayText.Readable(scenario.Name)}", 4),
                     new AdvancedTableCell($"Duration", 1)
                 }
             });
@@ -264,7 +265,7 @@ internal class ConsoleWriter
             table.Rows.Add(new AdvancedTableRow {
                 Cells =
                 {
-                    new AdvancedTableCell($"Scenario: {scenario.Name}", 4),
+                    new AdvancedTableCell($"Scenario: {DisplayText.Readable(scenario.Name)}", 4),
                     new AdvancedTableCell($"Duration", 1)
                 }
             });
@@ -317,7 +318,7 @@ internal class ConsoleWriter
                 {
                     new AdvancedTableCell("Iterations - Ok", 1),
                     new KeyValueCell("Count:", $"{loadResult.Ok.Count}", 1),
-                    new KeyValueCell("Per Second:", $"{loadResult.Ok.PerSecond}", 1),
+                    new KeyValueCell("Per Second:", Terminal.LiveDashboardLayout.FormatRate(loadResult.Ok.PerSecond), 1),
                     new AdvancedTableCell(string.Empty, 2)
                 }
             });
@@ -327,7 +328,7 @@ internal class ConsoleWriter
                 {
                     new AdvancedTableCell("Iterations - Failed", 1),
                     new KeyValueCell("Count:", $"{loadResult.Failed.Count}", 1),
-                    new KeyValueCell("Per Second:", $"{(loadResult.Failed.Count > 0 ? loadResult.Failed.PerSecond : "N/A")}", 1),
+                    new KeyValueCell("Per Second:", (loadResult.Failed.Count > 0 ? Terminal.LiveDashboardLayout.FormatRate(loadResult.Failed.PerSecond) : "N/A"), 1),
                     new AdvancedTableCell(string.Empty, 2)
                 }
             });
@@ -419,7 +420,7 @@ internal class ConsoleWriter
                     {
                         new AdvancedTableCell("Ok", 1),
                         new KeyValueCell("Count:", $"{stepResult.Ok.Count}", 1),
-                        new KeyValueCell("Per Second:", $"{stepResult.Ok.PerSecond}", 1),
+                        new KeyValueCell("Per Second:", Terminal.LiveDashboardLayout.FormatRate(stepResult.Ok.PerSecond), 1),
                         new AdvancedTableCell(string.Empty, 2)
                     }
                 });
@@ -429,7 +430,7 @@ internal class ConsoleWriter
                     {
                         new AdvancedTableCell("Failed", 1),
                         new KeyValueCell("Count:", $"{stepResult.Failed.Count}", 1),
-                        new KeyValueCell("Per Second:", $"{(stepResult.Failed.Count > 0 ? stepResult.Failed.PerSecond : "N/A")}", 1),
+                        new KeyValueCell("Per Second:", (stepResult.Failed.Count > 0 ? Terminal.LiveDashboardLayout.FormatRate(stepResult.Failed.PerSecond) : "N/A"), 1),
                         new AdvancedTableCell(string.Empty, 2)
                     }
                 });

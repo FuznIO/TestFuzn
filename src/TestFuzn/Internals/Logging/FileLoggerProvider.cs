@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 
 namespace Fuzn.TestFuzn.Internals.Logging;
 
@@ -10,6 +10,7 @@ internal class FileLoggerProvider : ILoggerProvider, IDisposable
     private readonly string _path;
     private readonly StreamWriter _writer;
     private readonly object _lock = new object();
+    private readonly LogCapture? _runLog;
     private bool _disposed;
 
     /// <summary>
@@ -17,8 +18,10 @@ internal class FileLoggerProvider : ILoggerProvider, IDisposable
     /// </summary>
     /// <param name="fileSystem">File system abstraction used for directory and file operations.</param>
     /// <param name="path">Path to the log file</param>
-    public FileLoggerProvider(IFileSystem fileSystem, string path)
+    /// <param name="runLog">Gets the lines that belong to no test</param>
+    public FileLoggerProvider(IFileSystem fileSystem, string path, LogCapture? runLog = null)
     {
+        _runLog = runLog;
         ArgumentNullException.ThrowIfNull(fileSystem);
         if (string.IsNullOrWhiteSpace(path))
             throw new ArgumentException("Log file path cannot be null or empty", nameof(path));
@@ -62,7 +65,7 @@ internal class FileLoggerProvider : ILoggerProvider, IDisposable
         if (_disposed)
             throw new ObjectDisposedException(nameof(FileLoggerProvider));
 
-        return new FileLogger(_writer, categoryName, _lock);
+        return new FileLogger(_writer, categoryName, _lock, _runLog);
     }
 
     /// <summary>

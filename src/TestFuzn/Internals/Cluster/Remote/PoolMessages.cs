@@ -26,7 +26,7 @@ internal static class PoolMessages
         }
 
         lines.AddRange(otherReasons);
-        lines.Add("See and stop the runs on the TestFuzn cluster page in Cockpit.");
+        lines.Add("See and stop the runs on the Live load tests page of the project in Cockpit.");
         return string.Join(Environment.NewLine, lines);
     }
 

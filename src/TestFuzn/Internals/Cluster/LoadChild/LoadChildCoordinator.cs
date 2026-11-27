@@ -34,6 +34,9 @@ internal sealed class LoadChildCoordinator : IDisposable
 
     public string? ResultsDirectory { get; set; }
 
+    // The worker's short log of the test, set before Finish so the final status carries it.
+    public string? Log { get; set; }
+
     public string Phase
     {
         get
@@ -249,6 +252,7 @@ internal sealed class LoadChildCoordinator : IDisposable
                     State = _phase,
                     Error = _error,
                     ResultsDirectory = ResultsDirectory,
+                    Log = Log,
                     Stats = BuildStats(_state)
                 };
             }

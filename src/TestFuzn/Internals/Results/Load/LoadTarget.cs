@@ -49,6 +49,7 @@ internal static class LoadTarget
         PauseLoadConfiguration p => new(p.Duration.TotalSeconds, 0, 0),
         FixedConcurrentLoadConfiguration c when c.Duration > TimeSpan.Zero => new(c.Duration.TotalSeconds, null, null),
         FixedConcurrentLoadConfiguration => new(double.PositiveInfinity, null, null),
+        GradualConcurrentLoadIncreaseConfiguration c => new(c.Duration.TotalSeconds, null, null),
         RandomLoadPerSecondConfiguration r => new(r.Duration.TotalSeconds, null, null),
         _ => new(0, null, null)
     };

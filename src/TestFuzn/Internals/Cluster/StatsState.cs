@@ -44,6 +44,7 @@ internal class ScenarioStatsState
     public string Phase { get; set; } = ScenarioPhase.Init;
     public List<SimulationState> Simulations { get; set; } = new();
     public long MeasurementDurationTicks { get; set; }
+    public long RunningTicks { get; set; }
     public int WarmupOk { get; set; }
     public int WarmupFailed { get; set; }
     public StatsState Ok { get; set; } = new();

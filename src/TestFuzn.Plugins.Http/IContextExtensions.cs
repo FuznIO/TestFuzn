@@ -27,7 +27,7 @@ public static class ContextExtensions
     /// </example>
     public static FluentHttpRequest CreateHttpRequest(this Context context, string url)
     {
-        var globalState = context.ServicesProvider.GetRequiredService<HttpGlobalState>();
+        var globalState = context.ServiceProvider.GetRequiredService<HttpGlobalState>();
 
         if (!globalState.HasBeenInitialized)
             throw new InvalidOperationException("TestFuzn.Plugins.HTTP has not been initialized. Please call configuration.UseHttp() in the Startup.");
@@ -56,12 +56,12 @@ public static class ContextExtensions
 
     private static FluentHttpRequest CreateHttpRequest(Type httpClientType, Context context, string url)
     {
-        var globalState = context.ServicesProvider.GetRequiredService<HttpGlobalState>();
+        var globalState = context.ServiceProvider.GetRequiredService<HttpGlobalState>();
 
         if (!globalState.HasBeenInitialized)
             throw new InvalidOperationException("TestFuzn.Plugins.HTTP has not been initialized. Please call configuration.UseHttp() in the Startup.");
 
-        var httpClientInstance = context.ServicesProvider.GetRequiredService(httpClientType);
+        var httpClientInstance = context.ServiceProvider.GetRequiredService(httpClientType);
         if (httpClientInstance is not IHttpClient httpClient)
             throw new InvalidOperationException($"The specified HTTP client type '{httpClientType.FullName}' does not implement IHttpClient.");
 

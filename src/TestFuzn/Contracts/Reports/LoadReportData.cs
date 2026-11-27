@@ -7,7 +7,7 @@ namespace Fuzn.TestFuzn.Contracts.Reports;
 
 internal class LoadReportData
 {
-    public SuiteInfo Suite { get; set; } = null!;
+    public string SuiteName { get; set; } = null!;
     public string TestRunId { get; internal set; } = null!;
     public string TestsResultsDirectory { get; internal set; } = null!;
     public TestResult Test { get; internal set; } = null!;

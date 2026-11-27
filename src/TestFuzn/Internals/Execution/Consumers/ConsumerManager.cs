@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Contracts;
+using Fuzn.TestFuzn.Contracts;
 using Fuzn.TestFuzn.Internals.Cluster;
 using Fuzn.TestFuzn.Internals.State;
 
@@ -73,13 +73,15 @@ internal class ConsumerManager
             }
         });
 
-        FinalizeLoadMeasurementPhase();
+        await FinalizeLoadMeasurementPhase();
 
         if (_testExecutionState.ExecutionStatus != ExecutionStatus.Stopped)
             _testExecutionState.MarkConsumingCompleted();
     }
 
-    private void FinalizeLoadMeasurementPhase()
+    // The last iteration can end before its producer is marked as done, and a stopped run ends without one.
+    // Then no iteration saw the scenario complete, so it is completed here, with its last stats write.
+    private async Task FinalizeLoadMeasurementPhase()
     {
         if (_testExecutionState.TestResult.TestType != TestType.Load)
             return;
@@ -89,8 +91,12 @@ internal class ConsumerManager
         {
             var collector = _testExecutionState.LoadCollectors[scenario.Name];
             var result = collector.GetCurrentResult();
-            if (!result.IsCompleted)
-                collector.MarkPhaseAsCompleted(LoadTestPhase.Measurement, now);
+            if (result.IsCompleted)
+                continue;
+
+            collector.MarkPhaseAsCompleted(LoadTestPhase.Measurement, now);
+            if (_testExecutionState.TestSession.Cluster.Role != ClusterRole.LoadChild)
+                await _executeScenarioMessageHandler.WriteToSinksAndSnapshotCollector(_testExecutionState, scenario, () => collector.GetCurrentResult(true), true);
         }
     }
 

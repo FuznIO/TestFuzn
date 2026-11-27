@@ -59,7 +59,7 @@ Rules:
 - Check the goal in .Load().AssertWhenDone((context, stats) => ...), for example stats.Failed.Count
   and stats.Ok.DurationPercentile99. Use stats.GetStep("name") for one step.
 - No shared mutable state between iterations: use Scenario<TModel>() and context.Model, never a captured local.
-- Build, then run it with dotnet run --project <test project> -- --runner=testfuzn --test-name=<full test name>
+- Build, then run it with dotnet run --project <test project> -- testfuzn <full test name>
   and tell me the result.
 ```
 

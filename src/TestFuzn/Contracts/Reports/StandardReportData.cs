@@ -5,7 +5,7 @@ namespace Fuzn.TestFuzn.Contracts.Reports;
 
 internal class StandardReportData
 {
-    public SuiteInfo Suite { get; set; }
+    public string SuiteName { get; set; }
     public string TestRunId { get; internal set; }
     public DateTime TestRunStartTime { get; internal set; }
     public DateTime TestRunEndTime { get; internal set; }

@@ -1,9 +1,9 @@
-﻿namespace Fuzn.TestFuzn.Contracts.Results.Load;
+namespace Fuzn.TestFuzn.Contracts.Results.Load;
 
 internal class Stats
 {
     public int Count { get; internal set; }
-    public int PerSecond { get; internal set; }
+    public double PerSecond { get; internal set; }
     public TimeSpan TotalExecutionDuration { get; internal set; }
     public TimeSpan DurationMin { get; internal set; }
     public TimeSpan DurationMax { get; internal set; }

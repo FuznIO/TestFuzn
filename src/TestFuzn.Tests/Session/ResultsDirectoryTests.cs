@@ -20,7 +20,6 @@ public class ResultsDirectoryTests : Test, IStartup
             new EnvironmentWrapper(),
             new FileSystem(),
             new ConfigurationLoader(),
-            new ArgumentsParser(new EnvironmentWrapper()),
             new MsTestRunnerAdapter(testContext),
             args: new Dictionary<string, string>
             {
@@ -85,7 +84,6 @@ public class ResultsDirectoryTests : Test, IStartup
                     new EnvironmentWrapper(),
                     new FileSystem(),
                     new ConfigurationLoader(),
-                    new ArgumentsParser(new EnvironmentWrapper()),
                     new MsTestRunnerAdapter(TestContext));
             })
             .Step("Verify TestFuznResults segment is present", context =>

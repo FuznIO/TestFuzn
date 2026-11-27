@@ -24,7 +24,7 @@ public class ExecutionTests : Test
         await Scenario()
             .Step("Step 1", (context) => { });
 
-        Assert.AreEqual("Method name is the test name", TestInfo.Name);
+        Assert.AreEqual("Method_name_is_the_test_name", TestInfo.Name);
     }
 
     [Test]

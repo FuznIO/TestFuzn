@@ -69,6 +69,9 @@ internal class PlaywrightPlugin : IContextPlugin
         if (playwrightManager == null)
             throw new InvalidOperationException("PlaywrightManager state is null in HandleStepException.");
 
+        if (context.IterationState.Scenario?.TestType == Contracts.TestType.Load)
+            return;
+
         await playwrightManager.AddOrLogPageMetadata(context);
     }
 }

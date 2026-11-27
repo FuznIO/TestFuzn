@@ -1,4 +1,6 @@
-﻿namespace Fuzn.TestFuzn.Internals.Logging;
+using System.Text;
+
+namespace Fuzn.TestFuzn.Internals.Logging;
 
 /// <summary>
 /// File-based logger implementation with thread-safety and error handling
@@ -8,6 +10,7 @@ internal class FileLogger : ILogger
     private readonly StreamWriter _writer;
     private readonly string _categoryName;
     private readonly object _lock;
+    private readonly LogCapture? _runLog;
 
     // Thread-safe scope storage using AsyncLocal
     private static readonly AsyncLocal<LoggerScope?> _currentScope = new();
@@ -18,8 +21,10 @@ internal class FileLogger : ILogger
     /// <param name="writer">StreamWriter to use for logging</param>
     /// <param name="categoryName">Category name for the logger</param>
     /// <param name="lock">Synchronization object for thread safety</param>
-    public FileLogger(StreamWriter writer, string categoryName, object @lock)
+    /// <param name="runLog">Gets the lines that belong to no test</param>
+    public FileLogger(StreamWriter writer, string categoryName, object @lock, LogCapture? runLog = null)
     {
+        _runLog = runLog;
         _writer = writer ?? throw new ArgumentNullException(nameof(writer));
         _categoryName = categoryName ?? throw new ArgumentNullException(nameof(categoryName));
         _lock = @lock ?? throw new ArgumentNullException(nameof(@lock));
@@ -56,24 +61,29 @@ internal class FileLogger : ILogger
         {
             string message = formatter(state, exception);
             var (scenario, step) = GetScopeContext();
-            string logRecord = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{logLevel}] [{scenario}] [Step {step}] {_categoryName} {message}";
+            var capture = LogCapture.Current;
+            var record = new StringBuilder();
+            record.Append($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{logLevel}] [{capture?.TestName}] [{scenario}] [Step {step}] {_categoryName} {message}");
 
+            if (exception != null)
+            {
+                record.Append(Environment.NewLine).Append($"Exception: {exception.Message}");
+                record.Append(Environment.NewLine).Append($"StackTrace: {exception.StackTrace}");
+
+                var innerException = exception.InnerException;
+                while (innerException != null)
+                {
+                    record.Append(Environment.NewLine).Append($"Inner Exception: {innerException.Message}");
+                    innerException = innerException.InnerException;
+                }
+            }
+
+            var logRecord = record.ToString();
+            // Under the file's lock, so the short log has the lines in the same order as the file.
             lock (_lock)
             {
                 _writer.WriteLine(logRecord);
-
-                if (exception != null)
-                {
-                    _writer.WriteLine($"Exception: {exception.Message}");
-                    _writer.WriteLine($"StackTrace: {exception.StackTrace}");
-
-                    var innerException = exception.InnerException;
-                    while (innerException != null)
-                    {
-                        _writer.WriteLine($"Inner Exception: {innerException.Message}");
-                        innerException = innerException.InnerException;
-                    }
-                }
+                (capture ?? _runLog)?.Append(logLevel, logRecord);
             }
         }
         catch (ObjectDisposedException)

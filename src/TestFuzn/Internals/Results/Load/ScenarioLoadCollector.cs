@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Contracts.Results.Standard;
+using Fuzn.TestFuzn.Contracts.Results.Standard;
 using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Contracts.Results.Standard;
 using Fuzn.TestFuzn.Internals.Cluster;
@@ -24,7 +24,7 @@ internal class ScenarioLoadCollector
     private TestStatus _status;
     private Dictionary<string, StepLoadCollector> _steps = new();
     private Dictionary<string, StepLoadCollector> _hooks = new();
-    private int _perSecond = 0;
+    private double _perSecond = 0;
     private StatsCollector _ok = new();
     private StatsCollector _failed = new();
     private int _warmupOkCount = 0;
@@ -39,6 +39,10 @@ internal class ScenarioLoadCollector
     private int? _inputDataCount;
     private string? _inputDataHash;
     private TimeSpan? _mergedMeasurementDuration;
+    private readonly DateTime _created = DateTime.UtcNow;
+    private int _runningCount;
+    private long _runningStartTicks;
+    private long? _mergedRunningTicks;
 
     public string ScenarioName { get => _scenarioName; set => _scenarioName = value; }
     public string Id { get => _id; set => _id = value; }
@@ -75,6 +79,31 @@ internal class ScenarioLoadCollector
         }
     }
 
+    internal void MarkIterationRunning(DateTime startTime)
+    {
+        lock (_lock)
+        {
+            _runningCount++;
+            _runningStartTicks += (startTime - _created).Ticks;
+        }
+    }
+
+    // How long the iterations that run now have run so far, added up. An iteration counts in the totals
+    // only when it ends, so without this a hang shows as 0 virtual users and then as a spike.
+    internal long RunningTicks()
+    {
+        lock (_lock)
+            return RunningTicksNow();
+    }
+
+    private long RunningTicksNow()
+    {
+        if (_mergedRunningTicks != null)
+            return _mergedRunningTicks.Value;
+
+        return Math.Max(0, _runningCount * (DateTime.UtcNow - _created).Ticks - _runningStartTicks);
+    }
+
     // The raw totals of the ok iterations, for the report's timeline.
     internal StatsState GetOkState()
     {
@@ -91,6 +120,7 @@ internal class ScenarioLoadCollector
             state.Phase = CurrentPhase();
             state.Simulations = new List<SimulationState>(_simulations);
             state.MeasurementDurationTicks = MeasurementDuration().Ticks;
+            state.RunningTicks = RunningTicksNow();
             state.WarmupOk = _warmupOkCount;
             state.WarmupFailed = _warmupFailedCount;
             state.Ok = _ok.GetState();
@@ -185,6 +215,7 @@ internal class ScenarioLoadCollector
             _steps = steps;
             _hooks = hooks;
             _mergedMeasurementDuration = measurementDuration;
+            _mergedRunningTicks = states.Sum(state => state.RunningTicks);
             _ok.SetPerSecond(measurementDuration);
             _failed.SetPerSecond(measurementDuration);
             foreach (var step in _steps.Values)
@@ -282,10 +313,16 @@ internal class ScenarioLoadCollector
         }
     }
 
-    internal void RecordMeasurement(TestStatus status, IterationResult result)
+    internal void RecordMeasurement(TestStatus status, IterationResult result, DateTime? runningSince = null)
     {
         lock (_lock)
         {
+            if (runningSince != null)
+            {
+                _runningCount--;
+                _runningStartTicks -= (runningSince.Value - _created).Ticks;
+            }
+
             // Do not update _status here, only AssertWhileRunning and AssertWhenDone can fail the scenario
             _lastUpdated = DateTime.UtcNow;
 

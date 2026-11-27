@@ -42,21 +42,7 @@ internal class LoadXmlReportWriter : ILoadReport
 
                 writer.WriteStartElement("Suite");
                 {
-                    writer.WriteElementString("Name", loadReportData.Suite.Name);
-                    writer.WriteElementString("Id", loadReportData.Suite.Id);
-
-                    if (loadReportData.Suite.Metadata != null)
-                    {
-                        writer.WriteStartElement("Metadata");
-                        foreach (var metadata in loadReportData.Suite.Metadata)
-                        {
-                            writer.WriteStartElement("Property");
-                            writer.WriteElementString("Key", metadata.Key);
-                            writer.WriteElementString("Value", metadata.Value);
-                            writer.WriteEndElement();
-                        }
-                        writer.WriteEndElement();
-                    }
+                    writer.WriteElementString("Name", loadReportData.SuiteName);
                 }
                 writer.WriteEndElement();
 
@@ -364,7 +350,7 @@ internal class LoadXmlReportWriter : ILoadReport
         {
             writer.WriteElementString("TotalExecutionDuration", stats.TotalExecutionDuration.ToString());
             writer.WriteElementString("Count", stats.Count.ToString());
-            writer.WriteElementString("PerSecond", stats.PerSecond.ToString());
+            writer.WriteElementString("PerSecond", XmlConvert.ToString(stats.PerSecond));
             writer.WriteElementString("Mean", stats.DurationMean.ToString());
             writer.WriteElementString("Min", stats.DurationMin.ToString());
             writer.WriteElementString("Max", stats.DurationMax.ToString());

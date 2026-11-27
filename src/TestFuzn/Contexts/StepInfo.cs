@@ -24,7 +24,7 @@ public class StepInfo
         }
     }
 
-    public StepInfo(IterationContext? context, string name, string? id, string? parentName)
+    internal StepInfo(IterationContext? context, string name, string? id, string? parentName)
     {
         _context = context;
         Name = name;

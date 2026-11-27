@@ -1,11 +1,11 @@
-﻿using Fuzn.TestFuzn.Contracts.Results.Load;
+using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Internals.Cluster;
 
 namespace Fuzn.TestFuzn.Internals.Results.Load;
 
 // One snapshot of a scenario: the result for the report's table (totals since the start) and the raw
 // totals of the ok iterations, so the timeline can show each interval on its own.
-internal record LoadSnapshot(DateTime Time, ScenarioLoadResult Result, StatsState Ok);
+internal record LoadSnapshot(DateTime Time, ScenarioLoadResult Result, StatsState Ok, long RunningTicks = 0);
 
 // One timeline point: the iterations that ended between the snapshot before and this one.
 internal class LoadTimelinePoint
@@ -137,7 +137,7 @@ internal class EvenlySpreadSnapshots
 
     private static long BusyTicks(LoadSnapshot snapshot)
     {
-        var ticks = snapshot.Ok.TotalTicks;
+        var ticks = snapshot.Ok.TotalTicks + snapshot.RunningTicks;
         if (snapshot.Result.Failed != null)
             ticks += snapshot.Result.Failed.TotalExecutionDuration.Ticks;
         return ticks;

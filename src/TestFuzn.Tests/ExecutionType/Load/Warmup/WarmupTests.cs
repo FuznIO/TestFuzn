@@ -28,4 +28,29 @@ public class WarmupTests : Test
                 Assert.AreEqual(20, stats.Count);
             });
     }
+
+    [Test]
+    public async Task Verify_warmup_ends_before_the_first_measurement_simulation()
+    {
+        await Scenario()
+            .Step("Step 1", (context) =>
+            {
+            })
+            .Load().Warmup((context, simulations) =>
+            {
+                simulations.OneTimeLoad(5);
+            })
+            .Load().Simulations((context, simulations) =>
+            {
+                simulations.OneTimeLoad(5);
+                simulations.Pause(TimeSpan.FromMilliseconds(300));
+                simulations.OneTimeLoad(5);
+            })
+            .AssertInternalState(state =>
+            {
+                var result = state.TestExecutionState.LoadCollectors.Values.Single().GetCurrentResult(true);
+                Assert.AreEqual(10, result.Count);
+                Assert.IsLessThanOrEqualTo(result.MeasurementStartTime, result.WarmupEndTime);
+            });
+    }
 }

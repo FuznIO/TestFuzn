@@ -11,6 +11,7 @@ internal class TestResult
     internal bool IsIdAutomatic { get; set; }
     internal Exception? Failure { get; set; }
     internal string? FailedIn { get; set; }
+    internal string? Log { get; set; }
     public KeyValueList Metadata { get; set; }
     public List<string> Tags { get; set; }
     public string Description { get; set; }

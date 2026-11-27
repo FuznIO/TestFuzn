@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Contracts;
+using Fuzn.TestFuzn.Contracts;
 using Fuzn.TestFuzn.Contracts.Results.Standard;
 using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Contracts.Sinks;
@@ -45,7 +45,7 @@ internal class ExecuteScenarioMessageHandler
         if (scenario.InputDataInfo.HasInputData)
             currentInputData = _inputDataFeeder.GetNextInput(scenario.Name);
 
-        var iterationState = ContextFactory.CreateIterationState(_testExecutionState.TestSession, iterationServiceProvider, _testExecutionState.TestFramework, scenario, currentInputData, message.MessageId, _testExecutionState.CancellationToken);
+        var iterationState = ContextFactory.CreateIterationState(_testExecutionState.TestSession, iterationServiceProvider, _testExecutionState.TestFramework, _testExecutionState.TestResult.Name, scenario, currentInputData, message.MessageId, _testExecutionState.CancellationToken);
 
         var iterationResult = new IterationResult();
         iterationResult.CorrelationId = iterationState.Info.CorrelationId;
@@ -54,6 +54,7 @@ internal class ExecuteScenarioMessageHandler
 
         var executeStepHandler = new ExecuteStepHandler(_testExecutionState, iterationState, null);
         HookFailure? hookFailure = null;
+        DateTime? runningSince = null;
 
         try
         {
@@ -77,6 +78,11 @@ internal class ExecuteScenarioMessageHandler
                 iterationResult.InitEndTime = DateTime.UtcNow;
 
             iterationResult.ExecuteStartTime = DateTime.UtcNow;
+            if (!isStandardTest && !message.IsWarmup)
+            {
+                runningSince = iterationResult.ExecuteStartTime;
+                _testExecutionState.LoadCollectors[scenario.Name].MarkIterationRunning(runningSince.Value);
+            }
 
             if (hookFailure == null)
             {
@@ -174,7 +180,7 @@ internal class ExecuteScenarioMessageHandler
                     try
                     {
                         var warmupStats = scenarioLoadCollector.GetWarmupStats();
-                        var context = ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, iterationServiceProvider, _testExecutionState.TestFramework, "AssertWhileWarmingUp", _testExecutionState.CancellationToken, scenario);
+                        var context = ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, iterationServiceProvider, _testExecutionState.TestFramework, _testExecutionState.TestResult.Name, "AssertWhileWarmingUp", _testExecutionState.CancellationToken, scenario);
                         scenario.AssertWhileWarmingUpAction(context, warmupStats);
                     }
                     catch (Exception ex)
@@ -191,7 +197,7 @@ internal class ExecuteScenarioMessageHandler
                 return;
             }
 
-            scenarioLoadCollector.RecordMeasurement(status, iterationResult);
+            scenarioLoadCollector.RecordMeasurement(status, iterationResult, runningSince);
             if (hookFailure != null)
             {
                 scenarioLoadCollector.RecordHookFailure(hookFailure.Hook, hookFailure.Error.SourceException);
@@ -204,23 +210,11 @@ internal class ExecuteScenarioMessageHandler
                 return;
 
             if (scenario.AssertWhileRunningAction != null
-                && _testExecutionState.ExecutionStatus == ExecutionStatus.Running)
+                && _testExecutionState.ExecutionStatus == ExecutionStatus.Running
+                && _testExecutionState.TryClaimAssertWhileRunning(scenario.Name))
             {
-                try
-                {
-                    scenarioLoadResult = scenarioLoadCollector.GetCurrentResult();
-                    var context = ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, iterationServiceProvider, _testExecutionState.TestFramework, "AssertWhileRunning", _testExecutionState.CancellationToken, scenario);
-                    scenario.AssertWhileRunningAction(context, new AssertScenarioStats(scenarioLoadResult));
-                }
-                catch (Exception ex)
-                {
-                    _testExecutionState.ExecutionStatus = ExecutionStatus.Stopped;
-                    _testExecutionState.ExecutionStoppedReason = ex;
-                    _testExecutionState.TestResult.Status = TestStatus.Failed;
-                    _testExecutionState.FirstException = ex;
-                    scenarioLoadCollector.SetAssertWhileRunningException(ex);
-                    scenarioLoadCollector.SetStatus(TestStatus.Failed);
-                }
+                scenarioLoadResult = scenarioLoadCollector.GetCurrentResult();
+                ExecutionManager.AssertWhileRunning(_testExecutionState, iterationServiceProvider, scenario, scenarioLoadResult);
             }
 
             await WriteToSinksAndSnapshotCollector(_testExecutionState, scenario, () => scenarioLoadResult ?? scenarioLoadCollector.GetCurrentResult(), false);
@@ -255,6 +249,7 @@ internal class ExecuteScenarioMessageHandler
             TestRunId = testExecutionState.TestSession.TestRunId,
             GroupName = testInfo.Group.Name,
             TestName = testInfo.Name,
+            TestFullName = testInfo.FullName,
             Scenario = scenarioLoadResult,
             Points = IntervalStats.Points(current, previous, timeMs),
             Generators = testExecutionState.Workers
@@ -280,7 +275,19 @@ internal class ExecuteScenarioMessageHandler
     {
         var semaphore = testExecutionState.SinkSemaphores.GetOrAdd(scenario.Name, _ => new SemaphoreSlim(1, 1));
 
-        if (await semaphore.WaitAsync(0))
+        // The last write of a scenario waits for its turn; the others skip when a write is running.
+        var hasTurn = false;
+        if (forceWrite)
+        {
+            await semaphore.WaitAsync();
+            hasTurn = true;
+        }
+        else
+        {
+            hasTurn = await semaphore.WaitAsync(0);
+        }
+
+        if (hasTurn)
         {
             try
             {
@@ -300,8 +307,8 @@ internal class ExecuteScenarioMessageHandler
                     if (testExecutionState.TestSession.Cluster.Role == ClusterRole.None)
                         testExecutionState.Workers = testExecutionState.LocalWorker.Sample(testExecutionState, scenarioLoadResult);
 
-                    var okState = testExecutionState.LoadCollectors[scenario.Name].GetOkState();
-                    await testExecutionState.LoadSnapshotCollector.WriteStats(scenarioLoadResult, okState);
+                    var collector = testExecutionState.LoadCollectors[scenario.Name];
+                    await testExecutionState.LoadSnapshotCollector.WriteStats(scenarioLoadResult, collector.GetOkState(), collector.RunningTicks());
 
                     if (_sinkPlugins.Any())
                     {

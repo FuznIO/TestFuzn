@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Internals;
+using Fuzn.TestFuzn.Internals;
 using Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 
 namespace Fuzn.TestFuzn;
@@ -77,6 +77,20 @@ public class SimulationsBuilder
     public SimulationsBuilder FixedConcurrentLoad(int count, TimeSpan duration)
     {
         AddSimulation(new FixedConcurrentLoadConfiguration(count, duration));
+        return this;
+    }
+
+    /// <summary>
+    /// Changes the number of iterations running at the same time (virtual users) evenly from a start count to an end count
+    /// over a duration. An end count below the start count ramps the users down: no new iteration starts until enough have ended.
+    /// </summary>
+    /// <param name="startCount">The number of iterations running at the same time at the start. Must be 0 or more.</param>
+    /// <param name="endCount">The number of iterations running at the same time at the end. Must be 0 or more.</param>
+    /// <param name="duration">How long the change takes. Must be more than 0.</param>
+    /// <returns>The current <see cref="SimulationsBuilder"/> instance for method chaining.</returns>
+    public SimulationsBuilder GradualConcurrentLoadIncrease(int startCount, int endCount, TimeSpan duration)
+    {
+        AddSimulation(new GradualConcurrentLoadIncreaseConfiguration(startCount, endCount, duration));
         return this;
     }
 

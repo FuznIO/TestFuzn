@@ -33,7 +33,7 @@ public static class IContextExtensions
     public static async Task<FluentWebSocketConnection> CreateWebSocketConnection(this Context context, string url,
         Action<FluentWebSocketRequest>? configure = null)
     {
-        var globalState = context.ServicesProvider.GetRequiredService<WebSocketGlobalState>();
+        var globalState = context.ServiceProvider.GetRequiredService<WebSocketGlobalState>();
 
         if (!globalState.HasBeenInitialized)
             throw new InvalidOperationException("TestFuzn WebSocket plugin has not been initialized. Please call configuration.UseWebSocket() in the Startup.");

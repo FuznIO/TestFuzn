@@ -26,6 +26,8 @@ internal class LoadChildStatus
     public string State { get; set; } = LoadChildStates.Preparing;
     public string? Error { get; set; }
     public string? ResultsDirectory { get; set; }
+    // The worker's short log of the test, set once the test has ended.
+    public string? Log { get; set; }
     public LoadStatsState? Stats { get; set; }
 }
 

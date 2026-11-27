@@ -48,6 +48,14 @@ public class StatsMergeTests : Test
                 merged.Add(State(300, 10_000));
                 merged.SetPerSecond(TimeSpan.FromSeconds(10));
                 Assert.AreEqual(30, merged.GetCurrentResult().PerSecond);
+            })
+            .Step("A rate below 1 per second keeps its decimals", context =>
+            {
+                Assert.AreEqual(0.4, StatsCollector.PerSecond(4, TimeSpan.FromSeconds(10)));
+                Assert.AreEqual(12.35, StatsCollector.PerSecond(247, TimeSpan.FromSeconds(20)));
+                Assert.AreEqual("0.4", Fuzn.TestFuzn.Internals.Terminal.LiveDashboardLayout.FormatRate(0.4));
+                Assert.AreEqual("12.4", Fuzn.TestFuzn.Internals.Terminal.LiveDashboardLayout.FormatRate(12.35));
+                Assert.AreEqual("142", Fuzn.TestFuzn.Internals.Terminal.LiveDashboardLayout.FormatRate(142.4));
             });
     }
 
@@ -176,6 +184,33 @@ public class StatsMergeTests : Test
                 Assert.AreEqual(10, point.OkCount);
                 Assert.AreEqual(2000, point.TimeMs);
                 Assert.IsGreaterThan(400.0, point.P95Ms!.Value);
+            })
+            .Step("Virtual users count the iterations that still run, so a hang does not show as 0", context =>
+            {
+                var second = TimeSpan.TicksPerSecond;
+                var previous = new ScenarioStatsState { Name = "S", MeasurementDurationTicks = 2 * second, RunningTicks = 20 * 2 * second };
+                var hanging = new ScenarioStatsState { Name = "S", MeasurementDurationTicks = 6 * second, RunningTicks = 20 * 6 * second };
+
+                Assert.AreEqual(20.0, IntervalStats.Points(hanging, previous, 6000)[0].VirtualUsers);
+
+                var ended = new ScenarioStatsState { Name = "S", MeasurementDurationTicks = 8 * second, Ok = State(20, 8 * second) };
+                Assert.AreEqual(20.0, IntervalStats.Points(ended, hanging, 8000)[0].VirtualUsers);
+            })
+            .Step("A collector adds up the time of its running iterations and drops it when they end", context =>
+            {
+                var collector = new ScenarioLoadCollector(ScenarioWithStep());
+                var start = DateTime.UtcNow - TimeSpan.FromSeconds(3);
+                collector.MarkIterationRunning(start);
+                collector.MarkIterationRunning(start);
+
+                var running = TimeSpan.FromTicks(collector.RunningTicks());
+                Assert.IsGreaterThanOrEqualTo(TimeSpan.FromSeconds(6), running);
+                Assert.IsLessThan(TimeSpan.FromSeconds(7), running);
+
+                var result = new Fuzn.TestFuzn.Contracts.Results.Standard.IterationResult { ExecuteStartTime = start, ExecuteEndTime = DateTime.UtcNow };
+                collector.RecordMeasurement(TestStatus.Passed, result, start);
+                collector.RecordMeasurement(TestStatus.Passed, result, start);
+                Assert.AreEqual(0, collector.RunningTicks());
             });
     }
 

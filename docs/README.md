@@ -10,7 +10,7 @@
 - [Upgrading](../UPGRADING.md) — Breaking changes and the steps to move across them
 - [Getting Started](getting-started.md) — Installation, project setup, quick start
 - [MSTest Compatibility](mstest.md) — Attribute mapping, lifecycle, what's supported
-- [Test Runners](test-runners.md) — MSTest vs TestFuzn runner, `--runner=testfuzn`, the live view
+- [Test Runners](test-runners.md) — MSTest vs TestFuzn runner, `testfuzn <test name>`, the live view
 - [Use With AI](ai.md) — Prompts to set up TestFuzn and write tests and load tests with a coding agent
 
 ### Writing Tests
@@ -35,13 +35,13 @@
 - [Cluster Runs](cluster-runs.md) — `--cluster`, load split, input data
 - [Set Up Worker Machines](worker-setup.md) — Cockpit, the worker app, Docker, Kubernetes
 - [Run From a Pipeline](pipelines.md) — Cluster load tests in CI
-- [Cockpit](cockpit.md) — Live graphs and results in Cockpit
+- [Cockpit](cockpit.md) — `--cockpit`, live graphs and results in Cockpit
 
 ### Configuration
 - [Configuration](configuration.md) — `appsettings.json`, `ConfigurationManager` API
 
 ### Reporting
-- [Test Reports](test-reports.md) — HTML/XML reports, `[Group]`, `[Metadata]`
+- [Test Reports](test-reports.md) — HTML/XML reports, groups, suite name, `[Metadata]`
 
 ### Reference
 - [API Reference](api-reference.md) — Quick-reference tables for all APIs

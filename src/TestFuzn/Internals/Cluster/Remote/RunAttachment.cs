@@ -29,7 +29,7 @@ internal sealed class RunAttachment
         _liveUrl = liveUrl;
     }
 
-    private string ResultHint => _liveUrl != null ? $"See the result in Cockpit: {_liveUrl}" : "See the result on the TestFuzn cluster page in Cockpit.";
+    private string ResultHint => _liveUrl != null ? $"See the result in Cockpit: {_liveUrl}" : "See the result on the Live load tests page of the project in Cockpit.";
 
     public LiveMessage? Latest { get; private set; }
 

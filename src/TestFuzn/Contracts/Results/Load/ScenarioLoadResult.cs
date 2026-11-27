@@ -1,4 +1,4 @@
-﻿namespace Fuzn.TestFuzn.Contracts.Results.Load;
+namespace Fuzn.TestFuzn.Contracts.Results.Load;
 
 internal class ScenarioLoadResult
 {
@@ -30,7 +30,7 @@ internal class ScenarioLoadResult
             return Ok.TotalExecutionDuration + Failed.TotalExecutionDuration;
         }
     }
-    public int PerSecond { get; internal set; }
+    public double PerSecond { get; internal set; }
     public TestStatus Status { get; internal set; }
     public Stats Ok { get; internal set; }
     public Stats Failed { get; internal set; }

@@ -10,6 +10,9 @@ internal class SinkStats
     public string TestRunId { get; init; } = "";
     public string GroupName { get; init; } = "";
     public string TestName { get; init; } = "";
+
+    // The name in the reports and in cluster runs, so Cockpit can link live data to the uploaded report.
+    public string TestFullName { get; init; } = "";
     public ScenarioLoadResult Scenario { get; init; } = null!;
 
     // One point for the scenario and one per step, over the interval since the previous write.

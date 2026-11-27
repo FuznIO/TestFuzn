@@ -5,7 +5,6 @@
     <IsTestProject>true</IsTestProject>
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
     <TestingPlatformShowTestsFailure>true</TestingPlatformShowTestsFailure>
-    <RunSettingsFilePath>$(MSBuildProjectDirectory)\.runsettings</RunSettingsFilePath>
     <RootNamespace>Fuzn.TestFuzn.Tests.DefaultHttpClient</RootNamespace>
     <AssemblyName>Fuzn.TestFuzn.Tests.DefaultHttpClient</AssemblyName>
     <Authors>Fuzn</Authors>

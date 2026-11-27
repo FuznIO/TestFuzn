@@ -1,6 +1,9 @@
 using Fuzn.TestFuzn.Adapters;
+using Fuzn.TestFuzn.Internals;
+using Fuzn.TestFuzn.Internals.Cluster.Remote;
 using Fuzn.TestFuzn.Runner;
 using Microsoft.Testing.Platform.Builder;
+using Microsoft.Testing.Platform.Services;
 using System.Reflection;
 
 namespace Fuzn.TestFuzn;
@@ -13,11 +16,6 @@ namespace Fuzn.TestFuzn;
 /// </summary>
 public static class TestFuznHost
 {
-    private const string RunnerPrefix = "--runner=";
-    private const string TestFuznRunner = "testfuzn";
-    private const string MsTestRunner = "mstest";
-    private const string RunnerUsage = "--runner takes " + TestFuznRunner + " or " + MsTestRunner + ": " + RunnerPrefix + "<name>";
-
     /// <summary>
     /// Runs the entry assembly's tests with the one <see cref="IStartup"/> class in that assembly.
     /// </summary>
@@ -33,8 +31,8 @@ public static class TestFuznHost
     }
 
     /// <summary>
-    /// Runs the entry assembly's tests: TestFuzn's own runner for <c>--runner=testfuzn</c>,
-    /// the MSTest runner otherwise.
+    /// Runs the entry assembly's tests. The first argument <c>testfuzn</c> gets TestFuzn's own runner, which runs
+    /// one test with live output. Everything else gets the MSTest runner: <c>dotnet test</c>, Test Explorer, the exe.
     /// </summary>
     public static async Task<int> Run<TStartup>(string[] args)
         where TStartup : IStartup, new()
@@ -46,32 +44,23 @@ public static class TestFuznHost
         if (testAssembly == null)
             throw new InvalidOperationException("No entry assembly to discover tests in.");
 
-        var runnerArg = args.FirstOrDefault(a => a.StartsWith(RunnerPrefix, StringComparison.OrdinalIgnoreCase));
-        var runner = runnerArg == null ? DefaultRunner(args) : runnerArg.Substring(RunnerPrefix.Length).Trim('\'', '"');
-
-        // The MSTest runner rejects arguments it does not know.
-        var remaining = runnerArg == null ? args : args.Where(a => a != runnerArg).ToArray();
-
-        if (string.Equals(runner, TestFuznRunner, StringComparison.OrdinalIgnoreCase))
+        if (TestFuznRunnerCore.IsTestFuznRunner(args))
         {
-            return await new TestFuznRunnerCore().Run<TStartup>(testAssembly, remaining, () => new TestFuznRunnerAdapter());
+            return await new TestFuznRunnerCore().Run<TStartup>(testAssembly, args, () => new TestFuznRunnerAdapter());
         }
 
-        if (!string.Equals(runner, MsTestRunner, StringComparison.OrdinalIgnoreCase))
+        var builder = await TestApplication.CreateBuilderAsync(args);
+
+        AddSelfRegisteredExtensions(testAssembly, builder, args);
+        builder.CommandLine.AddProvider(() => new TestFuznCommandLineOptions());
+
+        Dictionary<string, string>? flags = null;
+        var sessionHandler = new MsTestSessionHandler((session, testFramework) => session.Init<TStartup>(testFramework, flags));
+        builder.TestHost.AddTestSessionLifetimeHandler(services =>
         {
-            Console.WriteLine(RunnerUsage);
-            return 1;
-        }
-
-        if (TestFuznRunnerCore.IsHelpRequested(remaining))
-            Console.WriteLine("For the TestFuzn runner's options: --runner=testfuzn --help" + Environment.NewLine);
-
-        var builder = await TestApplication.CreateBuilderAsync(remaining);
-
-        AddSelfRegisteredExtensions(testAssembly, builder, remaining);
-
-        var sessionHandler = new MsTestSessionHandler((session, testFramework) => session.Init<TStartup>(testFramework));
-        builder.TestHost.AddTestSessionLifetimeHandler(_ => sessionHandler);
+            flags = TestFuznCommandLineOptions.Read(services.GetCommandLineOptions());
+            return sessionHandler;
+        });
 
         using var app = await builder.BuildAsync();
         var exitCode = await app.RunAsync();
@@ -104,24 +93,6 @@ public static class TestFuznHost
                 "and call TestFuznHost.Run<YourStartup>(args) from your own Main.");
 
         return startupTypes[0];
-    }
-
-    // Worker apps start this exe as a load child or controller, and --cluster needs no MSTest;
-    // the MSTest runner would reject their arguments.
-    private static string DefaultRunner(string[] args)
-    {
-        string[] testFuznRunnerArguments = ["cluster-run", "cluster-controller", "cluster"];
-        foreach (var arg in args)
-        {
-            if (!arg.StartsWith("--"))
-                continue;
-
-            var name = arg.Substring(2).Split('=', 2)[0];
-            if (testFuznRunnerArguments.Contains(name, StringComparer.OrdinalIgnoreCase))
-                return TestFuznRunner;
-        }
-
-        return MsTestRunner;
     }
 
     private static void AddSelfRegisteredExtensions(Assembly testAssembly, ITestApplicationBuilder builder, string[] args)

@@ -15,7 +15,7 @@ Every plugin in your `Startup` starts on every worker, whatever the test uses. S
 
 ## Cockpit
 
-[Cockpit](cockpit.md) is the hub of the cluster. Turn on its TestFuzn integration with a worker key (`Cockpit:TestFuzn:WorkerKey` or `COCKPIT_TESTFUZN_WORKER_KEY`); see [The Cluster Page](cockpit.md#the-cluster-page).
+[Cockpit](cockpit.md) is the hub of the cluster. Turn on its TestFuzn integration with a worker key (`Cockpit:TestFuzn:WorkerKey` or `COCKPIT_TESTFUZN_WORKER_KEY`); see [The Live Load Tests Page](cockpit.md#the-live-load-tests-page).
 
 - Workers use the worker key, and so does the controller, which runs on one of them. Test projects and pipelines use the project's API key from its settings.
 - Only a test project or pipeline with a project API key can upload builds and start runs. Whoever has such a key may run code on the workers, so keep keys like passwords.

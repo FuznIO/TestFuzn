@@ -79,7 +79,7 @@ public class TestAttribute : TestMethodAttribute
     {
         var testInfo = new TestInfo();
         if (string.IsNullOrWhiteSpace(Name))
-            testInfo.Name = methodInfo.Name.Replace("_", " ");
+            testInfo.Name = methodInfo.Name;
         else
         {
             testInfo.Name = Name;
@@ -168,23 +168,7 @@ public class TestAttribute : TestMethodAttribute
         var declaringType = methodInfo.DeclaringType;
 
         if (declaringType != null)
-        {
-            var groupAttribute = declaringType.GetCustomAttribute<GroupAttribute>(inherit: false);
-
-            if (groupAttribute == null)
-            {
-                groupName = declaringType.FullName ?? declaringType.Name;
-                groupName = groupName.Replace('_', ' ');
-                if (groupName.EndsWith("Tests"))
-                    groupName = groupName.Substring(0, groupName.Length - 5);
-                else if (groupName.EndsWith("Test"))
-                    groupName = groupName.Substring(0, groupName.Length - 4);
-            }
-            else
-            {
-                groupName = groupAttribute.Name;
-            }
-        }
+            groupName = declaringType.FullName ?? declaringType.Name;
 
         return new GroupInfo { Name = groupName };
     }

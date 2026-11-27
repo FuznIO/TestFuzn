@@ -149,9 +149,9 @@ public class LiveDashboardLayoutTests : Test
                     "  2  Browse catalog  Warmup     ⠙ Running        2000            48  12 ms   11 ms  22 ms       0",
                     "",
                     "  Step Errors ──────────────────────────────────────────────────────────────────────────────────────────────────────────",
-                    "  Checkout flow · Checkout:",
+                    "  Checkout flow - Checkout:",
                     "    Connection refused (localhost:7058) (Count: 30)",
-                    "  Checkout flow · Add to cart:",
+                    "  Checkout flow - Add to cart:",
                     "    Timeout after 30s (Count: 2)"
                 }, 120, lines);
             })

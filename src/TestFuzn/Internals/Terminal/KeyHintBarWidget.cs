@@ -4,7 +4,7 @@ namespace Fuzn.TestFuzn.Internals.Terminal;
 
 internal static class KeyHintBarWidget
 {
-    private const string SeparatorMarkup = "[dim] · [/]";
+    private const string SeparatorMarkup = "[dim] - [/]";
     private const int SeparatorWidth = 3;
 
     public static IReadOnlyList<RenderedLine> Render(IReadOnlyList<KeyHint> hints, int width, ColorMode colorMode)

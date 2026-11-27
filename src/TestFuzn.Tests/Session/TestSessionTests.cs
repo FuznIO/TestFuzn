@@ -16,7 +16,6 @@ public class TestSessionTests : Test, IStartup
             new EnvironmentWrapper(),
             fileSystem  ,
             new ConfigurationLoader(),
-            new ArgumentsParser(new EnvironmentWrapper()),
             new MsTestRunnerAdapter(testContext));
         testSession.TestRunId = "TestSessionOverride";
         TestSessionRegistry.Add(testSession);

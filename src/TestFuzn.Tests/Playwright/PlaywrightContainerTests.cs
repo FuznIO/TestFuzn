@@ -19,7 +19,7 @@ public class PlaywrightContainerTests : Test
         await Scenario()
             .Step("Resolve configuration across iterations", (context) =>
             {
-                var config = context.ServicesProvider.GetRequiredService<PlaywrightPluginConfiguration>();
+                var config = context.ServiceProvider.GetRequiredService<PlaywrightPluginConfiguration>();
                 identities.Add(RuntimeHelpers.GetHashCode(config));
             })
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(5));

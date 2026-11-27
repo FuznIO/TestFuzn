@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Internals.Results.Load;
+using Fuzn.TestFuzn.Internals.Results.Load;
 using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Internals.Cluster;
 
@@ -11,7 +11,7 @@ internal class InMemorySnapshotCollector
     private readonly object _lock = new object();
     private readonly Dictionary<string, EvenlySpreadSnapshots> _snapshotsPerScenario = new();
 
-    public Task WriteStats(ScenarioLoadResult scenarioResult, StatsState ok)
+    public Task WriteStats(ScenarioLoadResult scenarioResult, StatsState ok, long runningTicks = 0)
     {
         lock (_lock)
         {
@@ -21,7 +21,7 @@ internal class InMemorySnapshotCollector
                 _snapshotsPerScenario[scenarioResult.ScenarioName] = snapshots;
             }
 
-            snapshots.AddSnapshot(new LoadSnapshot(DateTime.UtcNow, scenarioResult, ok));
+            snapshots.AddSnapshot(new LoadSnapshot(DateTime.UtcNow, scenarioResult, ok, runningTicks));
             return Task.CompletedTask;
         }
     }

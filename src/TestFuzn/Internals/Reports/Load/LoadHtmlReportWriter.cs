@@ -5,6 +5,7 @@ using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Internals.Cluster;
 using Fuzn.TestFuzn.Internals.Results.Load;
 using Fuzn.TestFuzn.Internals.State;
+using Fuzn.TestFuzn.Internals.Utils;
 
 namespace Fuzn.TestFuzn.Internals.Reports.Load;
 
@@ -59,7 +60,7 @@ internal class LoadHtmlReportWriter : ILoadReport
         BrandHtml.WriteMasthead(b, "Assets/", @"<a class=""masthead-link"" href=""../TestReport.html"">&larr; Back to report</a>");
         b.AppendLine(@"<div class=""page-container"">");
 
-        BrandHtml.WritePageTitle(b, "load", loadReportData.Test.Name, "Load test report");
+        BrandHtml.WritePageTitle(b, "load", DisplayText.Readable(loadReportData.Test.Name), "Load test report");
 
         WriteRunInfo(loadReportData, b);
 
@@ -95,8 +96,8 @@ internal class LoadHtmlReportWriter : ILoadReport
         var configuration = _testExecutionState.TestSession.Configuration;
         BrandHtml.CardStart(b, "doc", "Test", string.IsNullOrEmpty(loadReportData.Test.Description) ? null : loadReportData.Test.Description);
         b.AppendLine(@"<div class=""details"">");
-        BrandHtml.DetailItem(b, "layers", "Suite", loadReportData.Suite.Name);
-        BrandHtml.DetailItem(b, "folder", "Group", loadReportData.Test.Group.Name);
+        BrandHtml.DetailItem(b, "layers", "Suite", loadReportData.SuiteName);
+        BrandHtml.DetailItem(b, "folder", "Group", DisplayText.Readable(loadReportData.Test.Group.Name));
         BrandHtml.DetailItem(b, "hash", "Run id", loadReportData.TestRunId);
         BrandHtml.DetailItem(b, "server", "Execution environment", configuration?.ExecutionEnvironment);
         BrandHtml.DetailItem(b, "server", "Target environment", configuration?.TargetEnvironment);
@@ -107,23 +108,13 @@ internal class LoadHtmlReportWriter : ILoadReport
             BrandHtml.DetailItem(b, "tag", "Tags", string.Join(", ", loadReportData.Test.Tags));
         b.AppendLine("</div>");
 
-        var hasSuiteMetadata = loadReportData.Suite.Metadata != null && loadReportData.Suite.Metadata.Count > 0;
-        var hasTestMetadata = loadReportData.Test.Metadata != null && loadReportData.Test.Metadata.Count > 0;
-        if (hasSuiteMetadata || hasTestMetadata)
+        if (loadReportData.Test.Metadata != null && loadReportData.Test.Metadata.Count > 0)
         {
             b.AppendLine(@"<details class=""run-info-metadata"">");
             b.AppendLine(@"<summary><span class=""t-show"">Show metadata</span><span class=""t-hide"">Hide metadata</span></summary>");
             b.AppendLine(@"<div class=""details"">");
-            if (hasSuiteMetadata)
-            {
-                foreach (var metadata in loadReportData.Suite.Metadata!)
-                    BrandHtml.DetailItem(b, "tag", metadata.Key, metadata.Value);
-            }
-            if (hasTestMetadata)
-            {
-                foreach (var metadata in loadReportData.Test.Metadata!)
-                    BrandHtml.DetailItem(b, "tag", metadata.Key, metadata.Value);
-            }
+            foreach (var metadata in loadReportData.Test.Metadata)
+                BrandHtml.DetailItem(b, "tag", metadata.Key, metadata.Value);
             b.AppendLine("</div>");
             b.AppendLine("</details>");
         }
@@ -195,7 +186,7 @@ internal class LoadHtmlReportWriter : ILoadReport
 
             b.AppendLine("<tr>");
             b.AppendLine($"<td>{E(worker.Id)}</td><td>{E(worker.State)}</td><td>{E(worker.Os)} ({worker.CpuCores} cores)</td>");
-            b.AppendLine($"<td>{worker.Iterations}</td><td>{worker.Errors}</td>");
+            b.AppendLine($"<td>{Count(worker.Iterations)}</td><td>{Count(worker.Errors)}</td>");
             b.AppendLine($"<td>{worker.CpuAveragePercent.ToString("0", inv)} %</td><td>{cpuMax}</td>");
             b.AppendLine($"<td>{worker.MemoryMaxMb.ToString("0", inv)} MB</td><td>{worker.IterationStartLagMaxMs.ToString("0", inv)} ms</td>");
             b.AppendLine($"<td>{E(worker.LogFolder)}</td>");
@@ -227,7 +218,7 @@ internal class LoadHtmlReportWriter : ILoadReport
 
     private static string Count(long value) => value.ToString("N0", Inv);
 
-    private static string Rate(double value) => value.ToString("#,0.#", Inv);
+    private static string Rate(double value) => value.ToString(value < 10 ? "0.##" : "#,0.#", Inv);
 
     private static string Percent(double value) => value.ToString("0.0", Inv) + "%";
 
@@ -243,8 +234,8 @@ internal class LoadHtmlReportWriter : ILoadReport
         var timeline = Timeline(loadReportData, scenarioResult);
 
         var title = loadReportData.ScenarioResults.Count == 1
-            ? $"Scenario – {E(scenarioResult.ScenarioName)}"
-            : $"Scenario {scenarioIndex} – {E(scenarioResult.ScenarioName)}";
+            ? $"Scenario – {E(DisplayText.Readable(scenarioResult.ScenarioName))}"
+            : $"Scenario {scenarioIndex} – {E(DisplayText.Readable(scenarioResult.ScenarioName))}";
         b.AppendLine($@"<h2 class=""lr-scenario-heading"">{title} {BrandHtml.StatusPill(scenarioResult.Status)}</h2>");
 
         WriteVerdicts(scenarioResult, timeline, b);
@@ -360,7 +351,7 @@ internal class LoadHtmlReportWriter : ILoadReport
         }
 
         return new Verdict(VerdictKind.Good,
-            $"Steady speed: 95 of 100 iterations took under {E(Ms(scenario.Ok.DurationPercentile95))}. The slowest 1% took up to {E(Ms(scenario.Ok.DurationPercentile99))}.");
+            $"Steady speed: 95 of 100 iterations took under {E(Ms(scenario.Ok.DurationPercentile95))}. 99 of 100 took under {E(Ms(scenario.Ok.DurationPercentile99))}. The slowest took {E(Ms(scenario.Ok.DurationMax))}.");
     }
 
     private static Verdict FailuresVerdict(ScenarioLoadResult scenario)
@@ -459,7 +450,7 @@ internal class LoadHtmlReportWriter : ILoadReport
         var failed = scenario.Failed;
         var total = ok.Count + failed.Count;
         var tooShort = TooShortForRate(scenario);
-        string Share(int n) => $"{Count(n)} · {(total > 0 ? Math.Round(100.0 * n / total) : 0).ToString(Inv)}%";
+        string Share(int n) => $"{Count(n)} - {(total > 0 ? Math.Round(100.0 * n / total) : 0).ToString(Inv)}%";
 
         WriteIterationGroup(b, "ok", "Ok iterations", BrandHtml.Pill("ok", Share(ok.Count)), BrandHtml.CheckCircleSvg,
             ok.Count > 0 ? BoxesOf(ok, tooShort) : null, "No ok iterations.");
@@ -772,7 +763,7 @@ internal class LoadHtmlReportWriter : ILoadReport
         foreach (var row in rows)
         {
             var codes = row.Codes.OrderBy(code => code.Key)
-                .Select(code => BrandHtml.Pill(code.Key >= 400 ? "bad" : code.Key >= 300 ? "neu" : "ok", $"{code.Key} · {code.Value:N0}"));
+                .Select(code => BrandHtml.Pill(code.Key >= 400 ? "bad" : code.Key >= 300 ? "neu" : "ok", $"{code.Key} - {Count(code.Value)}"));
             b.AppendLine($@"<tr><td>{E(row.Step)}</td><td><span class=""tags"">{string.Join("", codes)}</span></td></tr>");
         }
         b.AppendLine("</tbody></table></div>");
@@ -906,7 +897,7 @@ internal class LoadHtmlReportWriter : ILoadReport
         b.AppendLine($"<td{padding}>{prefix} {E(stepName)}</td>");
         b.AppendLine(@$"<td>{(isOkRow ? BrandHtml.Pill("ok", "Ok") : BrandHtml.Pill("bad", "Failed"))}</td>");
         b.AppendLine(@$"<td class=""{cssClass} lr-num"">{Count(stats.Count)}</td>");
-        b.AppendLine(@$"<td class=""{cssClass} lr-num"">{Count(stats.PerSecond)}</td>");
+        b.AppendLine(@$"<td class=""{cssClass} lr-num"">{Rate(stats.PerSecond)}</td>");
         b.AppendLine(@$"<td class=""{cssClass} lr-num"">{Time(stats.DurationMean)}</td>");
         b.AppendLine(@$"<td class=""{cssClass} lr-num"">{Time(stats.DurationMedian)}</td>");
         b.AppendLine(@$"<td class=""{cssClass} lr-num"">{Time(stats.DurationPercentile75)}</td>");

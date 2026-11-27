@@ -15,7 +15,7 @@ public class KeyHintBarWidgetTests : Test
                 var line = Assert.ContainsSingle(KeyHintBarWidget.Render(
                     new[] { new KeyHint("q", "quit"), new KeyHint("f", "filter") }, 20, ColorMode.TrueColor));
 
-                Assert.AreEqual("\u001b[1mq\u001b[0m quit\u001b[2m · \u001b[0m\u001b[1mf\u001b[0m filter", line.Text);
+                Assert.AreEqual("\u001b[1mq\u001b[0m quit\u001b[2m - \u001b[0m\u001b[1mf\u001b[0m filter", line.Text);
                 Assert.AreEqual(17, line.Width);
             })
             .Step("Width 17 is an exact fit for both hints", context =>
@@ -23,7 +23,7 @@ public class KeyHintBarWidgetTests : Test
                 var line = Assert.ContainsSingle(KeyHintBarWidget.Render(
                     new[] { new KeyHint("q", "quit"), new KeyHint("f", "filter") }, 17, ColorMode.TrueColor));
 
-                Assert.AreEqual("\u001b[1mq\u001b[0m quit\u001b[2m · \u001b[0m\u001b[1mf\u001b[0m filter", line.Text);
+                Assert.AreEqual("\u001b[1mq\u001b[0m quit\u001b[2m - \u001b[0m\u001b[1mf\u001b[0m filter", line.Text);
                 Assert.AreEqual(17, line.Width);
             })
             .Step("Color mode None renders pure plain text", context =>
@@ -31,7 +31,7 @@ public class KeyHintBarWidgetTests : Test
                 var line = Assert.ContainsSingle(KeyHintBarWidget.Render(
                     new[] { new KeyHint("q", "quit"), new KeyHint("f", "filter") }, 20, ColorMode.None));
 
-                Assert.AreEqual("q quit · f filter", line.Text);
+                Assert.AreEqual("q quit - f filter", line.Text);
                 Assert.DoesNotContain("\u001b", line.Text);
             })
             .Step("Width 30 fits three hints", context =>
@@ -39,7 +39,7 @@ public class KeyHintBarWidgetTests : Test
                 var line = Assert.ContainsSingle(KeyHintBarWidget.Render(
                     new[] { new KeyHint("q", "quit"), new KeyHint("f", "filter"), new KeyHint("s", "stop") }, 30, ColorMode.TrueColor));
 
-                Assert.AreEqual("\u001b[1mq\u001b[0m quit\u001b[2m · \u001b[0m\u001b[1mf\u001b[0m filter\u001b[2m · \u001b[0m\u001b[1ms\u001b[0m stop", line.Text);
+                Assert.AreEqual("\u001b[1mq\u001b[0m quit\u001b[2m - \u001b[0m\u001b[1mf\u001b[0m filter\u001b[2m - \u001b[0m\u001b[1ms\u001b[0m stop", line.Text);
             });
     }
 
@@ -52,7 +52,7 @@ public class KeyHintBarWidgetTests : Test
                 var line = Assert.ContainsSingle(KeyHintBarWidget.Render(
                     new[] { new KeyHint("q", "quit"), new KeyHint("f", "filter"), new KeyHint("s", "stop") }, 20, ColorMode.TrueColor));
 
-                Assert.AreEqual("\u001b[1mq\u001b[0m quit\u001b[2m · \u001b[0m\u001b[1mf\u001b[0m filter", line.Text);
+                Assert.AreEqual("\u001b[1mq\u001b[0m quit\u001b[2m - \u001b[0m\u001b[1mf\u001b[0m filter", line.Text);
             })
             .Step("Width 10 keeps only the first hint", context =>
             {
@@ -95,7 +95,7 @@ public class KeyHintBarWidgetTests : Test
                 var line = Assert.ContainsSingle(KeyHintBarWidget.Render(
                     new[] { new KeyHint("a\r\nb", "c"), new KeyHint("d", "e") }, 40, ColorMode.None));
 
-                Assert.AreEqual("a b c · d e", line.Text);
+                Assert.AreEqual("a b c - d e", line.Text);
                 Assert.AreEqual(11, line.Width);
             })
             .Step("Styled hints stay style-complete around the sanitized break", context =>

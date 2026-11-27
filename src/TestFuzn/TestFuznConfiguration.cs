@@ -13,9 +13,9 @@ namespace Fuzn.TestFuzn;
 public class TestFuznConfiguration
 {
     /// <summary>
-    /// Gets or sets the test suite information including name, ID, and metadata.
+    /// Gets or sets the suite name shown in the HTML and XML reports. Defaults to the test assembly name.
     /// </summary>
-    public SuiteInfo Suite { get; set; }
+    public string SuiteName { get; set; }
     /// <summary>
     /// Gets or sets the level of detail to include in log output. Defaults to <see cref="LoggingVerbosity.Full"/>.
     /// </summary>

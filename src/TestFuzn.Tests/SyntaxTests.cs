@@ -5,7 +5,6 @@ namespace Fuzn.TestFuzn.Tests;
 
 [TestClass]
 [Tags("integration")]
-[Group("TestFuzn Group Example")]
 public class SyntaxTests : Test, IBeforeTest, IAfterTest
 {
     public Task BeforeTest(Context context)

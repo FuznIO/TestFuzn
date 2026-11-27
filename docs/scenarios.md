@@ -174,7 +174,7 @@ The test name is the first one that is set:
 
 1. `[Test(Name = "...")]`
 2. The scenario name: `Scenario("...")` (standard tests only)
-3. The method name, with underscores replaced by spaces
+3. The method name, as it is in the code. Reports and Cockpit show `_` as a space, so `Login_valid` shows as "Login valid".
 
 ```csharp
 [Test]

@@ -35,10 +35,7 @@ internal class LoadReportManager
         var testInfo = testExecutionState.TestClassInstance.TestInfo;
 
         var data = new LoadReportData();
-        data.Suite = new Contracts.Reports.SuiteInfo();
-        data.Suite.Name = _testSession.Configuration.Suite.Name;
-        data.Suite.Id = _testSession.Configuration.Suite.Id;
-        data.Suite.Metadata = _testSession.Configuration.Suite.Metadata;
+        data.SuiteName = _testSession.Configuration.SuiteName;
         data.TestRunId = _testSession.TestRunId;
         data.Test = testExecutionState.TestResult;
         data.TestsResultsDirectory = _testSession.TestsResultsDirectory;

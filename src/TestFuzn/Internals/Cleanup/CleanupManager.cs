@@ -61,7 +61,7 @@ internal class CleanupManager
 
     private async Task ExecuteCleanupScenario(ITestFrameworkAdapter testFramework, Scenario scenario)
     {
-        var context = ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, _serviceProvider, testFramework, "AfterScenario", default, scenario);
+        var context = ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, _serviceProvider, testFramework, _testExecutionState.TestResult.Name, "AfterScenario", default, scenario);
         await scenario.AfterScenarioAction(context);
     }
 
@@ -69,7 +69,7 @@ internal class CleanupManager
     {
         if (_testExecutionState.TestClassInstance is IAfterTest cleanup)
         {
-            Context context = ContextFactory.CreateContext(_testExecutionState.TestSession, _serviceProvider, _testExecutionState.TestFramework, "AfterTest");
+            Context context = ContextFactory.CreateContext(_testExecutionState.TestSession, _serviceProvider, _testExecutionState.TestFramework, _testExecutionState.TestResult.Name, "AfterTest");
             await cleanup.AfterTest(context);
         }
     }

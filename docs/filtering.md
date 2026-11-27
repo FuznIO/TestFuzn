@@ -10,6 +10,9 @@ Specifies tags for categorization and filtering. Can be used to run specific sub
 public async Task Verify_product_crud_operations() { ... }
 ```
 
+Tip: Cockpit shows a `/` in a tag as levels. For example, `webshop/payment` shows as `webshop › payment`.
+TestFuzn treats the tag as plain text, so a filter must use the full tag.
+
 ---
 
 ## `[Skip]` Attribute

@@ -92,6 +92,30 @@ public class Product
 
 Without overriding `ToString()`, the output shows the fully qualified type name (e.g., `SampleApp.WebApp.Models.Product`).
 
+### Show Selected Properties as a Table
+
+A type with many properties gives a long `ToString()` line. To show only some properties, implement
+`IReportableInputData`. Return the properties as key-value pairs:
+
+```csharp
+public class Customer : IReportableInputData
+{
+    public string Name { get; set; }
+    public string Country { get; set; }
+    public string Plan { get; set; }
+    // ... many more properties
+
+    public KeyValueList ToReportProperties() => new()
+    {
+        { "Name", Name },
+        { "Plan", Plan }
+    };
+}
+```
+
+`TestReport.xml` writes the pairs in `<InputDataProperties>`. Cockpit shows them as a table on the iteration.
+The HTML report and the console still show `ToString()`.
+
 > **Note**: Load tests do not display individual input data values in reports.
 
 ---

@@ -5,7 +5,7 @@ internal sealed class LiveStats
     public static readonly LiveStats Empty = new LiveStats();
 
     public int Count { get; init; }
-    public int PerSecond { get; init; }
+    public double PerSecond { get; init; }
     public TimeSpan DurationMin { get; init; }
     public TimeSpan DurationMax { get; init; }
     public TimeSpan DurationMean { get; init; }

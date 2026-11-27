@@ -73,7 +73,7 @@ internal class InitManager
     {
         if (_testExecutionState.TestClassInstance is IBeforeTest testClassInstance)
         {
-            var context = ContextFactory.CreateContext(_testExecutionState.TestSession, _serviceProvider, _testExecutionState.TestFramework, "BeforeTest", _testExecutionState.CancellationToken);
+            var context = ContextFactory.CreateContext(_testExecutionState.TestSession, _serviceProvider, _testExecutionState.TestFramework, _testExecutionState.TestResult.Name, "BeforeTest", _testExecutionState.CancellationToken);
             await testClassInstance.BeforeTest(context);
         }
     }
@@ -82,7 +82,7 @@ internal class InitManager
     {
         if (scenario.BeforeScenario != null)
         {
-            var context = ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, _serviceProvider, _testExecutionState.TestFramework, "BeforeScenario", _testExecutionState.CancellationToken, scenario);
+            var context = ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, _serviceProvider, _testExecutionState.TestFramework, _testExecutionState.TestResult.Name, "BeforeScenario", _testExecutionState.CancellationToken, scenario);
             await scenario.BeforeScenario(context);
         }
 
@@ -91,7 +91,7 @@ internal class InitManager
 
         if (scenario.InputDataInfo.SourceType == InputDataSourceType.Action)
         {
-            var context = ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, _serviceProvider, _testExecutionState.TestFramework, "InputData", _testExecutionState.CancellationToken, scenario);
+            var context = ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, _serviceProvider, _testExecutionState.TestFramework, _testExecutionState.TestResult.Name, "InputData", _testExecutionState.CancellationToken, scenario);
             scenario.InputDataInfo.InputDataList = await scenario.InputDataInfo.InputDataAction(context);
         }
     }
@@ -138,12 +138,12 @@ internal class InitManager
                 if (scenario.WarmupAction != null)
                 {
                     await scenario.WarmupAction(
-                        ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, _serviceProvider, _testExecutionState.TestFramework, "Warmup", _testExecutionState.CancellationToken, scenario),
+                        ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, _serviceProvider, _testExecutionState.TestFramework, _testExecutionState.TestResult.Name, "Warmup", _testExecutionState.CancellationToken, scenario),
                         new SimulationsBuilder(scenario, isWarmup: true));
                 }
 
                 await scenario.SimulationsAction(
-                    ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, _serviceProvider, _testExecutionState.TestFramework, "Simulations", _testExecutionState.CancellationToken, scenario),
+                    ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, _serviceProvider, _testExecutionState.TestFramework, _testExecutionState.TestResult.Name, "Simulations", _testExecutionState.CancellationToken, scenario),
                     new SimulationsBuilder(scenario, isWarmup: false));
             }
 

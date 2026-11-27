@@ -7,7 +7,6 @@
     <TestFuznGenerateEntryPoint>false</TestFuznGenerateEntryPoint>
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
     <TestingPlatformShowTestsFailure>true</TestingPlatformShowTestsFailure>
-    <RunSettingsFilePath>$(MSBuildProjectDirectory)\.runsettings</RunSettingsFilePath>
     <RootNamespace>Fuzn.TestFuzn.Tests</RootNamespace>
     <AssemblyName>Fuzn.TestFuzn.Tests</AssemblyName>
     <Authors>Fuzn</Authors>

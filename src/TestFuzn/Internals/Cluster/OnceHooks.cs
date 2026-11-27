@@ -14,7 +14,7 @@ internal static class OnceHooks
             if (scenario.BeforeScenarioOnceAction == null)
                 continue;
 
-            var context = ContextFactory.CreateScenarioContext(state.TestSession, serviceProvider, state.TestFramework, "BeforeScenarioOnce", state.CancellationToken, scenario);
+            var context = ContextFactory.CreateScenarioContext(state.TestSession, serviceProvider, state.TestFramework, state.TestResult.Name, "BeforeScenarioOnce", state.CancellationToken, scenario);
             var data = await scenario.BeforeScenarioOnceAction(context);
             scenario.OnceDataJson = Serialize(scenario, data);
         }
@@ -27,7 +27,7 @@ internal static class OnceHooks
             if (scenario.AfterScenarioOnceAction == null)
                 continue;
 
-            var context = ContextFactory.CreateScenarioContext(state.TestSession, serviceProvider, state.TestFramework, "AfterScenarioOnce", CancellationToken.None, scenario);
+            var context = ContextFactory.CreateScenarioContext(state.TestSession, serviceProvider, state.TestFramework, state.TestResult.Name, "AfterScenarioOnce", CancellationToken.None, scenario);
             await scenario.AfterScenarioOnceAction(context);
         }
     }

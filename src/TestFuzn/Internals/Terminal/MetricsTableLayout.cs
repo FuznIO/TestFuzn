@@ -77,12 +77,12 @@ internal static class MetricsTableLayout
         return Math.Max(width, TierWidth(DurationColumnTiers[DurationColumnTiers.Length - 1], durationRows));
     }
 
-    public static List<IReadOnlyList<string?>> CountRows(int count, int okCount, int okPerSecond, int failedCount, int failedPerSecond, int? skippedCount)
+    public static List<IReadOnlyList<string?>> CountRows(int count, int okCount, double okPerSecond, int failedCount, double failedPerSecond, int? skippedCount)
     {
         var rows = new List<IReadOnlyList<string?>>();
         rows.Add(new[] { "Total", LiveDashboardLayout.FormatCount(count), string.Empty });
-        rows.Add(new[] { Styled(LiveDashboardLayout.OkStyle, "OK"), LiveDashboardLayout.FormatCount(okCount), LiveDashboardLayout.FormatCount(okPerSecond) });
-        rows.Add(new[] { Styled(LiveDashboardLayout.FailedStyle, "Failed"), LiveDashboardLayout.FormatCount(failedCount), LiveDashboardLayout.FormatCount(failedPerSecond) });
+        rows.Add(new[] { Styled(LiveDashboardLayout.OkStyle, "OK"), LiveDashboardLayout.FormatCount(okCount), LiveDashboardLayout.FormatRate(okPerSecond) });
+        rows.Add(new[] { Styled(LiveDashboardLayout.FailedStyle, "Failed"), LiveDashboardLayout.FormatCount(failedCount), LiveDashboardLayout.FormatRate(failedPerSecond) });
         if (skippedCount != null)
             rows.Add(new[] { Styled(LiveDashboardLayout.SecondaryStyle, "Skipped"), LiveDashboardLayout.FormatCount(skippedCount.Value), string.Empty });
 

@@ -22,6 +22,7 @@ internal class ContextFactory
         TestSession testSession,
         IServiceProvider serviceProvider,
         ITestFrameworkAdapter testFramework,
+        string? testName,
         string stepName,
         CancellationToken cancellationToken = default)
     {
@@ -30,7 +31,7 @@ internal class ContextFactory
         if (testSession.Configuration != null)
         {
             context.IterationState = new();
-            PopulateIterationStateProperties(context.IterationState, testSession, serviceProvider, testFramework, Guid.NewGuid(), cancellationToken);
+            PopulateIterationStateProperties(context.IterationState, testSession, serviceProvider, testFramework, testName, Guid.NewGuid(), cancellationToken);
             context.StepInfo = new StepInfo(null, stepName, null, null);
         }
 
@@ -41,6 +42,7 @@ internal class ContextFactory
         TestSession testSession,
         IServiceProvider serviceProvider,
         ITestFrameworkAdapter testFramework,
+        string? testName,
         string stepName,
         CancellationToken cancellationToken = default,
         Scenario? scenario = null)
@@ -50,7 +52,7 @@ internal class ContextFactory
         if (testSession.Configuration != null)
         {
             context.IterationState = new();
-            PopulateIterationStateProperties(context.IterationState, testSession, serviceProvider, testFramework, Guid.NewGuid(), cancellationToken);
+            PopulateIterationStateProperties(context.IterationState, testSession, serviceProvider, testFramework, testName, Guid.NewGuid(), cancellationToken);
             context.IterationState.Scenario = scenario;
             context.StepInfo = new StepInfo(null, stepName, null, null);
         }
@@ -75,6 +77,7 @@ internal class ContextFactory
         TestSession testSession,
         IServiceProvider serviceProvider,
         ITestFrameworkAdapter testFramework,
+        string? testName,
         Scenario scenario, object?
         currentInput,
         Guid correlationId,
@@ -92,7 +95,7 @@ internal class ContextFactory
 
             iterationState.Model = modelInstance;
         }
-        PopulateIterationStateProperties(iterationState, testSession, serviceProvider, testFramework, correlationId, cancellationToken);
+        PopulateIterationStateProperties(iterationState, testSession, serviceProvider, testFramework, testName, correlationId, cancellationToken);
         iterationState.SharedData = new();
         iterationState.Scenario = scenario;
         iterationState.InputData = currentInput;
@@ -105,11 +108,13 @@ internal class ContextFactory
         TestSession testSession,
         IServiceProvider serviceProvider,
         ITestFrameworkAdapter testFramework,
+        string? testName,
         Guid correlationId,
         CancellationToken cancellationToken)
     {
         iterationState.Info = new ExecutionInfo();
         iterationState.Info.TestSession = testSession;
+        iterationState.Info.TestName = testName;
         iterationState.Info.CorrelationId = correlationId.ToString();
         iterationState.Info.CancellationToken = cancellationToken;
         iterationState.TestFramework = testFramework;

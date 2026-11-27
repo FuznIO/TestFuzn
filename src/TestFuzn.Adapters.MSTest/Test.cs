@@ -37,6 +37,7 @@ public abstract class Test : ITest
     /// If the class implements <see cref="IBeforeClass"/>, invokes <see cref="IBeforeClass.BeforeClass"/>.
     /// </summary>
     [ClassInitialize(InheritanceBehavior.BeforeEachDerivedClass)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static async Task TestFuznClassInitialize(TestContext testContext)
     {
         MsTestSessionHandler.EnsureInitialized();
@@ -49,7 +50,7 @@ public abstract class Test : ITest
             return;
 
         var instance = (IBeforeClass) Activator.CreateInstance(classType)!;
-        var context = ContextFactory.CreateContext(testSession, testSession.ServiceProvider, testFramework, "BeforeClass");
+        var context = ContextFactory.CreateContext(testSession, testSession.ServiceProvider, testFramework, null, "BeforeClass");
         await instance.BeforeClass(context);
     }
 
@@ -58,6 +59,7 @@ public abstract class Test : ITest
     /// If the class implements <see cref="IAfterClass"/>, invokes <see cref="IAfterClass.AfterClass"/>.
     /// </summary>
     [ClassCleanup(InheritanceBehavior.BeforeEachDerivedClass)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static async Task TestFuznClassCleanup(TestContext testContext)
     {
         // The class init already failed with the Init error. Do not report it a second time.
@@ -72,7 +74,7 @@ public abstract class Test : ITest
             return;
 
         var instance = (IAfterClass) Activator.CreateInstance(classType)!;
-        var context = ContextFactory.CreateContext(testSession, testSession.ServiceProvider, testFramework, "AfterClass");
+        var context = ContextFactory.CreateContext(testSession, testSession.ServiceProvider, testFramework, null, "AfterClass");
         await instance.AfterClass(context);
     }
 
@@ -80,6 +82,7 @@ public abstract class Test : ITest
     /// Called by MSTest after each test. Fails a passed test that built a scenario but never awaited it.
     /// </summary>
     [TestCleanup]
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public void TestFuznTestCleanup()
     {
         if (TestContext.CurrentTestOutcome != UnitTestOutcome.Passed)

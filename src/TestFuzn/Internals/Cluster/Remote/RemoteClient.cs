@@ -34,11 +34,6 @@ internal sealed class RemoteClient
     public async Task<bool> Run()
     {
         var cancellationToken = _state.CancellationToken;
-        var settings = Cockpit.CockpitSettings.Load(_session.Configuration.AppConfiguration, _session.Cluster.Args);
-        if (settings.Source == null)
-            throw new InvalidOperationException($"A cluster run needs a source, so Cockpit knows which runs to compare it with. Pass --{Cockpit.CockpitSettings.SourceArgument}=<name> or set {Cockpit.CockpitSettings.SourceVariable}, for example nightly-load.");
-        if (settings.Suite == null)
-            throw new InvalidOperationException($"A cluster run needs a suite: the name of the suite in Cockpit. Pass --{Cockpit.CockpitSettings.SuiteArgument}=<name> or set {Cockpit.CockpitSettings.SuiteVariable}.");
         using var cockpit = CockpitClientSettings.Connect(_session);
         _cockpitUrl = cockpit.Url;
 
@@ -77,7 +72,7 @@ internal sealed class RemoteClient
             throw new InvalidOperationException($"The workers in pool \"{_options.Pool}\" use another protocol version than this TestFuzn version ({ClusterProtocol.Version}). Update the worker app.");
 
         if (compatible.Count < _options.Workers)
-            throw new InvalidOperationException($"Pool \"{_options.Pool}\" has {compatible.Count} worker{(compatible.Count == 1 ? "" : "s")}; the run needs {_options.Workers}. Start more workers, or set TestFuzn:Cluster:Workers lower.");
+            throw new InvalidOperationException($"Pool \"{_options.Pool}\" has {compatible.Count} worker{(compatible.Count == 1 ? "" : "s")}; the run needs {_options.Workers}. Start more workers, or lower the workers setting (--cluster-workers, TESTFUZN_CLUSTER_WORKERS or TestFuzn:Cluster:Workers).");
 
         return compatible;
     }
@@ -113,12 +108,12 @@ internal sealed class RemoteClient
 
         var packagePath = Path.GetFullPath(_options.PackagePath);
         if (!Directory.Exists(packagePath))
-            throw new InvalidOperationException($"TestFuzn:Cluster:PackagePath '{packagePath}' does not exist.");
+            throw new InvalidOperationException($"The cluster package path '{packagePath}' does not exist.");
 
         var entryAssembly = EntryAssemblyFileName();
         var packaged = Path.Combine(packagePath, entryAssembly);
         if (!File.Exists(packaged))
-            throw new InvalidOperationException($"TestFuzn:Cluster:PackagePath '{packagePath}' has no {entryAssembly}.");
+            throw new InvalidOperationException($"The cluster package path '{packagePath}' has no {entryAssembly}.");
 
         if (File.GetLastWriteTimeUtc(packaged) < File.GetLastWriteTimeUtc(Path.Combine(ownDirectory, entryAssembly)))
             Write("[yellow]PackagePath is older than your build. Did you forget to publish?[/]");
@@ -151,12 +146,14 @@ internal sealed class RemoteClient
             ConnectionTimeoutSeconds = (int) ClusterProtocol.DefaultConnectionTimeout.TotalSeconds
         };
 
-        var cockpit = Cockpit.CockpitSettings.Load(_session.Configuration.AppConfiguration, _session.Cluster.Args);
+        var cockpit = Cockpit.CockpitSettings.Load(_session.SettingValues);
 
         return new ControllerJob
         {
             RunId = runId,
             TestName = testName,
+            GroupName = _state.TestClassInstance.TestInfo.Group?.Name,
+            DisplayName = _state.TestClassInstance.TestInfo.Name,
             EntryAssembly = EntryAssemblyFileName(),
             Builds = builds,
             Pool = _options.Pool,
@@ -170,7 +167,7 @@ internal sealed class RemoteClient
             Branch = cockpit.Branch,
             Commit = cockpit.Commit,
             BuildNumber = cockpit.BuildNumber,
-            LogUrl = cockpit.LogUrl
+            BuildUrl = cockpit.BuildUrl
         };
     }
 

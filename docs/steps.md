@@ -111,6 +111,8 @@ Attach files to steps for attachments and debugging:
 })
 ```
 
+Load tests skip `Attach` and save no file. A step in a load test runs once for every iteration, so one `Attach` could save many thousands of files. Shared steps keep working, and standard tests still get their files. The Playwright plugin also takes no screenshot of a failed step in a load test.
+
 ---
 
 ## Cleanup
@@ -160,6 +162,14 @@ Use the built-in logger for structured logging:
     context.Logger.LogDebug("Debug: {Details}", detailsObject);
 })
 ```
+
+Where the lines go:
+
+- **The full log:** `TestFuzn_Log.log` in the run's results folder, with all lines. Each line names its test, scenario and step, so you can search it for one test.
+- **The short log of each test:** the start and the end of that test's lines, in the HTML and XML reports and in [Cockpit](cockpit.md). A passed standard test keeps the first 2 KB and the last 6 KB. A failed test and a load test keep the first 8 KB and the last 56 KB. The first line gives the number of lines, warnings and errors, and where the full log is.
+- **The run log:** lines that belong to no test, e.g. from suite hooks, with the same limits as a failed test.
+
+TestFuzn cuts the short logs while it writes the lines, so a log of any size costs no extra time at the end. A line logged from a thread you start yourself with `new Thread` belongs to the run log, not to the test. In a cluster run, each worker cuts its own log; the test's short log has one part for each worker.
 
 ---
 

@@ -20,6 +20,7 @@ internal class WorkerSummary
     public double MemoryMaxMb { get; set; }
     public double IterationStartLagMaxMs { get; set; }
     public string? LogFolder { get; set; }
+    public string? Log { get; set; }
 
     public bool HasCpuWarning => CpuMaxPercent > CpuWarningPercent;
 }

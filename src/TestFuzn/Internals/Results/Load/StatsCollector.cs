@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Contracts.Results.Load;
+using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Internals.Cluster;
 
 namespace Fuzn.TestFuzn.Internals.Results.Load;
@@ -8,7 +8,7 @@ internal class StatsCollector
     private readonly Histogram _histogram = new();
     private int _count;
     private TimeSpan _totalExecutionDuration;
-    private int _perSecond = 0;
+    private double _perSecond = 0;
 
     public int Count => _count;
     private TimeSpan _min = TimeSpan.Zero;
@@ -66,12 +66,12 @@ internal class StatsCollector
         _perSecond = PerSecond(_count, measurementDuration);
     }
 
-    internal static int PerSecond(int count, TimeSpan duration)
+    internal static double PerSecond(int count, TimeSpan duration)
     {
         if (duration.TotalSeconds < 1)
             return count;
 
-        return (int) Math.Round(count / duration.TotalSeconds);
+        return Math.Round(count / duration.TotalSeconds, 2);
     }
 
     public Stats GetCurrentResult()

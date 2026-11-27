@@ -6,8 +6,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Fuzn.TestFuzn.Internals.Cockpit;
 
-// Live points while a load test runs. The report goes to Cockpit with `cockpit upload`. A failed send is not
-// retried: the live chart gets a gap, and the end result still comes from the report.
+// --cockpit: live points while the load test runs (one per session), into one live run (each point names its test).
+// At the end the session sends the report (ReportUploader), and Cockpit links these points to the run by the
+// test run id. A failed send is not retried: the live chart gets a gap, and the end result comes from the report.
 internal class CockpitSink : ISinkPlugin
 {
     internal const string LivePath = "/api/testfuzn/live";
@@ -21,6 +22,7 @@ internal class CockpitSink : ISinkPlugin
     private bool _isStarted;
     private bool _isLiveDisabled;
     private bool _hasWarned;
+    private string? _liveUrl;
 
     public CockpitSink(CockpitSettings settings)
     {
@@ -29,15 +31,20 @@ internal class CockpitSink : ISinkPlugin
 
     public Task InitSuite()
     {
-        if (_settings.IsComplete)
-            _http.DefaultRequestHeaders.Add(ApiKeyHeader, _settings.ApiKey);
-
+        _http.DefaultRequestHeaders.Add(ApiKeyHeader, _settings.ApiKey);
         return Task.CompletedTask;
+    }
+
+    // Opens the live run before the load starts, so the link can be printed first. Null when Cockpit sent no link.
+    public async Task<string?> Start(string testRunId)
+    {
+        await EnsureStarted(testRunId);
+        return _liveUrl;
     }
 
     public async Task WriteStats(SinkStats stats)
     {
-        if (!_settings.IsComplete || _isLiveDisabled)
+        if (_isLiveDisabled)
             return;
 
         if (!await EnsureStarted(stats.TestRunId))
@@ -47,7 +54,9 @@ internal class CockpitSink : ISinkPlugin
         {
             type = "tick",
             testRunId = stats.TestRunId,
-            testName = stats.GroupName + "." + stats.TestName,
+            testName = stats.TestFullName,
+            groupName = stats.GroupName,
+            displayName = stats.TestName,
             points = stats.Points.Select(point => new
             {
                 path = point.Path,
@@ -127,11 +136,13 @@ internal class CockpitSink : ISinkPlugin
                 nodeName
             };
 
-            if (!await Post(LivePath, start))
+            var response = await Send(LivePath, start);
+            if (response == null)
             {
                 _isLiveDisabled = true;
                 return false;
             }
+            _liveUrl = await ReadLiveUrl(response);
 
             _isStarted = true;
             return true;
@@ -149,20 +160,54 @@ internal class CockpitSink : ISinkPlugin
 
     private async Task<bool> Post(string path, object body)
     {
+        var response = await Send(path, body);
+        if (response == null)
+            return false;
+
+        response.Dispose();
+        return true;
+    }
+
+    private async Task<HttpResponseMessage?> Send(string path, object body)
+    {
         try
         {
             var response = await _http.PostAsJsonAsync(_settings.Url + path, body, JsonOptions);
             if (response.IsSuccessStatusCode)
-                return true;
+                return response;
 
             Warn($"Cockpit answered {(int) response.StatusCode} {response.ReasonPhrase} to {path}.");
-            return false;
+            response.Dispose();
+            return null;
         }
         catch (Exception ex)
         {
             Warn($"Could not reach Cockpit at {_settings.Url}: {ex.Message}");
-            return false;
+            return null;
         }
+    }
+
+    private static async Task<string?> ReadLiveUrl(HttpResponseMessage response)
+    {
+        using (response)
+        {
+            try
+            {
+                var reply = await response.Content.ReadFromJsonAsync<StartReply>(JsonOptions);
+                if (reply == null || string.IsNullOrWhiteSpace(reply.LiveUrl))
+                    return null;
+                return reply.LiveUrl;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+    }
+
+    private class StartReply
+    {
+        public string? LiveUrl { get; set; }
     }
 
     // Once per session, in the log only: Cockpit being down must never fail a load test.

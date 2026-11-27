@@ -25,11 +25,11 @@ internal static class IntervalStats
 
     private static IntervalPoint WithUsers(IntervalPoint point, ScenarioStatsState current, ScenarioStatsState? previous)
     {
-        var busyTicks = current.Ok.TotalTicks + current.Failed.TotalTicks;
+        var busyTicks = current.Ok.TotalTicks + current.Failed.TotalTicks + current.RunningTicks;
         var intervalTicks = current.MeasurementDurationTicks;
         if (previous != null)
         {
-            busyTicks -= previous.Ok.TotalTicks + previous.Failed.TotalTicks;
+            busyTicks -= previous.Ok.TotalTicks + previous.Failed.TotalTicks + previous.RunningTicks;
             intervalTicks -= previous.MeasurementDurationTicks;
         }
 

@@ -88,7 +88,7 @@ public abstract class IterationContext : Context
     }
 
     /// <summary>
-    /// Attaches a text file to the current step.
+    /// Attaches a text file to the current step. Load tests skip it and save no file.
     /// </summary>
     /// <param name="fileName">The desired file name for the attachment.</param>
     /// <param name="content">The text content to write.</param>
@@ -104,7 +104,7 @@ public abstract class IterationContext : Context
     }
 
     /// <summary>
-    /// Attaches a binary file to the current step.
+    /// Attaches a binary file to the current step. Load tests skip it and save no file.
     /// </summary>
     /// <param name="fileName">The desired file name for the attachment.</param>
     /// <param name="content">The byte array content to write.</param>
@@ -120,6 +120,7 @@ public abstract class IterationContext : Context
 
     /// <summary>
     /// Attaches a stream as a file to the current step. If the stream is seekable, it is reset to the beginning before writing.
+    /// Load tests skip it and save no file.
     /// </summary>
     /// <param name="fileName">The desired file name for the attachment.</param>
     /// <param name="content">The stream content to write.</param>
@@ -181,6 +182,9 @@ public abstract class IterationContext : Context
 
     private async Task Attach(string fileName, IFileSystem fileSystem, Func<string, Task> writeFileAsync)
     {
+        if (IterationState.Scenario?.TestType == TestType.Load)
+            return;
+
         if (StepInfo.Attachments == null)
             StepInfo.Attachments = new();
 

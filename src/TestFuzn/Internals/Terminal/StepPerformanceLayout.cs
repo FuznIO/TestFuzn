@@ -67,7 +67,7 @@ internal static class StepPerformanceLayout
         return TableWidget.MeasureNaturalWidth(SelectColumns(narrowestTier), SelectCells(rows, narrowestTier));
     }
 
-    public static string?[] Row(string name, bool isOk, int count, int perSecond, TimeSpan mean, TimeSpan median,
+    public static string?[] Row(string name, bool isOk, int count, double perSecond, TimeSpan mean, TimeSpan median,
         TimeSpan percentile75, TimeSpan percentile90, TimeSpan percentile95, TimeSpan percentile99, TimeSpan min, TimeSpan max, TimeSpan standardDeviation)
     {
         var typeStyle = isOk ? LiveDashboardLayout.OkStyle : LiveDashboardLayout.FailedStyle;
@@ -76,7 +76,7 @@ internal static class StepPerformanceLayout
             MarkupParser.Escape(name),
             MetricsTableLayout.Styled(typeStyle, isOk ? OkType : FailedType),
             LiveDashboardLayout.FormatCount(count),
-            LiveDashboardLayout.FormatCount(perSecond),
+            LiveDashboardLayout.FormatRate(perSecond),
             mean.ToTestFuznDuration(),
             median.ToTestFuznDuration(),
             percentile75.ToTestFuznDuration(),

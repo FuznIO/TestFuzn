@@ -1,14 +1,16 @@
-﻿namespace Fuzn.TestFuzn.Internals.Logging;
+namespace Fuzn.TestFuzn.Internals.Logging;
 
 /// <summary>
 /// Factory for creating logger instances with fallback mechanisms
 /// </summary>
 internal static class LoggerFactory
 {
+    public const string LogFileName = "TestFuzn_Log.log";
+
     /// <summary>
     /// Creates a logger instance for the given output directory
     /// </summary>
-    public static ILogger CreateLogger(IFileSystem fileSystem, string testsResultsDirectory, string categoryName = "TestFuzn")
+    public static ILogger CreateLogger(IFileSystem fileSystem, string testsResultsDirectory, LogCapture? runLog = null, string categoryName = "TestFuzn")
     {
         try
         {
@@ -25,13 +27,13 @@ internal static class LoggerFactory
                 fileSystem.CreateDirectory(directory);
             }
             fileSystem.CreateDirectory(logsPath);
-            string logFilePath = Path.Combine(logsPath, "TestFuzn_Log.log");
+            string logFilePath = Path.Combine(logsPath, LogFileName);
 
             // Create the logger factory with file provider
             var loggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder =>
             {
                 builder
-                    .AddProvider(new FileLoggerProvider(fileSystem, logFilePath))
+                    .AddProvider(new FileLoggerProvider(fileSystem, logFilePath, runLog))
                     .SetMinimumLevel(LogLevel.Debug);
             });
             

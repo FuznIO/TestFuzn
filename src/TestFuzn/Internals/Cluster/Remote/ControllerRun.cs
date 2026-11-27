@@ -467,7 +467,7 @@ internal sealed class ControllerRun
         {
             if (isWarmingUp && scenario.AssertWhileWarmingUpAction != null)
             {
-                var context = ContextFactory.CreateScenarioContext(_state.TestSession, _serviceProvider, _state.TestFramework, "AssertWhileWarmingUp", CancellationToken.None, scenario);
+                var context = ContextFactory.CreateScenarioContext(_state.TestSession, _serviceProvider, _state.TestFramework, _state.TestResult.Name, "AssertWhileWarmingUp", CancellationToken.None, scenario);
                 scenario.AssertWhileWarmingUpAction(context, collector.GetWarmupStats());
             }
         }
@@ -482,7 +482,7 @@ internal sealed class ControllerRun
         {
             if (isMeasuring && scenario.AssertWhileRunningAction != null)
             {
-                var context = ContextFactory.CreateScenarioContext(_state.TestSession, _serviceProvider, _state.TestFramework, "AssertWhileRunning", CancellationToken.None, scenario);
+                var context = ContextFactory.CreateScenarioContext(_state.TestSession, _serviceProvider, _state.TestFramework, _state.TestResult.Name, "AssertWhileRunning", CancellationToken.None, scenario);
                 scenario.AssertWhileRunningAction(context, new AssertScenarioStats(result));
             }
         }
@@ -704,7 +704,8 @@ internal sealed class ControllerRun
                     CpuMaxPercent = slot.CpuMax,
                     MemoryMaxMb = slot.MemoryMax,
                     IterationStartLagMaxMs = slot.LagMax,
-                    LogFolder = slot.Child != null ? slot.Child.ResultsDirectory : null
+                    LogFolder = slot.Child != null ? slot.Child.ResultsDirectory : null,
+                    Log = slot.Child != null ? slot.Child.Log : null
                 };
             }).ToList();
         }
@@ -809,23 +810,12 @@ internal sealed class ControllerRun
         var zipPath = Path.Combine(Path.GetTempPath(), $"testfuzn-report-{_job.RunId}-{Guid.NewGuid():N}.zip");
         try
         {
-            await using (var zip = new FileStream(zipPath, FileMode.Create, FileAccess.Write, FileShare.None))
-            using (var archive = new ZipArchive(zip, ZipArchiveMode.Create))
+            await Cockpit.ResultsZip.Write(session.TestsResultsDirectory, zipPath, async archive =>
             {
-                var root = session.TestsResultsDirectory;
-                foreach (var path in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
-                {
-                    var name = Path.GetFileName(path);
-                    if (name.EndsWith(".log", StringComparison.OrdinalIgnoreCase) || name == ".testfuzn")
-                        continue;
-
-                    archive.CreateEntryFromFile(path, Path.GetRelativePath(root, path).Replace('\\', '/'), CompressionLevel.Fastest);
-                }
-
                 var entry = archive.CreateEntry(ClusterProtocol.RunSummaryFileName, CompressionLevel.Fastest);
                 await using var writer = new StreamWriter(entry.Open());
                 await writer.WriteAsync(ProtocolJson.Serialize(summary));
-            }
+            });
 
             for (var attempt = 1; ; attempt++)
             {

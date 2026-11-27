@@ -33,7 +33,11 @@ public class ClusterLoadTests : Test
     public async Task Fixed_load_with_warmup()
     {
         await Scenario()
-            .Step("Work", async context => await Task.Delay(5))
+            .Step("Work", async context =>
+            {
+                context.Logger.LogInformation("Iteration on worker {WorkerIndex}", context.Info.WorkerIndex);
+                await Task.Delay(5);
+            })
             .Load().Warmup((context, simulations) => simulations.OneTimeLoad(2))
             .Load().Simulations((context, simulations) => simulations.FixedLoad(10, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3)))
             .Load().AssertWhenDone((context, stats) => Assert.AreEqual(30, stats.Count));

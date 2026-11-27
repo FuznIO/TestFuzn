@@ -8,9 +8,10 @@ TestFuzn supports two types of environments and node-specific overrides. Environ
 
 The **target environment** represents the system under test (e.g., dev, staging, production).
 
-Set via:
+Set via (the first one found wins):
+- Command line: `--target-environment=<value>` (`dotnet test`, the test exe, or after `testfuzn <test name>`)
 - Environment variable: `TESTFUZN_TARGET_ENVIRONMENT`
-- Command line: `--target-environment=<value>`
+- `TestFuzn:TargetEnvironment` in your node file or in `appsettings.json`
 
 Example files:
 - `appsettings.target-dev.json` - Settings for testing against dev
@@ -47,9 +48,10 @@ See [Filtering Tests](filtering.md) for more on `[Tags]`, `[Skip]`, and other te
 
 The **execution environment** represents where the tests are running (e.g., local machine, CI server, cloud agent).
 
-Set via:
+Set via (the first one found wins):
+- Command line: `--execution-environment=<value>` (`dotnet test`, the test exe, or after `testfuzn <test name>`)
 - Environment variable: `TESTFUZN_EXECUTION_ENVIRONMENT`
-- Command line: `--execution-environment=<value>`
+- `TestFuzn:ExecutionEnvironment` in your node file or in `appsettings.json`
 
 Example files:
 - `appsettings.exec-local.json` - Settings for local development
@@ -93,6 +95,10 @@ You can create files that apply only when both execution and target environments
 You can have node-specific configuration. The **node name** comes from **Environment.MachineName**, and the file name starts with `node-`.
 
 Example: on a machine named `worker-01`, TestFuzn loads `appsettings.node-worker-01.json`.
+
+The node file is also your own file: it works only on your machine. Put what you want different from the team there, e.g. `{ "TestFuzn": { "TargetEnvironment": "staging" } }` to run this project against staging.
+
+The two environments pick which files load, so TestFuzn reads them first from `appsettings.json` and the node file (the node file wins), then loads the files below. A `TargetEnvironment` or `ExecutionEnvironment` inside an environment file is ignored.
 
 ---
 

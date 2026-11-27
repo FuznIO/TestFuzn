@@ -196,7 +196,7 @@ internal static class BrandHtml
     public static void WriteProductSignature(StringBuilder b)
     {
         b.AppendLine(@"<footer class=""product-signature"">");
-        b.AppendLine(@"<a href=""https://fuznlabs.com"" target=""_blank"" rel=""noopener"">TestFuzn · a Fuzn product</a>");
+        b.AppendLine(@"<a href=""https://fuznlabs.com"" target=""_blank"" rel=""noopener"">TestFuzn - a Fuzn product</a>");
         b.AppendLine("</footer>");
     }
 

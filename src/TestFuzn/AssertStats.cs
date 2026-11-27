@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Contracts.Results.Load;
+using Fuzn.TestFuzn.Contracts.Results.Load;
 
 namespace Fuzn.TestFuzn;
 
@@ -15,7 +15,7 @@ public class AssertStats
     /// <summary>
     /// Gets the number of iterations, or of step runs, per second.
     /// </summary>
-    public int PerSecond { get; internal set; }
+    public double PerSecond { get; internal set; }
 
     /// <summary>
     /// Gets the shortest duration.

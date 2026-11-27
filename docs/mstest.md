@@ -19,7 +19,6 @@ TestFuzn is built on top of **MSTest v4** and reuses several MSTest concepts. Th
 | `[Description]` | `[Test(Description = "...")]` | 🔄 **Replaced** | Description is a property on the `[Test]` attribute. |
 | `[Priority]` | `[Metadata("Priority", "High")]` | 🔄 **Replaced** | Use `[Metadata]` key-value pairs. See [Test Reports](test-reports.md). |
 | `[Owner]` | `[Metadata("Owner", "Team")]` | 🔄 **Replaced** | Use `[Metadata]` key-value pairs. See [Test Reports](test-reports.md). |
-| — | `[Group]` | 🆕 **New** | Groups tests in reports. See [Test Reports](test-reports.md). |
 | — | `[Metadata]` | 🆕 **New** | Key-value pairs shown in reports. See [Test Reports](test-reports.md). |
 | — | `[TargetEnvironments]` | 🆕 **New** | Restricts tests to specific environments. See [Environments](environments.md). |
 

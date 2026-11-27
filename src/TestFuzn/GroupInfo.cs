@@ -3,7 +3,7 @@
 /// <summary>
 /// Contains information about a test group.
 /// </summary>
-public class GroupInfo
+internal class GroupInfo
 {
     /// <summary>
     /// Gets or sets the name of the group.

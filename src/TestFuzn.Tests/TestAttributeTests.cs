@@ -1,3 +1,5 @@
+using Fuzn.TestFuzn.Internals.Utils;
+
 namespace Fuzn.TestFuzn.Tests;
 
 [TestClass]
@@ -17,6 +19,24 @@ public class TestAttributeTests : Test
     {
         await Scenario().Step("Step 1", (context) => { });
 
-        Assert.AreEqual("Method name is used as test name without attribute name", TestInfo.Name);
+        Assert.AreEqual("Method_name_is_used_as_test_name_without_attribute_name", TestInfo.Name);
+    }
+
+    [Test]
+    public async Task Group_is_the_full_class_name()
+    {
+        await Scenario().Step("Step 1", (context) => { });
+
+        Assert.AreEqual("Fuzn.TestFuzn.Tests.TestAttributeTests", TestInfo.Group.Name);
+    }
+
+    [Test]
+    public async Task Underscores_show_as_spaces_only_on_screen()
+    {
+        await Scenario().Step("Step 1", (context) => { });
+
+        Assert.AreEqual("Get order returns 200", DisplayText.Readable("Get_order_returns_200"));
+        Assert.AreEqual("Keeps snake_case in a sentence", DisplayText.Readable("Keeps snake_case in a sentence"));
+        Assert.AreEqual("", DisplayText.Readable(null));
     }
 }

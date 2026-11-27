@@ -40,6 +40,59 @@ public class AssertionTests : Test
     }
 
     [Test]
+    public async Task ShouldFail_Verify_assert_while_running_sees_a_failure_in_the_last_iteration()
+    {
+        var stepExecutionCount = 0;
+        var catchExecuted = false;
+
+        try
+        {
+            await Scenario()
+                .Step("Test", (context) =>
+                {
+                    if (Interlocked.Increment(ref stepExecutionCount) == 200)
+                        Assert.Fail();
+                })
+                .Load().Simulations((context, simulations) => simulations.OneTimeLoad(200))
+                .Load().AssertWhileRunning((context, stats) =>
+                {
+                    Assert.AreEqual(0, stats.Failed.Count);
+                });
+        }
+        catch (AssertFailedException)
+        {
+            catchExecuted = true;
+        }
+        finally
+        {
+            Assert.IsTrue(catchExecuted);
+        }
+    }
+
+    [Test]
+    public async Task Verify_assert_while_running_runs_now_and_then_and_sees_all_iterations()
+    {
+        var assertCount = 0;
+        var lastSeenCount = 0;
+
+        await Scenario()
+            .Step("Step 1", (context) =>
+            {
+            })
+            .Load().Simulations((context, simulations) => simulations.OneTimeLoad(2000))
+            .Load().AssertWhileRunning((context, stats) =>
+            {
+                Interlocked.Increment(ref assertCount);
+                Volatile.Write(ref lastSeenCount, stats.Count);
+            })
+            .Load().AssertWhenDone((context, stats) =>
+            {
+                Assert.AreEqual(2000, lastSeenCount);
+                Assert.IsLessThan(2000, assertCount);
+            });
+    }
+
+    [Test]
     public async Task Verify_ok_rate_and_failed_rate_all_ok()
     {
         await Scenario()

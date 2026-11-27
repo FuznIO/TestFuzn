@@ -6,13 +6,6 @@ internal class ArgumentsParser
 
     private const string ArgumentPrefix = "--";
 
-    private readonly IEnvironmentWrapper _environmentWrapper;
-
-    public ArgumentsParser(IEnvironmentWrapper environmentWrapper)
-    {
-        _environmentWrapper = environmentWrapper;
-    }
-
     public Dictionary<string, string> Parse(string[] args)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -42,14 +35,5 @@ internal class ArgumentsParser
         }
 
         return result;
-    }
-
-    public string GetValueFromArgsOrEnvironmentVariable(Dictionary<string, string>? parsedArgs, string argsKey, string envKey)
-    {
-        // First try to get from command arguments
-        if (parsedArgs != null && parsedArgs.TryGetValue(argsKey, out var value))
-            return value;
-
-        return _environmentWrapper.GetEnvironmentVariable(envKey) ?? "";
     }
 }

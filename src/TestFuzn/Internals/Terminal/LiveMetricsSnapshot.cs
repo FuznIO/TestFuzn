@@ -40,7 +40,7 @@ internal sealed class LiveMetricsSnapshot
 
     public int WarmupFailedCount { get; init; }
 
-    public int PerSecond { get; init; }
+    public double PerSecond { get; init; }
 
     public LiveStats Ok { get; init; } = LiveStats.Empty;
 

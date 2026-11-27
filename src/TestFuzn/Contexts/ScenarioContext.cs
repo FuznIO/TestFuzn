@@ -1,5 +1,5 @@
 ﻿namespace Fuzn.TestFuzn;
 
-public class ScenarioContext : Context
+internal class ScenarioContext : Context
 {
 }

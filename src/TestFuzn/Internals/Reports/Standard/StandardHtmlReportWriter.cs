@@ -63,7 +63,7 @@ internal class StandardHtmlReportWriter : IStandardReport
         BrandHtml.WriteMasthead(b, "Data/Assets/", @"<a class=""masthead-link"" href=""TestFuzn_Log.log"" target=""_blank"">View log ↗</a>");
         b.AppendLine(@"<div class=""page-container"">");
 
-        BrandHtml.WritePageTitle(b, "tests", reportData.Suite.Name, "Test report");
+        BrandHtml.WritePageTitle(b, "tests", reportData.SuiteName, "Test report");
 
         WriteDashboard(b, testsTotal, testsPassed, testsFailed, testsSkipped, passRate);
 
@@ -193,17 +193,6 @@ internal class StandardHtmlReportWriter : IStandardReport
         BrandHtml.DetailItem(b, "flag", "Ended", reportData.TestRunEndTime.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"));
         b.AppendLine("</div>");
 
-        if (reportData.Suite.Metadata != null && reportData.Suite.Metadata.Count > 0)
-        {
-            b.AppendLine(@"<details class=""run-info-metadata"">");
-            b.AppendLine(@"<summary><span class=""t-show"">Show metadata</span><span class=""t-hide"">Hide metadata</span></summary>");
-            b.AppendLine(@"<div class=""details"">");
-            foreach (var metadata in reportData.Suite.Metadata)
-                BrandHtml.DetailItem(b, "tag", metadata.Key, metadata.Value);
-            b.AppendLine("</div>");
-            b.AppendLine("</details>");
-        }
-
         BrandHtml.CardEnd(b);
     }
 
@@ -260,13 +249,13 @@ internal class StandardHtmlReportWriter : IStandardReport
 
             var groupNameAttr = E(group.Name.ToLowerInvariant());
             b.AppendLine(@$"<tr class=""group"" data-group-row data-group-name=""{groupNameAttr}"">");
-            b.Append($@"<td colspan=""5""><span class=""group-name"">{E(group.Name)}</span>");
-            b.Append($@"<span class=""group-summary"">{groupTotal} test{(groupTotal == 1 ? "" : "s")} · {groupPassed} passed");
+            b.Append($@"<td colspan=""5""><span class=""group-name"">{E(DisplayText.Readable(group.Name))}</span>");
+            b.Append($@"<span class=""group-summary"">{groupTotal} test{(groupTotal == 1 ? "" : "s")} - {groupPassed} passed");
             if (groupFailed > 0)
-                b.Append($@" · <span class=""bad-text"">{groupFailed} failed</span>");
+                b.Append($@" - <span class=""bad-text"">{groupFailed} failed</span>");
             else
-                b.Append(" · 0 failed");
-            b.AppendLine($" · {groupSkipped} skipped</span></td>");
+                b.Append(" - 0 failed");
+            b.AppendLine($" - {groupSkipped} skipped</span></td>");
             b.AppendLine("</tr>");
 
             foreach (var testResult in group.TestResults.OrderBy(t => t.Value.Name))
@@ -317,8 +306,8 @@ internal class StandardHtmlReportWriter : IStandardReport
             ? "N/A"
             : sr.TestType == TestType.Load ? "Load" : "Standard";
 
-        b.AppendLine($@"<tr data-test-row data-pane=""{paneId}"" tabindex=""0"" data-type=""{(sr.TestType == TestType.Load ? "load" : "standard")}"" data-status=""{status.ToLowerInvariant()}""data-test-name=""{E(sr.Name.ToLowerInvariant())}"" data-group-name=""{E(group.Name.ToLowerInvariant())}"">");
-        b.AppendLine($@"<td><span class=""test-name"">{BrandHtml.StatusMark(status)}<span class=""name-link"">{E(sr.Name)}</span></span></td>");
+        b.AppendLine($@"<tr data-test-row data-pane=""{paneId}"" tabindex=""0"" data-type=""{(sr.TestType == TestType.Load ? "load" : "standard")}"" data-status=""{status.ToLowerInvariant()}""data-test-name=""{E(DisplayText.Readable(sr.Name).ToLowerInvariant())}"" data-group-name=""{E(DisplayText.Readable(group.Name).ToLowerInvariant())}"">");
+        b.AppendLine($@"<td><span class=""test-name"">{BrandHtml.StatusMark(status)}<span class=""name-link"">{E(DisplayText.Readable(sr.Name))}</span></span></td>");
         b.AppendLine($@"<td><span class=""type-pill"">{E(typeText)}</span></td>");
         b.AppendLine($@"<td>{BrandHtml.StatusPill(sr.Status)}</td>");
         b.AppendLine($@"<td class=""num"">{(sr.Status == TestStatus.Skipped ? "" : DurationCell(sr))}</td>");
@@ -361,15 +350,15 @@ internal class StandardHtmlReportWriter : IStandardReport
         b.AppendLine($@"<template id=""{paneId}"">");
 
         b.AppendLine(@"<div class=""titlerow"">");
-        b.AppendLine($@"<h2 title=""{E(sr.FullName)}"">{E(sr.Name)}</h2>");
+        b.AppendLine($@"<h2 title=""{E(sr.FullName)}"">{E(DisplayText.Readable(sr.Name))}</h2>");
         b.AppendLine($@"<span class=""kindbadge{(isLoad ? " load" : "")}"">{(isLoad ? "Load test" : "Standard test")}</span>");
         b.AppendLine("</div>");
         if (!string.IsNullOrEmpty(sr.Description))
             b.AppendLine($@"<p class=""desc"">{E(sr.Description)}</p>");
 
         b.AppendLine(@"<dl class=""d-meta"">");
-        b.AppendLine($@"<div><dt>Group</dt><dd title=""{E(group.Name)}"">{E(group.Name)}</dd></div>");
-        b.AppendLine($@"<div><dt>Suite</dt><dd>{E(reportData.Suite.Name)}</dd></div>");
+        b.AppendLine($@"<div><dt>Group</dt><dd title=""{E(group.Name)}"">{E(DisplayText.Readable(group.Name))}</dd></div>");
+        b.AppendLine($@"<div><dt>Suite</dt><dd>{E(reportData.SuiteName)}</dd></div>");
         b.Append("<div><dt>Tags</dt>");
         if (sr.Tags != null && sr.Tags.Count > 0)
         {
@@ -403,6 +392,8 @@ internal class StandardHtmlReportWriter : IStandardReport
         if (!isLoad && sr.IterationResults.Count > 0
             && (sr.IterationResults.Count > 1 || sr.IterationResults.Any(i => i.StepResults.Count > 0)))
             WriteSteps(b, sr);
+
+        WriteLog(b, sr);
 
         b.AppendLine("</template>");
     }
@@ -520,7 +511,7 @@ internal class StandardHtmlReportWriter : IStandardReport
         b.AppendLine("</dl>");
 
         b.AppendLine(@"<h4 class=""psub"">Run</h4><dl class=""plist"">");
-        PropRow(b, "Suite", reportData.Suite.Name);
+        PropRow(b, "Suite", reportData.SuiteName);
         PropRow(b, "Machine", ExecutionEnvironment());
         PropRow(b, "Target environment", TargetEnvironment());
         b.AppendLine("</dl>");
@@ -569,6 +560,17 @@ internal class StandardHtmlReportWriter : IStandardReport
         if (step.StepResults == null)
             return false;
         return step.StepResults.Any(s => StepOwns(s, failure));
+    }
+
+    private static void WriteLog(StringBuilder b, TestResult sr)
+    {
+        b.AppendLine(@"<div class=""block"">");
+        BlockHead(b, "code", "Log");
+        if (!string.IsNullOrEmpty(sr.Log))
+            b.AppendLine($@"<pre class=""trace logtext"">{E(sr.Log)}</pre>");
+        else
+            b.AppendLine(@"<p class=""lognone"">No log. The test logged nothing.</p>");
+        b.AppendLine("</div>");
     }
 
     private static void WritePhases(StringBuilder b, TestResult sr)
@@ -624,8 +626,8 @@ internal class StandardHtmlReportWriter : IStandardReport
                 b.Append($@"<button type=""button"" class=""iter-h"" aria-expanded=""{(open ? "true" : "false")}"">");
                 b.Append(BrandHtml.Icon("chevron", 14).Replace(@"class=""ico""", @"class=""ico ichev"""));
                 b.Append(BrandHtml.StatusMark(itStatus));
-                b.Append($@"<span class=""iname"">Iteration {i + 1}<span class=""muted""> · {E(input)}</span></span>");
-                b.Append($@"<span class=""isum"">{stepCount} {(stepCount == 1 ? "step" : "steps")} · {iteration.Duration().ToTestFuznReadableString()}</span>");
+                b.Append($@"<span class=""iname"">Iteration {i + 1}<span class=""muted""> - {E(input)}</span></span>");
+                b.Append($@"<span class=""isum"">{stepCount} {(stepCount == 1 ? "step" : "steps")} - {iteration.Duration().ToTestFuznReadableString()}</span>");
                 b.AppendLine("</button>");
                 b.AppendLine(@"<div class=""ibody"">");
                 WriteIterationMeta(b, iteration);
@@ -667,7 +669,7 @@ internal class StandardHtmlReportWriter : IStandardReport
 
     private static void WriteStepRow(StringBuilder b, StepStandardResult step, string num)
     {
-        b.AppendLine($@"<div class=""srow"">{BrandHtml.StatusMark(StatusText(step.Status))}<span class=""snum"">Step {num} ·</span><span class=""sname"" title=""{E(step.Name)}"">{E(step.Name)}</span><span class=""sdur"">{step.Duration.ToTestFuznReadableString()}</span></div>");
+        b.AppendLine($@"<div class=""srow"">{BrandHtml.StatusMark(StatusText(step.Status))}<span class=""snum"">Step {num} -</span><span class=""sname"" title=""{E(step.Name)}"">{E(step.Name)}</span><span class=""sdur"">{step.Duration.ToTestFuznReadableString()}</span></div>");
 
         var showId = !string.IsNullOrEmpty(step.Id) && !step.IsIdAutomatic;
         var hasComments = step.Comments != null && step.Comments.Count > 0;

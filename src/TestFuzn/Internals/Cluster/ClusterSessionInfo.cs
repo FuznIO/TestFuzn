@@ -11,16 +11,10 @@ internal enum ClusterRole
 
 internal class ClusterSessionInfo
 {
-    internal const string ClusterArgument = "cluster";
-    internal const string ClusterVariable = "TESTFUZN_CLUSTER";
-
     public ClusterRole Role { get; set; } = ClusterRole.None;
 
+    // Set by --cluster on the machine that starts the run.
     public bool RunLoadTestsOnCluster { get; set; }
-
-    private int _remoteRuns;
-
-    public bool TryStartRemoteRun() => Interlocked.Exchange(ref _remoteRuns, 1) == 0;
 
     public string? RemoteRunUrl { get; set; }
 
@@ -40,7 +34,7 @@ internal class ClusterSessionInfo
 
     public LoadChildCoordinator? LoadChild { get; set; }
 
-    // Parsed command-line arguments, for the remote client's own options (--cockpit-suite, --cockpit-source).
+    // Parsed command-line arguments, for the controller's --cluster-controller.
     public Dictionary<string, string> Args { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public bool SinksEnabled => Role != ClusterRole.LoadChild && !RunLoadTestsOnCluster;

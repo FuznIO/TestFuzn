@@ -4,9 +4,68 @@ Breaking changes and the steps to move across them. Newest first.
 
 ---
 
-## 0.9.0 — Cockpit gets reports from `cockpit upload`; one load test per cluster run
+## 0.9.0 — `PerSecond` has decimals
 
-The Cockpit sink now sends live load data only. Cluster runs use protocol 3: update Cockpit, the worker
+`PerSecond` on the load stats (`stats.Ok.PerSecond`, `stats.GetStep("...").Ok.PerSecond`) is now a `double`, not an `int`.
+A slow rate such as 0.4 per second no longer shows as 0 or 1. Change `int rate = stats.Ok.PerSecond;` to `double` (or `var`).
+In `TestReport` load XML, `<PerSecond>` can now have decimals.
+
+---
+
+## 0.9.0 — load tests save no attachments
+
+Nothing to change in your tests. What is new:
+
+- `context.Attach` does nothing in a load test, and saves no file. A step in a load test runs once for every iteration, so it could save many thousands of files, and no report showed them. See [Attachments](docs/steps.md#attachments).
+- The Playwright plugin takes no screenshot and saves no page HTML when a step fails in a load test.
+
+---
+
+## 0.9.0 — each test has a short log; log lines name their test
+
+Nothing to change in your tests. What is new:
+
+- Each line in `TestFuzn_Log.log` now names its test: `[time] [level] [test] [scenario] [Step n] …`. If you parse the log, add the test field.
+- The reports have a short log for each test: the start and the end of its lines. `TestReport.xml` has it in `<Test><Log>`, and the lines that belong to no test in `<TestRun><Log>`. Cockpit shows them. See [Logging](docs/steps.md#logging).
+
+---
+
+## 0.9.0 — `ScenarioContext` and `GroupInfo` are internal
+
+Most tests need no change. `ScenarioContext`, `GroupInfo` and the `StepInfo` constructor are now internal.
+Hooks and load callbacks get a `Context`, so use `Context` where you wrote `ScenarioContext`.
+The MSTest hook methods on `Test` (`TestFuznClassInitialize`, `TestFuznClassCleanup`, `TestFuznTestCleanup`)
+are hidden from IntelliSense. MSTest still calls them.
+
+---
+
+## 0.9.0 — `[Group]` is removed; `configuration.Suite` is now `configuration.SuiteName`
+
+**1. `[Group]` is removed.** Reports group tests by namespace and class. Delete `[Group(...)]` from your
+test classes. To regroup tests, move them to another namespace. For more ways to slice tests, use `[Tags]`.
+Cockpit shows a `/` in a tag as levels, for example `webshop/payment`.
+
+**2. `configuration.Suite` is now `configuration.SuiteName`.** The suite id and suite metadata are removed.
+Cockpit used neither of them.
+
+| Before | Now |
+|---|---|
+| `configuration.Suite = new SuiteInfo { Name = "My Tests", Id = "...", Metadata = ... };` | `configuration.SuiteName = "My Tests";` |
+
+The XML reports no longer write `Suite/Id` or `Suite/Metadata`.
+
+---
+
+## 0.9.0 — `context.ServicesProvider` is now `context.ServiceProvider`
+
+The name now matches `GlobalState.ServiceProvider`. Replace `context.ServicesProvider` with
+`context.ServiceProvider` in your tests and plugins.
+
+---
+
+## 0.9.0 — `--cockpit` and `--cluster` send to Cockpit; `testfuzn <test name>` picks TestFuzn's runner
+
+TestFuzn now sends to Cockpit only with `--cockpit` or `--cluster`. Cluster runs use protocol 3: update Cockpit, the worker
 app and your test projects together.
 
 **1. Send the report with `cockpit upload`** after the tests, for example in CI:
@@ -15,41 +74,87 @@ app and your test projects together.
 cockpit upload --framework testfuzn --suite "My tests" --source nightly
 ```
 
-Cockpit's Send results page shows the full step for your CI. Cluster runs need no upload: Cockpit imports
-them itself when they end.
+Cockpit's Send results page shows the full step for your CI. This stays the default in CI. `--cockpit` is
+an alternative (see 2). Cluster runs need no upload: the controller sends the report when the run ends.
 
-**Cockpit needs a suite and a source.** Set `TESTFUZN_COCKPIT_SUITE` and `TESTFUZN_COCKPIT_SOURCE`, for
-example `nightly-load`, and create both in Cockpit first (Send results). The suite name in code is no longer
-sent. Without them, live data is not sent and a cluster run stops before it starts. On your own machine, the branch and commit now come from git when no CI
-variable sets them.
+**Cockpit needs a suite and a source.** Set them with `--cockpit-suite` and `--cockpit-source`,
+`TESTFUZN_COCKPIT_SUITE` and `TESTFUZN_COCKPIT_SOURCE`, or in appsettings (`TestFuzn:Cockpit:Suite` and
+`Source`), and create both in Cockpit first (Send results). The suite name in code is no longer sent. On your own machine, the branch and commit now come from
+git when no CI variable sets them.
 
-**2. Run one load test per cluster run.** With `--cluster` or `TESTFUZN_CLUSTER=true`, a second test in
-the same session fails without running, a standard test too. Run each load test with its own command,
-and run standard tests without the cluster.
+**2. Turn on `--cockpit` or `--cluster` to send to Cockpit.** Settings alone no longer send anything.
 
-**3. Watch cluster runs in Cockpit.** The terminal prints the live link, a `Running…` line every 30 s,
+| Before | Now |
+|---|---|
+| `--runner=testfuzn --test-name=X` | `testfuzn X` |
+| `--runner=testfuzn` (the test picker) | `testfuzn list`, then `testfuzn X` |
+| `--cluster`, `TESTFUZN_CLUSTER=true` | `--cluster`, `TESTFUZN_CLUSTER_ENABLED=true` or `TestFuzn:Cluster:Enabled` |
+| Live data from a normal run when the suite and source were set | Only with `--cockpit`, `TESTFUZN_COCKPIT_ENABLED=true` or `TestFuzn:Cockpit:Enabled`. Now the report goes to Cockpit at the end of the run too. |
+| `TestFuzn:Cluster:OpenBrowser` | `TestFuzn:Cockpit:OpenBrowser` (`--cockpit-open-browser`, `TESTFUZN_COCKPIT_OPEN_BROWSER`) |
+| `TESTFUZN_TEST_NAME` | Removed. Put the test name after `testfuzn`. |
+| `TESTFUZN_COCKPIT_BRANCH`, `_COMMIT`, `_BUILD`, `_LOG_URL` | Removed. Branch, commit, build number and log link come from the CI system or git. |
+
+`--cockpit` works the same in `dotnet test`, Test Explorer and `testfuzn`. A run takes one load test: it
+sends live data, and the browser opens the live page when it starts (never in CI). A second load test in the
+same run fails without running; standard tests run as normal. At the end, TestFuzn sends the report with all
+tests, without log files. If Cockpit refuses the report, the run fails
+with Cockpit's reason. In Visual Studio or Rider, put `"Enabled": true` under `TestFuzn:Cockpit` in your
+node file and run a load test from Test Explorer.
+
+`--cluster` runs the first load test of the run on the workers. A second load test in the same run fails
+at once, and so does a standard test: run standard tests without `--cluster`. With `--cockpit` or `--cluster`, a missing setting
+stops the run at the start with one message that lists every missing value. See [Cockpit](docs/cockpit.md)
+and [Cluster Runs](docs/cluster-runs.md).
+
+**3. `--runner` is removed.** The MSTest runner is the default: `dotnet test`, Test Explorer, and the test
+exe with any arguments that do not start with the word `testfuzn`. TestFuzn's own runner starts only when
+the first argument is `testfuzn`: `MyTests.exe testfuzn <full test name>` runs one test, `testfuzn list`
+prints the full name of every test, and `testfuzn --help` shows the help. Drop `--runner=testfuzn` from
+scripts. For `--runner=mstest`, drop the flag. The exe with no arguments runs all tests with MSTest; there
+is no test picker. `--test-name`, `TESTFUZN_TEST_NAME` and `TestFuzn:TestName` are removed. `dotnet test`
+now takes TestFuzn's flags too, e.g. `dotnet test --target-environment=staging`, and `dotnet test --help`
+lists them. A flag never picks the runner. See [Test Runners](docs/test-runners.md).
+
+**4. Live data uses the test's full name**, the same as the report and cluster runs, so live and cluster
+runs of a test line up in Cockpit.
+
+**5. Watch cluster runs in Cockpit.** The terminal prints the live link, a `Running…` line every 30 s,
 the result and the link to the run.
 
-**4. `--detach`, `--runs`, `--results` and `--stop` are removed.** Use Cockpit's TestFuzn cluster page
-to see runs, their results and to stop them. A CI job runs with `--cluster` and waits for the result.
+**6. `--detach`, `--runs`, `--results` and `--stop` are removed.** Use the Live load tests page of the project in Cockpit
+to see runs, their results and to stop them. A CI job runs `testfuzn <full test name> --cluster` and waits
+for the result.
 
-**5. Runs queue when the workers are busy.** A run no longer fails because the pool's workers are busy:
+**7. Runs queue when the workers are busy.** A run no longer fails because the pool's workers are busy:
 it waits its turn and starts by itself. Update Cockpit together with TestFuzn.
 
-**6. Every test, scenario and step has an id.** Without `Id = "..."`, `.Id("...")` or a step id, TestFuzn
+**8. Every test, scenario and step has an id.** Without `Id = "..."`, `.Id("...")` or a step id, TestFuzn
 makes one from the names (12 characters of a SHA-256 hash), and the XML reports always carry it; step ids
 set by hand were left out of the report before. Two steps with the same id in a scenario, or two tests with
 the same id, now stop the test with an error that names both: give one of them another id.
 
-**7. Node files start with `node-`.** Rename `appsettings.{machine}.json` to `appsettings.node-{machine}.json`,
+**9. Node files start with `node-`.** Rename `appsettings.{machine}.json` to `appsettings.node-{machine}.json`,
 for example `appsettings.worker-01.json` to `appsettings.node-worker-01.json`, and update the file name in
 the test project's `.csproj`. The old name is no longer loaded. The prefix stops a machine named, for example,
 `Development` from loading `appsettings.Development.json`.
 
-**8. Load errors are grouped by shape.** Error messages that differ only by an id, a decimal or a number of
+**10. Load errors are grouped by shape.** Error messages that differ only by an id, a decimal or a number of
 4 or more digits count as one error, shown with a placeholder: `Order {n} not found`. A step still keeps 10
 kinds of error; the rest now show as one `Other errors` row instead of being dropped, so the counts add up
 to the failed total.
+
+**11. Every setting has a flag, a variable and an appsettings key.** The first one found wins: a flag,
+then a variable, then your node file, then the other appsettings files. Flags work in `dotnet test`, with
+the test exe and after `testfuzn`. New are `TestFuzn:TargetEnvironment`, `TestFuzn:ExecutionEnvironment`,
+`TestFuzn:TagsFilterInclude` and `TagsFilterExclude`, `TestFuzn:ResultsDirectory` and `TestFuzn:KeepLastNRuns`
+in appsettings; the switches `--cockpit`, `--cluster` and `--cockpit-open-browser` with their variables and
+keys; the flags `--cockpit-url` and `--cockpit-api-key`; and `--cluster-pool`, `--cluster-workers` and
+`--cluster-package-path` with their `TESTFUZN_CLUSTER_*` variables. A switch is on with the bare flag or
+`=true`, off with `=false`; in a variable or appsettings, use `true` or `false`. The two environments are read only from
+`appsettings.json` and the node file, because they pick the other files. A variable you set before, e.g. in a
+runsettings file, still wins over your files: an empty one no longer does. Move values that are fixed for a
+project from runsettings to its `appsettings.json`, and your own choices (e.g. `"Cockpit": { "Enabled": true }`)
+to your node file. See [TestFuzn Settings](docs/configuration.md#testfuzn-settings).
 
 ---
 
@@ -236,9 +341,9 @@ dotnet remove package Fuzn.TestFuzn.Sinks.InfluxDB
 
 **3. Remove the `TestFuzn:InfluxDB` section** from your `appsettings*.json` files.
 
-**4. For live graphs**, run with `--runner=testfuzn` (see [Test Runners](docs/test-runners.md)), or send
-the data to Cockpit: set `TESTFUZN_COCKPIT_URL`, `TESTFUZN_COCKPIT_API_KEY`, `TESTFUZN_COCKPIT_SUITE` and `TESTFUZN_COCKPIT_SOURCE`.
-There is no package to add and nothing to call in `Startup` (see [Cockpit](docs/cockpit.md)).
+**4. For live graphs**, run the test with `testfuzn <full test name>` for the TestFuzn runner's live view (see [Test Runners](docs/test-runners.md)),
+or send the data to Cockpit with `--cockpit`. There is no package to add and nothing to call in `Startup`
+(see [Cockpit](docs/cockpit.md)).
 
 ---
 

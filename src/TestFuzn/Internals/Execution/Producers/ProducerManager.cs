@@ -39,6 +39,7 @@ internal class ProducerManager
             ILoadHandler handler = loadSimulation switch
             {
                 OneTimeLoadConfiguration oneTimeLoad => new OneTimeLoadHandler(oneTimeLoad, scenario, _testExecutionState),
+                GradualConcurrentLoadIncreaseConfiguration gradualConcurrent => new GradualConcurrentLoadIncreaseHandler(gradualConcurrent, scenario, _testExecutionState),
                 FixedConcurrentLoadConfiguration fixedConcurrent => new FixedConcurrentLoadHandler(fixedConcurrent, scenario, _testExecutionState),
                 FixedLoadConfiguration fixedLoad => new FixedLoadHandler(fixedLoad, scenario, _testExecutionState),
                 RandomLoadPerSecondConfiguration randomLoadPerSecond => new RandomLoadPerSecondHandler(randomLoadPerSecond, scenario, _testExecutionState),
@@ -55,7 +56,8 @@ internal class ProducerManager
                     loadCollector!.MarkPhaseAsStarted(LoadTestPhase.Warmup, DateTime.UtcNow);
                 }
             
-                if (hasWarmupPhase && !loadSimulation.IsWarmup)
+                // Only before the first measurement simulation: later ones follow each other without a wait.
+                if (hasWarmupPhase && !loadSimulation.IsWarmup && !measurementPhaseStarted)
                 {
                     while (_testExecutionState.IsExecutionQueueEmpty(scenario.Name) == false
                         && _testExecutionState.ExecutionStatus != ExecutionStatus.Stopped)

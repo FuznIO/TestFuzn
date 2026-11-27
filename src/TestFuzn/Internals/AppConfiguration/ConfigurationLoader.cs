@@ -38,6 +38,11 @@ internal class ConfigurationLoader : IConfigurationLoader
         }
     }
 
+    public IConfigurationRoot LoadBaseAndNode(string nodeName)
+    {
+        return LoadConfigRoot(Directory.GetCurrentDirectory(), "", "", nodeName);
+    }
+
     // --target-environment=Staging must find appsettings.target-staging.json on Linux too, where file
     // names are case sensitive; on Windows and macOS it already does.
     internal static string FindFile(string basePath, string fileName)

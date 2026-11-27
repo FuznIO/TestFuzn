@@ -8,7 +8,7 @@ public class ArgumentsParserTests : Test
 {
     private static ArgumentsParser CreateParser()
     {
-        return new ArgumentsParser(new EnvironmentWrapper());
+        return new ArgumentsParser();
     }
 
     [Test]
@@ -58,7 +58,7 @@ public class ArgumentsParserTests : Test
 
                 Assert.HasCount(2, parsed);
                 Assert.AreEqual(ArgumentsParser.FlagValue, parsed["no-such-flag"]);
-                Assert.AreEqual("My.Tests.Load_products", CreateParser().GetValueFromArgsOrEnvironmentVariable(parsed, "test-name", "TESTFUZN_TEST_NAME"));
+                Assert.AreEqual("My.Tests.Load_products", parsed["test-name"]);
             })
             .Step("No arguments, null arguments and a lone -- parse to nothing", context =>
             {

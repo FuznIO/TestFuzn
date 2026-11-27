@@ -28,6 +28,11 @@ public class ExecutionInfo
     public string TestRunId => TestSession.TestRunId;
 
     /// <summary>
+    /// Gets the name of the running test, as shown in reports. Null in suite and class hooks.
+    /// </summary>
+    public string? TestName { get; internal set; }
+
+    /// <summary>
     /// Gets the zero-based index of the load worker running this iteration. Always 0 when the test runs on one machine.
     /// </summary>
     public int WorkerIndex => TestSession.Cluster.WorkerIndex;

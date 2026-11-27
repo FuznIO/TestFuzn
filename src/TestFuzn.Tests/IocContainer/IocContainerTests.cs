@@ -16,12 +16,12 @@ public class IocContainerTests : Test
         await Scenario()
             .Step("Resolve singleton in step 1", (context) =>
             {
-                var marker = context.ServicesProvider.GetRequiredService<SingletonMarker>();
+                var marker = context.ServiceProvider.GetRequiredService<SingletonMarker>();
                 step1InstanceId = marker.InstanceId;
             })
             .Step("Resolve singleton in step 2", (context) =>
             {
-                var marker = context.ServicesProvider.GetRequiredService<SingletonMarker>();
+                var marker = context.ServiceProvider.GetRequiredService<SingletonMarker>();
                 step2InstanceId = marker.InstanceId;
             });
 
@@ -37,7 +37,7 @@ public class IocContainerTests : Test
         await Scenario()
             .Step("Resolve singleton", (context) =>
             {
-                var marker = context.ServicesProvider.GetRequiredService<SingletonMarker>();
+                var marker = context.ServiceProvider.GetRequiredService<SingletonMarker>();
                 instanceIds.Add(marker.InstanceId);
             })
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(5));
@@ -54,12 +54,12 @@ public class IocContainerTests : Test
         await Scenario()
             .Step("Resolve scoped in step 1", (context) =>
             {
-                var marker = context.ServicesProvider.GetRequiredService<ScopedMarker>();
+                var marker = context.ServiceProvider.GetRequiredService<ScopedMarker>();
                 step1InstanceId = marker.InstanceId;
             })
             .Step("Resolve scoped in step 2", (context) =>
             {
-                var marker = context.ServicesProvider.GetRequiredService<ScopedMarker>();
+                var marker = context.ServiceProvider.GetRequiredService<ScopedMarker>();
                 step2InstanceId = marker.InstanceId;
             });
 
@@ -75,7 +75,7 @@ public class IocContainerTests : Test
         await Scenario()
             .Step("Resolve scoped", (context) =>
             {
-                var marker = context.ServicesProvider.GetRequiredService<ScopedMarker>();
+                var marker = context.ServiceProvider.GetRequiredService<ScopedMarker>();
                 instanceIds.Add(marker.InstanceId);
             })
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(5));
@@ -92,12 +92,12 @@ public class IocContainerTests : Test
         await Scenario()
             .BeforeScenario((context) =>
             {
-                var marker = context.ServicesProvider.GetRequiredService<ScopedMarker>();
+                var marker = context.ServiceProvider.GetRequiredService<ScopedMarker>();
                 testScopeInstanceId = marker.InstanceId;
             })
             .Step("Resolve scoped in step", (context) =>
             {
-                var marker = context.ServicesProvider.GetRequiredService<ScopedMarker>();
+                var marker = context.ServiceProvider.GetRequiredService<ScopedMarker>();
                 iterationScopeInstanceId = marker.InstanceId;
             });
 
@@ -115,8 +115,8 @@ public class IocContainerTests : Test
         await Scenario()
             .Step("Resolve transient twice", (context) =>
             {
-                var first = context.ServicesProvider.GetRequiredService<TransientMarker>();
-                var second = context.ServicesProvider.GetRequiredService<TransientMarker>();
+                var first = context.ServiceProvider.GetRequiredService<TransientMarker>();
+                var second = context.ServiceProvider.GetRequiredService<TransientMarker>();
                 firstInstanceId = first.InstanceId;
                 secondInstanceId = second.InstanceId;
             });

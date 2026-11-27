@@ -15,17 +15,8 @@ public class Startup : IStartup, IBeforeSuite, IAfterSuite
 
     public void Configure(TestFuznConfiguration configuration)
     {
-        configuration.Suite = new SuiteInfo
-        {
-            Id = "TestFuzn.Tests",
-            Name = "TestFuzn Tests",
-            Metadata = new KeyValueList
-            {
-                { "Owner", "Fuzn" },
-                { "OwnerID", "123" },
-            }
-        };
-        
+        configuration.SuiteName = "TestFuzn Tests";
+
         configuration.UsePlaywright(c =>
         {
             c.InstallPlaywright = false;

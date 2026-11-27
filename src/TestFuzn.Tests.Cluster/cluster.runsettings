@@ -10,7 +10,7 @@
 <RunSettings>
   <RunConfiguration>
     <EnvironmentVariables>
-      <TESTFUZN_CLUSTER>true</TESTFUZN_CLUSTER>
+      <TESTFUZN_CLUSTER_ENABLED>true</TESTFUZN_CLUSTER_ENABLED>
     </EnvironmentVariables>
   </RunConfiguration>
 </RunSettings>

@@ -442,6 +442,8 @@ table.dtable .r { text-align: right; font-variant-numeric: tabular-nums; }
 .causedby { font-size: 12px; color: var(--muted); margin: 8px 0 2px; font-weight: 500; }
 .trace { margin: 0; padding: 4px 0 0; font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .tracebox:not(.open) .tracerest { display: none; }
+.logtext { max-height: 480px; overflow: auto; }
+.lognone { margin: 0; font-size: 13px; color: var(--muted); }
 .tracemore { margin: 6px 0 0; padding: 2px 0; border: 0; background: none; color: var(--blue-700); font: inherit;
     font-size: 12.5px; font-weight: 500; cursor: pointer; }
 .tracemore:hover { text-decoration: underline; text-underline-offset: 3px; }
