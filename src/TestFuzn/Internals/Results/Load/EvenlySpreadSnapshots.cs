@@ -26,8 +26,16 @@ internal class LoadTimelinePoint
     public double? P99Ms { get; init; }
     public double? VirtualUsers { get; init; }
 
+    // The mean of the HTTP requests of all steps that ended in the interval; null when there were none.
+    public double? HttpWaitForConnectionMs { get; init; }
+    public double? HttpServerMs { get; init; }
+    public double? HttpDownloadMs { get; init; }
+
     // Null when the simulation sets no rate, such as a fixed number of concurrent users.
     public double? TargetPerSecond { get; init; }
+
+    // Null when the simulation sets no number of users, such as a fixed rate.
+    public double? TargetVirtualUsers { get; init; }
 }
 
 // Keeps at most a fixed number of snapshots, evenly spread over the run however long it is. While there
@@ -112,6 +120,10 @@ internal class EvenlySpreadSnapshots
             double? virtualUsers = null;
             if (seconds > 0)
                 virtualUsers = Math.Round(Math.Max(0, busyTicks) / (double) TimeSpan.TicksPerSecond / seconds, 1);
+            var httpBefore = default(HttpTotals);
+            if (previous != null)
+                httpBefore = HttpTotals.OfSteps(previous.Result.Steps?.Values);
+            var http = HttpTotals.OfSteps(snapshot.Result.Steps?.Values).Since(httpBefore);
             points.Add(new LoadTimelinePoint
             {
                 Time = snapshot.Time,
@@ -127,7 +139,11 @@ internal class EvenlySpreadSnapshots
                 P95Ms = interval.P95Ms,
                 P99Ms = interval.P99Ms,
                 VirtualUsers = virtualUsers,
-                TargetPerSecond = LoadTarget.PerSecond(simulations, elapsed - seconds, elapsed)
+                HttpWaitForConnectionMs = http?.WaitForConnectionMs,
+                HttpServerMs = http?.ServerMs,
+                HttpDownloadMs = http?.DownloadMs,
+                TargetPerSecond = LoadTarget.PerSecond(simulations, elapsed - seconds, elapsed),
+                TargetVirtualUsers = LoadTarget.Users(simulations, elapsed - seconds, elapsed)
             });
             previous = snapshot;
         }

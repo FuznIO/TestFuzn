@@ -4,6 +4,28 @@ Breaking changes and the steps to move across them. Newest first.
 
 ---
 
+## 0.9.0 - every scenario needs a name in a test with more than one
+
+In a load test with `Load().IncludeScenario(...)`, the main scenario must now have a name too: `Scenario("...")`. A test without one stops with an error that names the test.
+
+Scenario ids changed with it. A test with one scenario gives the scenario the test id, as before. In a test with more than one scenario, each id now comes from the test id and the scenario name; before, the main scenario used the test id. So the ids follow the names and not the order. The main scenario of such a test gets a new id once, and its history in reports and Cockpit starts again. Set `.Id("...")` to choose the id yourself.
+
+---
+
+## 0.9.0 - HTTP requests send no trace headers unless you ask
+
+The HTTP plugin now measures the wait for a connection, the server time and the download of every request. See [HTTP timing](docs/http-testing.md#http-timing).
+
+To measure the wait, the plugin listens to .NET's request activities. So that this adds no `traceparent` header to your requests, HTTP clients made by the plugin send no trace headers by default. If your tests use OpenTelemetry or another tracing listener and the system under test needs the header, turn it on:
+
+```csharp
+configuration.UseHttp(httpConfig => httpConfig.SendTraceHeaders = true);
+```
+
+In `TestReport` load XML, a `<Step>` can now have an `<Http>` element, and a timeline `<Point>` can have `<HttpWaitForConnectionMs>`, `<HttpServerMs>` and `<HttpDownloadMs>`.
+
+---
+
 ## 0.9.0 — `PerSecond` has decimals
 
 `PerSecond` on the load stats (`stats.Ok.PerSecond`, `stats.GetStep("...").Ok.PerSecond`) is now a `double`, not an `int`.

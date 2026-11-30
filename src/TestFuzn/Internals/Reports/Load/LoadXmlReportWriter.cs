@@ -259,7 +259,11 @@ internal class LoadXmlReportWriter : ILoadReport
             WriteOptional(writer, "P95Ms", point.P95Ms);
             WriteOptional(writer, "P99Ms", point.P99Ms);
             WriteOptional(writer, "VirtualUsers", point.VirtualUsers);
+            WriteOptional(writer, "HttpWaitForConnectionMs", point.HttpWaitForConnectionMs);
+            WriteOptional(writer, "HttpServerMs", point.HttpServerMs);
+            WriteOptional(writer, "HttpDownloadMs", point.HttpDownloadMs);
             WriteOptional(writer, "TargetPerSecond", point.TargetPerSecond);
+            WriteOptional(writer, "TargetVirtualUsers", point.TargetVirtualUsers);
             writer.WriteEndElement();
         }
         writer.WriteEndElement();
@@ -331,9 +335,31 @@ internal class LoadXmlReportWriter : ILoadReport
             writer.WriteEndElement();
         }
 
+        if (stepResult.Http != null && stepResult.Http.Requests > 0)
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            writer.WriteStartElement("Http");
+            writer.WriteElementString("Requests", stepResult.Http.Requests.ToString(inv));
+            writer.WriteElementString("BytesSent", stepResult.Http.BytesSent.ToString(inv));
+            writer.WriteElementString("BytesReceived", stepResult.Http.BytesReceived.ToString(inv));
+            WriteHttpPart(writer, "WaitForConnection", stepResult.Http.WaitForConnection);
+            WriteHttpPart(writer, "Server", stepResult.Http.Server);
+            WriteHttpPart(writer, "Download", stepResult.Http.Download);
+            writer.WriteEndElement();
+        }
+
         if (stepResult.Steps != null && stepResult.Steps.Count > 0)
             WriteSteps(writer, stepResult.Steps);
 
+        writer.WriteEndElement();
+    }
+
+    private static void WriteHttpPart(XmlWriter writer, string name, HttpTimingPart part)
+    {
+        writer.WriteStartElement(name);
+        writer.WriteElementString("Mean", part.Mean.ToString());
+        writer.WriteElementString("P95", part.Percentile95.ToString());
+        writer.WriteElementString("Max", part.Max.ToString());
         writer.WriteEndElement();
     }
 

@@ -401,18 +401,21 @@ public class ScenarioBuilder<TModel>
                 testInfo.Description = firstScenario.Description;
         }
 
-        if (string.IsNullOrEmpty(firstScenario.Id))
-            firstScenario.Id = _test.TestInfo.Id;
-        if (string.IsNullOrEmpty(firstScenario.Name))
-            firstScenario.Name = _test.TestInfo.Name;
+        if (scenarios.Count == 1)
+        {
+            if (string.IsNullOrEmpty(firstScenario.Name))
+                firstScenario.Name = _test.TestInfo.Name;
+        }
+        else
+        {
+            foreach (var scenario in scenarios)
+            {
+                if (string.IsNullOrEmpty(scenario.Name))
+                    throw new InvalidOperationException($"The test '{testInfo.FullName}' has more than one scenario, so every scenario needs a name. Use Scenario(\"name\").");
+            }
+        }
         if (string.IsNullOrEmpty(firstScenario.Description))
             firstScenario.Description = _test.TestInfo.Description;
-
-        foreach (var scenario in scenarios)
-        {
-            if (string.IsNullOrEmpty(scenario.Name))
-                throw new InvalidOperationException("A scenario added with Load().IncludeScenario() must have a name. Use Scenario(\"name\").");
-        }
 
         AssignIds(testInfo, scenarios);
     }
@@ -435,6 +438,8 @@ public class ScenarioBuilder<TModel>
         var scenarioNames = new Dictionary<string, string>();
         foreach (var scenario in scenarios)
         {
+            if (string.IsNullOrEmpty(scenario.Id) && scenarios.Count == 1)
+                scenario.Id = testInfo.Id;
             if (string.IsNullOrEmpty(scenario.Id))
                 scenario.Id = StableId.Of(testInfo.Id, scenario.Name);
 

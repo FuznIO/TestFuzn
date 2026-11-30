@@ -65,6 +65,61 @@ public class IdTests : Test
     }
 
     [Test]
+    public async Task Verify_a_single_scenario_uses_the_test_id()
+    {
+        string? scenarioId = null;
+
+        await Scenario("Named scenario")
+            .Step("Step 1", context => { scenarioId = context.ScenarioInfo.Id; })
+            .AssertInternalState(state =>
+            {
+                Assert.AreEqual(state.TestExecutionState.TestClassInstance.TestInfo.Id, scenarioId);
+            });
+    }
+
+    [Test]
+    [Tags("load")]
+    public async Task Verify_more_than_one_scenario_get_ids_from_the_test_id_and_their_names()
+    {
+        string? firstId = null;
+        string? secondId = null;
+
+        var second = Scenario("Second")
+            .Step("Step 1", context => { secondId = context.ScenarioInfo.Id; })
+            .Load().Simulations((context, simulations) => simulations.OneTimeLoad(1));
+
+        await Scenario("First")
+            .Step("Step 1", context => { firstId = context.ScenarioInfo.Id; })
+            .Load().Simulations((context, simulations) => simulations.OneTimeLoad(1))
+            .Load().IncludeScenario(second)
+            .AssertInternalState(state =>
+            {
+                var testId = state.TestExecutionState.TestClassInstance.TestInfo.Id!;
+                Assert.AreEqual(StableId.Of(testId, "First"), firstId);
+                Assert.AreEqual(StableId.Of(testId, "Second"), secondId);
+            });
+    }
+
+    [Test]
+    [Tags("load")]
+    public async Task ShouldFail_more_than_one_scenario_without_a_name_stops_the_test()
+    {
+        var second = Scenario("Second")
+            .Step("Step 1", context => { })
+            .Load().Simulations((context, simulations) => simulations.OneTimeLoad(1));
+
+        var exception = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () =>
+        {
+            await Scenario()
+                .Step("Step 1", context => { })
+                .Load().Simulations((context, simulations) => simulations.OneTimeLoad(1))
+                .Load().IncludeScenario(second);
+        });
+
+        Assert.Contains("has more than one scenario, so every scenario needs a name", exception.Message);
+    }
+
+    [Test]
     public async Task ShouldFail_two_steps_with_the_same_id_stop_the_test()
     {
         var exception = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () =>

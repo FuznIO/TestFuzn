@@ -49,7 +49,7 @@ Cockpit shows the results of all your test frameworks in one place. A normal tes
 
 It is the same in every runner: `dotnet test`, Test Explorer and `testfuzn`.
 
-- A run takes one load test. It sends live data while it runs. A second load test in the same run fails at once without running: "--cockpit runs one load test per run". Standard tests run as normal and send no live data.
+- A run takes one load test. It sends live data while it runs, and its result when it is done, so the live page shows if each scenario passed or failed. A second load test in the same run fails at once without running: "--cockpit runs one load test per run". Standard tests run as normal and send no live data.
 - To send several load tests, run `dotnet test` without `--cockpit`, then `cockpit upload`.
 - TestFuzn prints the live link, `Live: <link>`. The browser opens the live page when the load test starts (`OpenBrowser`, never in CI). This matters in Test Explorer, which shows the test output only at the end.
 - At the end of the run, TestFuzn sends the report with all tests to Cockpit (`/api/reports/import`, the same as `cockpit upload`), without log files. The exe and `testfuzn` print `Sent the report to Cockpit: <link>`; `dotnet test` and Test Explorer do not show that line. Cockpit links the report to the live data.

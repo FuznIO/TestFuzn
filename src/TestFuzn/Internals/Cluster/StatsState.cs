@@ -19,6 +19,15 @@ internal class ErrorState
     public int Count { get; set; }
 }
 
+internal class HttpTimingState
+{
+    public long BytesSent { get; set; }
+    public long BytesReceived { get; set; }
+    public StatsState WaitForConnection { get; set; } = new();
+    public StatsState Server { get; set; } = new();
+    public StatsState Download { get; set; } = new();
+}
+
 internal class StepStatsState
 {
     public string Name { get; set; } = "";
@@ -29,6 +38,7 @@ internal class StepStatsState
     public List<ErrorState> Errors { get; set; } = new();
     public int OtherErrors { get; set; }
     public Dictionary<int, long> StatusCodes { get; set; } = new();
+    public HttpTimingState? Http { get; set; }
     public List<StepStatsState> Steps { get; set; } = new();
 }
 

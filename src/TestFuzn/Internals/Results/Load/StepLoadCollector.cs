@@ -16,6 +16,7 @@ internal class StepLoadCollector
     private Dictionary<string, ErrorEntry> _errors = new();
     private int _otherErrorCount;
     private Dictionary<int, long>? _statusCodes;
+    private HttpTimingCollector? _http;
     private Dictionary<string, StepLoadCollector> _steps;
 
     internal string Id => _id;
@@ -47,6 +48,14 @@ internal class StepLoadCollector
             {
                 foreach (var code in result.StatusCodes)
                     AddStatusCode(code.Key, code.Value);
+            }
+
+            if (result.HttpTimings != null)
+            {
+                if (_http == null)
+                    _http = new HttpTimingCollector();
+                foreach (var timing in result.HttpTimings)
+                    _http.Record(timing);
             }
 
             if (result.StepResults != null && result.StepResults.Count > 0)
@@ -88,6 +97,8 @@ internal class StepLoadCollector
         }
         if (_statusCodes != null)
             result.StatusCodes = new Dictionary<int, long>(_statusCodes);
+        if (_http != null)
+            result.Http = _http.GetCurrentResult();
 
         if (_otherErrorCount > 0)
         {
@@ -114,6 +125,8 @@ internal class StepLoadCollector
             state.OtherErrors = _otherErrorCount;
             if (_statusCodes != null)
                 state.StatusCodes = new Dictionary<int, long>(_statusCodes);
+            if (_http != null)
+                state.Http = _http.GetState();
             if (_steps != null)
             {
                 foreach (var step in _steps)
@@ -137,6 +150,12 @@ internal class StepLoadCollector
             {
                 foreach (var code in state.StatusCodes)
                     AddStatusCode(code.Key, code.Value);
+            }
+            if (state.Http != null)
+            {
+                if (_http == null)
+                    _http = new HttpTimingCollector();
+                _http.Add(state.Http);
             }
             foreach (var error in state.Errors)
             {

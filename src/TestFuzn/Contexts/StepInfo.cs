@@ -11,6 +11,7 @@ public class StepInfo
     internal List<Comment>? Comments { get; set; }
     internal List<Attachment>? Attachments { get; set; }
     internal Dictionary<int, int>? StatusCodes { get; private set; }
+    internal List<HttpTiming>? HttpTimings { get; private set; }
     private readonly object _statusCodesLock = new();
 
     internal void CountStatusCode(int statusCode)
@@ -21,6 +22,16 @@ public class StepInfo
                 StatusCodes = new Dictionary<int, int>();
             StatusCodes.TryGetValue(statusCode, out var count);
             StatusCodes[statusCode] = count + 1;
+        }
+    }
+
+    internal void RecordHttpTiming(HttpTiming timing)
+    {
+        lock (_statusCodesLock)
+        {
+            if (HttpTimings == null)
+                HttpTimings = new List<HttpTiming>();
+            HttpTimings.Add(timing);
         }
     }
 

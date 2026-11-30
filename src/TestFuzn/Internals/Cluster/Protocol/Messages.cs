@@ -176,6 +176,9 @@ internal class LivePoint
     public double? DurationP99Ms { get; set; }
     public double? VirtualUsers { get; set; }
     public Dictionary<int, long>? StatusCodes { get; set; }
+    public double? HttpWaitForConnectionMs { get; set; }
+    public double? HttpServerMs { get; set; }
+    public double? HttpDownloadMs { get; set; }
 }
 
 internal class LiveError

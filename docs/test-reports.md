@@ -76,9 +76,10 @@ Set to `0` to disable cleanup and keep all runs.
 
 ## Groups
 
-The group is the full class name, as it is in the code: `MyApp.Tests.Api.ProductHttpTests`. Reports show
-`_` as a space. To regroup tests, move them to another namespace or class. For more ways to slice tests,
-use [`[Tags]`](filtering.md#tags-attribute).
+The group is the full class name, as it is in the code: `MyApp.Tests.Api.ProductHttpTests`. On screen,
+reports hide `Tests` or `Test` at the end of each level and show `_` as a space, so this group shows as
+`MyApp.Api.ProductHttp`. Cockpit does the same by default (a suite setting). To regroup tests, move them to
+another namespace or class. For more ways to slice tests, use [`[Tags]`](filtering.md#tags-attribute).
 
 ---
 

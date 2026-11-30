@@ -24,5 +24,6 @@ internal class StepLoadResult
     public int SkippedCount { get; internal set; }
     internal Dictionary<string, ErrorEntry> Errors { get; set; }
     internal Dictionary<int, long>? StatusCodes { get; set; }
+    internal HttpTimingResult? Http { get; set; }
     public List<StepLoadResult> Steps { get; set; }
 }

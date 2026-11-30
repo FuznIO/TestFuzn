@@ -1,4 +1,6 @@
+using Fuzn.TestFuzn.Contracts.Results.Standard;
 using Microsoft.Extensions.Logging;
+using System.Diagnostics;
 using System.Text;
 
 namespace Fuzn.TestFuzn.Plugins.Http.Internals;
@@ -44,13 +46,20 @@ internal class TestFuznLoggingHandler(HttpGlobalState globalState) : DelegatingH
             AppendRequest(logBuilder, request, requestBody, correlationId);
         }
 
+        var timingScope = new HttpTimingScope();
+        HttpTimingListener.Current.Value = timingScope;
+
         try
         {
+            var sentAt = Stopwatch.GetTimestamp();
             var response = await base.SendAsync(request, cancellationToken);
+            var headersAt = Stopwatch.GetTimestamp();
             if (context.StepInfo != null)
                 context.StepInfo.CountStatusCode((int)response.StatusCode);
 
             var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (context.StepInfo != null)
+                context.StepInfo.RecordHttpTiming(Timing(request, response, responseBody, timingScope, sentAt, headersAt));
 
             LogResponse(context, verbosity, response, responseBody);
 
@@ -82,6 +91,26 @@ internal class TestFuznLoggingHandler(HttpGlobalState globalState) : DelegatingH
 
             throw;
         }
+    }
+
+    private static HttpTiming Timing(HttpRequestMessage request, HttpResponseMessage response, string responseBody, HttpTimingScope scope, long sentAt, long headersAt)
+    {
+        var waitForConnection = TimeSpan.FromTicks(Interlocked.Read(ref scope.WaitForConnectionTicks));
+        var server = Stopwatch.GetElapsedTime(sentAt, headersAt) - waitForConnection;
+        if (server < TimeSpan.Zero)
+            server = TimeSpan.Zero;
+
+        long bytesSent = 0;
+        if (request.Content != null && request.Content.Headers.ContentLength != null)
+            bytesSent = request.Content.Headers.ContentLength.Value;
+
+        long bytesReceived;
+        if (response.Content.Headers.ContentLength != null)
+            bytesReceived = response.Content.Headers.ContentLength.Value;
+        else
+            bytesReceived = Encoding.UTF8.GetByteCount(responseBody);
+
+        return new HttpTiming(waitForConnection, server, Stopwatch.GetElapsedTime(headersAt), bytesSent, bytesReceived);
     }
 
     private void InjectCorrelationIdHeader(HttpRequestMessage request, string correlationId)

@@ -249,7 +249,7 @@ internal class StandardHtmlReportWriter : IStandardReport
 
             var groupNameAttr = E(group.Name.ToLowerInvariant());
             b.AppendLine(@$"<tr class=""group"" data-group-row data-group-name=""{groupNameAttr}"">");
-            b.Append($@"<td colspan=""5""><span class=""group-name"">{E(DisplayText.Readable(group.Name))}</span>");
+            b.Append($@"<td colspan=""5""><span class=""group-name"">{E(DisplayText.Group(group.Name))}</span>");
             b.Append($@"<span class=""group-summary"">{groupTotal} test{(groupTotal == 1 ? "" : "s")} - {groupPassed} passed");
             if (groupFailed > 0)
                 b.Append($@" - <span class=""bad-text"">{groupFailed} failed</span>");
@@ -306,7 +306,7 @@ internal class StandardHtmlReportWriter : IStandardReport
             ? "N/A"
             : sr.TestType == TestType.Load ? "Load" : "Standard";
 
-        b.AppendLine($@"<tr data-test-row data-pane=""{paneId}"" tabindex=""0"" data-type=""{(sr.TestType == TestType.Load ? "load" : "standard")}"" data-status=""{status.ToLowerInvariant()}""data-test-name=""{E(DisplayText.Readable(sr.Name).ToLowerInvariant())}"" data-group-name=""{E(DisplayText.Readable(group.Name).ToLowerInvariant())}"">");
+        b.AppendLine($@"<tr data-test-row data-pane=""{paneId}"" tabindex=""0"" data-type=""{(sr.TestType == TestType.Load ? "load" : "standard")}"" data-status=""{status.ToLowerInvariant()}""data-test-name=""{E(DisplayText.Readable(sr.Name).ToLowerInvariant())}"" data-group-name=""{E(group.Name.ToLowerInvariant())}"">");
         b.AppendLine($@"<td><span class=""test-name"">{BrandHtml.StatusMark(status)}<span class=""name-link"">{E(DisplayText.Readable(sr.Name))}</span></span></td>");
         b.AppendLine($@"<td><span class=""type-pill"">{E(typeText)}</span></td>");
         b.AppendLine($@"<td>{BrandHtml.StatusPill(sr.Status)}</td>");
@@ -357,7 +357,7 @@ internal class StandardHtmlReportWriter : IStandardReport
             b.AppendLine($@"<p class=""desc"">{E(sr.Description)}</p>");
 
         b.AppendLine(@"<dl class=""d-meta"">");
-        b.AppendLine($@"<div><dt>Group</dt><dd title=""{E(group.Name)}"">{E(DisplayText.Readable(group.Name))}</dd></div>");
+        b.AppendLine($@"<div><dt>Group</dt><dd title=""{E(group.Name)}"">{E(DisplayText.Group(group.Name))}</dd></div>");
         b.AppendLine($@"<div><dt>Suite</dt><dd>{E(reportData.SuiteName)}</dd></div>");
         b.Append("<div><dt>Tags</dt>");
         if (sr.Tags != null && sr.Tags.Count > 0)

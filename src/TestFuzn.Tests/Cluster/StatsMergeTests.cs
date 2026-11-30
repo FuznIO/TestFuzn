@@ -1,5 +1,6 @@
 using Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 using Fuzn.TestFuzn.Contracts.Results.Standard;
+using Fuzn.TestFuzn.Internals;
 using Fuzn.TestFuzn.Internals.Cluster;
 using Fuzn.TestFuzn.Internals.Execution;
 using Fuzn.TestFuzn.Internals.Results.Load;
@@ -195,6 +196,19 @@ public class StatsMergeTests : Test
 
                 var ended = new ScenarioStatsState { Name = "S", MeasurementDurationTicks = 8 * second, Ok = State(20, 8 * second) };
                 Assert.AreEqual(20.0, IntervalStats.Points(ended, hanging, 8000)[0].VirtualUsers);
+            })
+            .Step("A live point has the planned users of its interval next to the users that ran", context =>
+            {
+                var second = TimeSpan.TicksPerSecond;
+                var simulations = new List<ILoadConfiguration> { new GradualConcurrentLoadIncreaseConfiguration(500, 1500, TimeSpan.FromSeconds(100)) };
+                var previous = new ScenarioStatsState { Name = "S", MeasurementDurationTicks = 10 * second, RunningTicks = 150 * 10 * second };
+                var current = new ScenarioStatsState { Name = "S", MeasurementDurationTicks = 20 * second, RunningTicks = 150 * 20 * second };
+
+                var point = IntervalStats.Points(current, previous, 20000, simulations)[0];
+                Assert.AreEqual(150.0, point.VirtualUsers);
+                Assert.AreEqual(650.0, point.TargetVirtualUsers);
+                Assert.IsNull(point.TargetPerSecond);
+                Assert.IsNull(IntervalStats.Points(current, previous, 20000)[0].TargetVirtualUsers);
             })
             .Step("A collector adds up the time of its running iterations and drops it when they end", context =>
             {

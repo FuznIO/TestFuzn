@@ -84,6 +84,9 @@ internal class ExecuteStepHandler
                     if (stepContext.StepInfo.StatusCodes != null)
                         stepResult.StatusCodes = new Dictionary<int, int>(stepContext.StepInfo.StatusCodes);
 
+                    if (stepContext.StepInfo.HttpTimings != null)
+                        stepResult.HttpTimings = new List<HttpTiming>(stepContext.StepInfo.HttpTimings);
+
                     if (stepContext.StepInfo.Attachments != null && stepContext.StepInfo.Attachments.Count > 0)
                     {
                         stepResult.Attachments = new();

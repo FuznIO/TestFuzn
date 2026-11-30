@@ -53,6 +53,12 @@ public class Startup : IStartup, IBeforeSuite, IAfterSuite
             // Register typed HTTP client with usage tracking for testing
             httpConfig.Services.AddHttpClient<TestHttpClient>();
 
+            // One connection, so a second request at the same time must wait for it
+            httpConfig.Services.AddHttpClient<SingleConnectionHttpClient>(client =>
+            {
+                client.BaseAddress = new Uri("https://localhost:7058");
+            }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { MaxConnectionsPerServer = 1 });
+
             httpConfig.DefaultHttpClient<DefaultHttpClient>();
         });
         configuration.UseWebSocket(config =>

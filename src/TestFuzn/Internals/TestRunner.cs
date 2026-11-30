@@ -96,6 +96,10 @@ internal class TestRunner
                         await ShowLivePage(testFramework, session);
 
                     await RunLocally(cluster);
+
+                    if (session.LiveSink != null && isLoadTest)
+                        await session.LiveSink.SendResult(session.TestRunId, _testExecutionState.TestResult.Status,
+                            _testExecutionState.Scenarios.Select(scenario => _testExecutionState.LoadCollectors[scenario.Name].GetCurrentResult()));
                 }
             }
 

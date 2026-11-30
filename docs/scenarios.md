@@ -164,7 +164,7 @@ public async Task Verify_product_crud_operations() { ... }
 
 Every test, scenario and step has an id, which reports and Cockpit use to follow it from run to run.
 
-- **Not set:** TestFuzn makes one, the first 12 characters of a SHA-256 hash, such as `3f9a2c7e81b4`. A test's id comes from its full name, a scenario's from the test id and the scenario name, and a step's from its parent's id and its name. A standard test's scenario uses the test id. The ids stay the same from run to run, and change on a rename.
+- **Not set:** TestFuzn makes one, the first 12 characters of a SHA-256 hash, such as `3f9a2c7e81b4`. A test's id comes from its full name, and a step's from its parent's id and its name. A test with one scenario, standard or load, gives the scenario the test id. In a test with more than one scenario, each scenario's id comes from the test id and the scenario name, so every scenario needs a name. The ids stay the same from run to run, and change on a rename.
 - **Set by hand:** `[Test(Id = "...")]`, `.Id("...")` or `.Step("name", "id", ...)` keep their id as written. Set one when a test or step must keep its history through a rename. Its steps then build their ids on yours, so they keep their history too.
 - **Unique:** test ids within the test project, scenario ids within the test, step ids within the scenario. A clash stops the test with an error that names both.
 

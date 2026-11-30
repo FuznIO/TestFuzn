@@ -1,4 +1,5 @@
 using Fuzn.TestFuzn.Contracts.Sinks;
+using Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 using Fuzn.TestFuzn.Internals.Results.Load;
 
 namespace Fuzn.TestFuzn.Internals.Cluster;
@@ -7,23 +8,29 @@ namespace Fuzn.TestFuzn.Internals.Cluster;
 // percentiles come from the difference of the histograms. Two cumulative percentiles cannot give this.
 internal static class IntervalStats
 {
-    public static List<IntervalPoint> Points(ScenarioStatsState current, ScenarioStatsState? previous, long timeMs)
+    public static List<IntervalPoint> Points(ScenarioStatsState current, ScenarioStatsState? previous, long timeMs,
+        IReadOnlyList<ILoadConfiguration>? simulations = null)
     {
         var points = new List<IntervalPoint>();
         if (previous == null)
         {
-            points.Add(WithUsers(Point(current.Name, current.Phase, timeMs, current.Ok, null, current.Failed, null), current, null));
+            var scenarioPoint = WithUsers(Point(current.Name, current.Phase, timeMs, current.Ok, null, current.Failed, null), current, null, simulations);
+            scenarioPoint.Http = HttpTotals.OfSteps(current.Steps).Since(default);
+            points.Add(scenarioPoint);
             AddSteps(points, current.Name, current.Phase, timeMs, current.Steps, null);
         }
         else
         {
-            points.Add(WithUsers(Point(current.Name, current.Phase, timeMs, current.Ok, previous.Ok, current.Failed, previous.Failed), current, previous));
+            var scenarioPoint = WithUsers(Point(current.Name, current.Phase, timeMs, current.Ok, previous.Ok, current.Failed, previous.Failed), current, previous, simulations);
+            scenarioPoint.Http = HttpTotals.OfSteps(current.Steps).Since(HttpTotals.OfSteps(previous.Steps));
+            points.Add(scenarioPoint);
             AddSteps(points, current.Name, current.Phase, timeMs, current.Steps, previous.Steps);
         }
         return points;
     }
 
-    private static IntervalPoint WithUsers(IntervalPoint point, ScenarioStatsState current, ScenarioStatsState? previous)
+    private static IntervalPoint WithUsers(IntervalPoint point, ScenarioStatsState current, ScenarioStatsState? previous,
+        IReadOnlyList<ILoadConfiguration>? simulations)
     {
         var busyTicks = current.Ok.TotalTicks + current.Failed.TotalTicks + current.RunningTicks;
         var intervalTicks = current.MeasurementDurationTicks;
@@ -35,6 +42,9 @@ internal static class IntervalStats
 
         if (intervalTicks <= 0)
             return point;
+
+        var toSeconds = current.MeasurementDurationTicks / (double) TimeSpan.TicksPerSecond;
+        var fromSeconds = toSeconds - intervalTicks / (double) TimeSpan.TicksPerSecond;
 
         return new IntervalPoint
         {
@@ -48,7 +58,9 @@ internal static class IntervalStats
             P90Ms = point.P90Ms,
             P95Ms = point.P95Ms,
             P99Ms = point.P99Ms,
-            VirtualUsers = Math.Round(Math.Max(0, busyTicks) / (double) intervalTicks, 1)
+            VirtualUsers = Math.Round(Math.Max(0, busyTicks) / (double) intervalTicks, 1),
+            TargetPerSecond = LoadTarget.PerSecond(simulations, fromSeconds, toSeconds),
+            TargetVirtualUsers = LoadTarget.Users(simulations, fromSeconds, toSeconds)
         };
     }
 
@@ -64,6 +76,7 @@ internal static class IntervalStats
             {
                 var point = Point(path, phase, timeMs, step.Ok, null, step.Failed, null);
                 point.StatusCodes = StatusCodesSince(step, null);
+                point.Http = HttpTotals.Of(step.Http).Since(default);
                 points.Add(point);
                 AddSteps(points, path, phase, timeMs, step.Steps, null);
             }
@@ -71,6 +84,7 @@ internal static class IntervalStats
             {
                 var point = Point(path, phase, timeMs, step.Ok, previous.Ok, step.Failed, previous.Failed);
                 point.StatusCodes = StatusCodesSince(step, previous);
+                point.Http = HttpTotals.Of(step.Http).Since(HttpTotals.Of(previous.Http));
                 points.Add(point);
                 AddSteps(points, path, phase, timeMs, step.Steps, previous.Steps);
             }

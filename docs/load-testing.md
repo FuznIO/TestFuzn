@@ -48,7 +48,9 @@ Multiple-scenario load tests let you run several scenarios concurrently to simul
 Each scenario runs **independently** with its own load simulations and statistics.
 TestFuzn does **not** merge or aggregate load, timing, or metrics across scenarios—results are reported **per scenario only**.
 
-Give each scenario a name with `Scenario("...")`. The main scenario defaults to the test name. A scenario passed to `IncludeScenario` must have a name.
+When a test has more than one scenario, give every scenario a name with `Scenario("...")`, the main scenario too. A test that misses one stops with an error. A test with one scenario can leave the name out: the scenario then gets the test name.
+
+Each scenario's id comes from the test id and the scenario name, so the ids follow the names and not the order. A renamed scenario gets a new id and starts a new history. To keep it, set the old id with `.Id("...")`: it is in the report. See [Ids](scenarios.md#ids).
 
 ```csharp
 [Test]
@@ -144,7 +146,7 @@ To run the load on other machines, see [Cluster Runs](cluster-runs.md).
 
 Under the MSTest runner, tests can run in parallel. That is fine for short load tests. Mark a long load test with `[DoNotParallelize]`, so it runs alone and other tests do not take its CPU and change its numbers. The TestFuzn runner runs one test at a time.
 
-In the load report, the charts over time show each interval on its own: the iterations per second (ok, failed and the planned target), the P50, P95 and P99 duration, and the virtual users, which is the average number of iterations running at the same time (an iteration that still runs counts too). Each point covers the iterations that ended since the point before. A spike late in a long run therefore shows. A point is written also when no iteration ended, so a pause or a system that hangs shows as 0 iterations per second. A run keeps at most 100 points, evenly spread: 3 s apart at first, and further apart as the run gets longer. The snapshot table shows the totals from the start of the measurement.
+In the load report, the charts over time show each interval on its own: the iterations per second (ok, failed and the planned target), the P50, P95 and P99 duration, and the virtual users, which is the average number of iterations running at the same time (an iteration that still runs counts too), with the planned users for `FixedConcurrentLoad` and `GradualConcurrentLoadIncrease`. Virtual users below the planned users mean the load machine could not start them fast enough. Each point covers the iterations that ended since the point before. A spike late in a long run therefore shows. A point is written also when no iteration ended, so a pause or a system that hangs shows as 0 iterations per second. A run keeps at most 100 points, evenly spread: 3 s apart at first, and further apart as the run gets longer. The snapshot table shows the totals from the start of the measurement.
 
 ## Run-Once Hooks
 

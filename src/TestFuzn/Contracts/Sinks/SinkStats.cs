@@ -42,5 +42,20 @@ internal class IntervalPoint
 
     public double? VirtualUsers { get; init; }
 
+    // The planned load of the interval, on the scenario point only; null when the simulations set none.
+    public double? TargetPerSecond { get; init; }
+    public double? TargetVirtualUsers { get; init; }
+
     public Dictionary<int, long>? StatusCodes { get; set; }
+
+    // The HTTP requests that ended in the interval; null when there were none.
+    public HttpInterval? Http { get; set; }
+}
+
+internal class HttpInterval
+{
+    public long Requests { get; init; }
+    public double WaitForConnectionMs { get; init; }
+    public double ServerMs { get; init; }
+    public double DownloadMs { get; init; }
 }

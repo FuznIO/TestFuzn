@@ -773,7 +773,10 @@ internal sealed class ControllerRun
                     DurationP95Ms = point.P95Ms,
                     DurationP99Ms = point.P99Ms,
                     VirtualUsers = point.VirtualUsers,
-                    StatusCodes = point.StatusCodes
+                    StatusCodes = point.StatusCodes,
+                    HttpWaitForConnectionMs = point.Http != null ? point.Http.WaitForConnectionMs : null,
+                    HttpServerMs = point.Http != null ? point.Http.ServerMs : null,
+                    HttpDownloadMs = point.Http != null ? point.Http.DownloadMs : null
                 });
             }
 

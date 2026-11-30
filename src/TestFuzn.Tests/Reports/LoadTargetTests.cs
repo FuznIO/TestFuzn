@@ -102,4 +102,66 @@ public class LoadTargetTests : Test
                 Assert.IsNull(LoadTarget.PerSecond([new PauseLoadConfiguration(TimeSpan.FromSeconds(5))], 3, 3));
             });
     }
+
+    [Test]
+    public async Task Verify_planned_users_follow_the_simulations()
+    {
+        await Scenario()
+            .Step("A fixed number of users plans that number, and nothing after it ends", context =>
+            {
+                var simulations = new List<ILoadConfiguration> { new FixedConcurrentLoadConfiguration(500, TimeSpan.FromSeconds(10)) };
+
+                Assert.AreEqual(500.0, LoadTarget.Users(simulations, 0, 3));
+                Assert.AreEqual(250.0, LoadTarget.Users(simulations, 8, 12));
+                Assert.AreEqual(0.0, LoadTarget.Users(simulations, 11, 13));
+            })
+            .Step("A gradual user load follows the line between its counts, also down", context =>
+            {
+                var up = new List<ILoadConfiguration> { new GradualConcurrentLoadIncreaseConfiguration(500, 1500, TimeSpan.FromSeconds(100)) };
+                var down = new List<ILoadConfiguration> { new GradualConcurrentLoadIncreaseConfiguration(1500, 500, TimeSpan.FromSeconds(100)) };
+
+                Assert.AreEqual(1000.0, LoadTarget.Users(up, 0, 100));
+                Assert.AreEqual(505.0, LoadTarget.Users(up, 0, 1));
+                Assert.AreEqual(1495.0, LoadTarget.Users(down, 0, 1));
+            })
+            .Step("User loads run one after another on the clock", context =>
+            {
+                var simulations = new List<ILoadConfiguration>
+                {
+                    new FixedConcurrentLoadConfiguration(100, TimeSpan.FromSeconds(10)) { IsWarmup = true },
+                    new FixedConcurrentLoadConfiguration(500, TimeSpan.FromSeconds(10)),
+                    new GradualConcurrentLoadIncreaseConfiguration(500, 1500, TimeSpan.FromSeconds(10)),
+                    new PauseLoadConfiguration(TimeSpan.FromSeconds(5)),
+                    new FixedConcurrentLoadConfiguration(200, TimeSpan.FromSeconds(10))
+                };
+
+                Assert.AreEqual(500.0, LoadTarget.Users(simulations, 0, 10));
+                Assert.AreEqual(1000.0, LoadTarget.Users(simulations, 10, 20));
+                Assert.AreEqual(0.0, LoadTarget.Users(simulations, 20, 25));
+                Assert.AreEqual(200.0, LoadTarget.Users(simulations, 25, 35));
+            })
+            .Step("A rate load has no planned users, so its intervals have no target", context =>
+            {
+                var simulations = new List<ILoadConfiguration>
+                {
+                    new FixedConcurrentLoadConfiguration(500, TimeSpan.FromSeconds(10)),
+                    new FixedLoadConfiguration(100, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(10))
+                };
+
+                Assert.AreEqual(500.0, LoadTarget.Users(simulations, 0, 10));
+                Assert.IsNull(LoadTarget.Users(simulations, 12, 14));
+                Assert.IsNull(LoadTarget.PerSecond(simulations, 0, 10));
+                Assert.AreEqual(100.0, LoadTarget.PerSecond(simulations, 12, 14));
+            })
+            .Step("Loads without planned users have no target", context =>
+            {
+                Assert.IsNull(LoadTarget.Users([new FixedLoadConfiguration(10, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(10))], 0, 5));
+                Assert.IsNull(LoadTarget.Users([new GradualLoadIncreaseConfiguration(10, 20, TimeSpan.FromSeconds(10))], 0, 5));
+                Assert.IsNull(LoadTarget.Users([new RandomLoadPerSecondConfiguration(1, 10, TimeSpan.FromSeconds(10))], 0, 5));
+                Assert.IsNull(LoadTarget.Users([new OneTimeLoadConfiguration(10)], 0, 1));
+                Assert.IsNull(LoadTarget.Users([new FixedConcurrentLoadConfiguration(1, 100)], 0, 1));
+                Assert.IsNull(LoadTarget.Users([new DescribedLoadConfiguration("Fixed Concurrent Load - Count: 10", false)], 0, 1));
+                Assert.IsNull(LoadTarget.Users(null, 0, 5));
+            });
+    }
 }

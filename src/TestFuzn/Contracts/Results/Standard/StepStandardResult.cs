@@ -12,4 +12,5 @@ internal class StepStandardResult
     public List<Comment> Comments { get; internal set; }
     public List<StepStandardResult> StepResults { get; internal set; }
     internal Dictionary<int, int>? StatusCodes { get; set; }
+    internal List<HttpTiming>? HttpTimings { get; set; }
 }

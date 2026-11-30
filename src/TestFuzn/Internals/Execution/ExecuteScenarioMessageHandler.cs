@@ -251,7 +251,7 @@ internal class ExecuteScenarioMessageHandler
             TestName = testInfo.Name,
             TestFullName = testInfo.FullName,
             Scenario = scenarioLoadResult,
-            Points = IntervalStats.Points(current, previous, timeMs),
+            Points = IntervalStats.Points(current, previous, timeMs, scenario.SimulationsInternal),
             Generators = testExecutionState.Workers
         };
     }

@@ -38,6 +38,19 @@ public static class TestFuznConfigurationExtensions
             builder.AddHttpMessageHandler<TestFuznLoggingHandler>();
         });
 
+        // The timing listener makes .NET create an activity per request; without this it would also add a traceparent header.
+        // PostConfigure, so it also reaches a primary handler that the test project sets itself.
+        configuration.Services.PostConfigureAll<Microsoft.Extensions.Http.HttpClientFactoryOptions>(options =>
+        {
+            options.HttpMessageHandlerBuilderActions.Add(builder =>
+            {
+                if (!httpConfiguration.SendTraceHeaders && builder.PrimaryHandler is SocketsHttpHandler socketsHandler)
+                    socketsHandler.ActivityHeadersPropagator = System.Diagnostics.DistributedContextPropagator.CreateNoOutputPropagator();
+            });
+        });
+
+        HttpTimingListener.Start();
+
         // Apply user-provided configuration if available
         configureAction?.Invoke(httpConfiguration);
 

@@ -39,4 +39,15 @@ public class TestAttributeTests : Test
         Assert.AreEqual("Keeps snake_case in a sentence", DisplayText.Readable("Keeps snake_case in a sentence"));
         Assert.AreEqual("", DisplayText.Readable(null));
     }
+
+    [Test]
+    public async Task Reports_hide_Tests_and_Test_at_the_end_of_group_levels()
+    {
+        await Scenario().Step("Step 1", (context) => { });
+
+        Assert.AreEqual("MyApp.Api.Order", DisplayText.Group("MyApp.Tests.Api.OrderTests"));
+        Assert.AreEqual("MyApp.Checkout.Payment", DisplayText.Group("MyApp.Checkout+PaymentTest"));
+        Assert.AreEqual("MyApp.Contest", DisplayText.Group("MyApp.Contest"));
+        Assert.AreEqual("Tests", DisplayText.Group("Tests"));
+    }
 }

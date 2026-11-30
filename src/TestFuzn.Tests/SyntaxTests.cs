@@ -36,7 +36,7 @@ public class SyntaxTests : Test, IBeforeTest, IAfterTest
         // Definition of test types:
         // Standard Test = A test runs once with one set of input data, or run multiple times with different input data.
         // Load Test = A test runs multiple times with the same input data, simulating load on the system.
-        await Scenario()
+        await Scenario("Scenario1")
             .Id("Scenario-Id-1234") // Optional id for the scenario.
             // BeforeScenario is the first method that will be run.
             .BeforeScenario((context) =>

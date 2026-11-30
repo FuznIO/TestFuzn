@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Contracts.Sinks;
 using Fuzn.TestFuzn.Internals;
 using Microsoft.Extensions.Logging;
@@ -8,7 +9,8 @@ namespace Fuzn.TestFuzn.Internals.Cockpit;
 
 // --cockpit: live points while the load test runs (one per session), into one live run (each point names its test).
 // At the end the session sends the report (ReportUploader), and Cockpit links these points to the run by the
-// test run id. A failed send is not retried: the live chart gets a gap, and the end result comes from the report.
+// test run id. When the load test is done, the live run also gets its result and each scenario's result.
+// A failed send is not retried: the live chart gets a gap, and the end result comes from the report.
 internal class CockpitSink : ISinkPlugin
 {
     internal const string LivePath = "/api/testfuzn/live";
@@ -70,7 +72,12 @@ internal class CockpitSink : ISinkPlugin
                 durationP95Ms = point.P95Ms,
                 durationP99Ms = point.P99Ms,
                 virtualUsers = point.VirtualUsers,
-                statusCodes = point.StatusCodes
+                targetPerSecond = point.TargetPerSecond,
+                targetVirtualUsers = point.TargetVirtualUsers,
+                statusCodes = point.StatusCodes,
+                httpWaitForConnectionMs = point.Http != null ? (double?) point.Http.WaitForConnectionMs : null,
+                httpServerMs = point.Http != null ? (double?) point.Http.ServerMs : null,
+                httpDownloadMs = point.Http != null ? (double?) point.Http.DownloadMs : null
             }),
             errors = Internals.Cluster.LiveErrors.Of(stats.Scenario).Select(error => new
             {
@@ -151,6 +158,29 @@ internal class CockpitSink : ISinkPlugin
         {
             _startLock.Release();
         }
+    }
+
+    // Sends the load test's result once its asserts ran, so the live page shows it without waiting for the report.
+    public async Task SendResult(string testRunId, TestStatus status, IEnumerable<ScenarioLoadResult> scenarios)
+    {
+        if (_isLiveDisabled || !_isStarted)
+            return;
+
+        var result = new
+        {
+            type = "result",
+            testRunId,
+            result = status.ToString(),
+            scenarios = scenarios.Select(scenario => new
+            {
+                name = scenario.ScenarioName,
+                status = scenario.Status.ToString(),
+                reason = (scenario.AssertWhenDoneException ?? scenario.AssertWhileRunningException
+                    ?? scenario.AssertWhileWarmingUpException)?.Message
+            })
+        };
+
+        await Post(LivePath, result);
     }
 
     public Task CleanupSuite()

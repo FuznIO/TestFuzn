@@ -97,7 +97,7 @@ internal class LoadHtmlReportWriter : ILoadReport
         BrandHtml.CardStart(b, "doc", "Test", string.IsNullOrEmpty(loadReportData.Test.Description) ? null : loadReportData.Test.Description);
         b.AppendLine(@"<div class=""details"">");
         BrandHtml.DetailItem(b, "layers", "Suite", loadReportData.SuiteName);
-        BrandHtml.DetailItem(b, "folder", "Group", DisplayText.Readable(loadReportData.Test.Group.Name));
+        BrandHtml.DetailItem(b, "folder", "Group", DisplayText.Group(loadReportData.Test.Group.Name));
         BrandHtml.DetailItem(b, "hash", "Run id", loadReportData.TestRunId);
         BrandHtml.DetailItem(b, "server", "Execution environment", configuration?.ExecutionEnvironment);
         BrandHtml.DetailItem(b, "server", "Target environment", configuration?.TargetEnvironment);
@@ -246,6 +246,7 @@ internal class LoadHtmlReportWriter : ILoadReport
 
         WriteSteps(b, scenarioResult);
         WriteStatusCodes(b, scenarioResult);
+        WriteHttpTiming(b, scenarioResult);
 
         WriteSetup(scenarioResult, b);
         WriteSnapshotTable(loadReportData, b, scenarioResult);
@@ -563,11 +564,30 @@ internal class LoadHtmlReportWriter : ILoadReport
 
         if (timeline.Any(point => point.VirtualUsers != null))
         {
-            BrandHtml.CardStart(b, "users", "Virtual users", "Iterations running at the same time, on average. A climb means the system slowed down.");
+            var hasUsersTarget = timeline.Any(point => point.TargetVirtualUsers != null);
+            var users = new List<ChartSeries> { new("Virtual users", "accent", Line(timeline, point => point.VirtualUsers)) };
+            if (hasUsersTarget)
+                users.Add(new ChartSeries("Target", "neu", Line(timeline, point => point.TargetVirtualUsers), Dash: true));
+
+            BrandHtml.CardStart(b, "users", "Virtual users", hasUsersTarget
+                ? "Iterations running at the same time, on average. Should follow the dashed line. A line below it means the load machine could not start the users."
+                : "Iterations running at the same time, on average. A climb means the system slowed down.");
+            WriteChart(b, new { type = "line", title = "Virtual users", unit = "users", height = 200, sync, legend = true, series = users });
+            BrandHtml.CardEnd(b);
+        }
+
+        if (timeline.Any(point => point.HttpServerMs != null))
+        {
+            BrandHtml.CardStart(b, "clock", "HTTP timing", "The mean time of the HTTP requests in each interval, in three parts. Wait for connection: the time until a connection is free, or a new one opens. It climbs when the load machine has too few connections. Server: the time to send the request and get the response headers. It climbs when the system under test slows down. Download: the time to read the response body. It climbs with big responses or a slow network.");
             WriteChart(b, new
             {
-                type = "line", title = "Virtual users", unit = "users", height = 200, sync, legend = true,
-                series = new[] { new ChartSeries("Virtual users", "accent", Line(timeline, point => point.VirtualUsers)) }
+                type = "line", title = "HTTP timing", unit = "ms", height = 200, sync, legend = true,
+                series = new[]
+                {
+                    new ChartSeries("Server", "accent", Line(timeline, point => point.HttpServerMs), Weight: "strong"),
+                    new ChartSeries("Wait for connection", "bad", Line(timeline, point => point.HttpWaitForConnectionMs)),
+                    new ChartSeries("Download", "neu", Line(timeline, point => point.HttpDownloadMs))
+                }
             });
             BrandHtml.CardEnd(b);
         }
@@ -768,6 +788,54 @@ internal class LoadHtmlReportWriter : ILoadReport
         }
         b.AppendLine("</tbody></table></div>");
         BrandHtml.CardEnd(b);
+    }
+
+    private static void WriteHttpTiming(StringBuilder b, ScenarioLoadResult scenario)
+    {
+        var rows = new List<(string Step, HttpTimingResult Http)>();
+        CollectHttpTiming(scenario.Steps.Values, null, rows);
+        if (rows.Count == 0)
+            return;
+
+        BrandHtml.CardStart(b, "clock", "HTTP timing", "Where the time of the HTTP requests of each step went. Wait for connection: the time until a connection is free, or a new one opens. It climbs when the load machine has too few connections. Server: the time to send the request and get the response headers. It climbs when the system under test slows down. Download: the time to read the response body. It climbs with big responses or a slow network.");
+        b.AppendLine(@"<div class=""lr-scroll""><table>");
+        b.AppendLine("<thead><tr><th>Step</th><th>Requests</th><th>Wait for connection</th><th>P95</th><th>Server</th><th>P95</th><th>Download</th><th>P95</th><th>Sent</th><th>Received</th></tr></thead><tbody>");
+        foreach (var row in rows)
+        {
+            var http = row.Http;
+            b.AppendLine($@"<tr><td>{E(row.Step)}</td><td>{Count(http.Requests)}</td>"
+                + $@"<td>{Ms(http.WaitForConnection.Mean)}</td><td>{Ms(http.WaitForConnection.Percentile95)}</td>"
+                + $@"<td>{Ms(http.Server.Mean)}</td><td>{Ms(http.Server.Percentile95)}</td>"
+                + $@"<td>{Ms(http.Download.Mean)}</td><td>{Ms(http.Download.Percentile95)}</td>"
+                + $@"<td>{Bytes(http.BytesSent)}</td><td>{Bytes(http.BytesReceived)}</td></tr>");
+        }
+        b.AppendLine("</tbody></table></div>");
+        BrandHtml.CardEnd(b);
+    }
+
+    private static void CollectHttpTiming(IEnumerable<StepLoadResult>? steps, string? parentPath, List<(string Step, HttpTimingResult Http)> rows)
+    {
+        if (steps == null)
+            return;
+
+        foreach (var step in steps)
+        {
+            var path = parentPath == null ? step.Name : $"{parentPath} → {step.Name}";
+            if (step.Http != null && step.Http.Requests > 0)
+                rows.Add((path, step.Http));
+            CollectHttpTiming(step.Steps, path, rows);
+        }
+    }
+
+    private static string Bytes(long bytes)
+    {
+        if (bytes >= 1024L * 1024 * 1024)
+            return (bytes / (1024.0 * 1024 * 1024)).ToString("#,0.##", Inv) + " GB";
+        if (bytes >= 1024 * 1024)
+            return (bytes / (1024.0 * 1024)).ToString("#,0.##", Inv) + " MB";
+        if (bytes >= 1024)
+            return (bytes / 1024.0).ToString("#,0.#", Inv) + " KB";
+        return bytes.ToString(Inv) + " B";
     }
 
     private static void CollectStatusCodes(IEnumerable<StepLoadResult>? steps, string? parentPath, List<(string Step, Dictionary<int, long> Codes)> rows)
