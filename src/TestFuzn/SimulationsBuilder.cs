@@ -10,11 +10,40 @@ public class SimulationsBuilder
 {
     private readonly Scenario _scenario;
     private readonly bool _isWarmup;
+    private readonly string? _stage;
 
-    internal SimulationsBuilder(Scenario scenario, bool isWarmup)
+    internal SimulationsBuilder(Scenario scenario, bool isWarmup, string? stage = null)
     {
         _scenario = scenario;
         _isWarmup = isWarmup;
+        _stage = stage;
+    }
+
+    /// <summary>
+    /// Adds a named stage. The iterations that its simulations make get their own stats, which asserts read with <c>stats.GetStage(name)</c>.
+    /// </summary>
+    /// <param name="name">The name of the stage. It must be unique in the scenario.</param>
+    /// <param name="simulations">Adds the simulations of the stage.</param>
+    /// <returns>The current builder instance for method chaining.</returns>
+    public SimulationsBuilder Stage(string name, Action<SimulationsBuilder> simulations)
+    {
+        if (_isWarmup)
+            throw new InvalidOperationException($"Stage '{name}' is in the warmup. Warmup is not measured, so it cannot have stages.");
+        if (_stage != null)
+            throw new InvalidOperationException($"Stage '{name}' is inside stage '{_stage}'. Stages cannot be nested.");
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("A stage needs a name.", nameof(name));
+        if (simulations == null)
+            throw new ArgumentNullException(nameof(simulations));
+        if (_scenario.SimulationsInternal.Any(simulation => simulation.Stage == name))
+            throw new InvalidOperationException($"Scenario '{_scenario.Name}' already has a stage named '{name}'. Stage names must be unique.");
+
+        var count = _scenario.SimulationsInternal.Count;
+        simulations(new SimulationsBuilder(_scenario, _isWarmup, name));
+        if (_scenario.SimulationsInternal.Count == count)
+            throw new InvalidOperationException($"Stage '{name}' has no simulations.");
+
+        return this;
     }
 
     /// <summary>
@@ -121,6 +150,7 @@ public class SimulationsBuilder
     private void AddSimulation(ILoadConfiguration loadConfiguration)
     {   
         loadConfiguration.IsWarmup = _isWarmup;
+        loadConfiguration.Stage = _stage;
         _scenario.SimulationsInternal.Add(loadConfiguration);   
     }
 }

@@ -31,7 +31,7 @@ internal class RandomLoadPerSecondHandler : ILoadHandler
             StartTimes(_configuration, random),
             _configuration.Duration,
             _scenario,
-            _configuration.IsWarmup,
+            _configuration,
             _testExecutionState);
     }
 

@@ -5,6 +5,7 @@ namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 internal class FixedLoadConfiguration : ILoadConfiguration
 {
     public bool IsWarmup { get; set; }
+    public string? Stage { get; set; }
     public int Rate { get; }
     public TimeSpan Interval { get; }
     public TimeSpan Duration { get; }
@@ -23,6 +24,6 @@ internal class FixedLoadConfiguration : ILoadConfiguration
 
     public ILoadConfiguration Split(int workerIndex, int workerCount, int seed)
     {
-        return new FixedLoadConfiguration(LoadSplit.Part(Rate, workerIndex, workerCount, IsWarmup), Interval, Duration) { IsWarmup = IsWarmup };
+        return new FixedLoadConfiguration(LoadSplit.Part(Rate, workerIndex, workerCount, IsWarmup), Interval, Duration) { IsWarmup = IsWarmup, Stage = Stage };
     }
 }

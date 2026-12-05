@@ -351,7 +351,7 @@ internal sealed class ControllerRun
             if (scenario.SimulationsInternal.Count == 0 && scenarioStats != null)
             {
                 foreach (var simulation in scenarioStats.Simulations)
-                    scenario.SimulationsInternal.Add(new DescribedLoadConfiguration(simulation.Description, simulation.IsWarmup));
+                    scenario.SimulationsInternal.Add(new DescribedLoadConfiguration(simulation.Description, simulation.IsWarmup, simulation.Stage));
             }
 
             var collector = _state.LoadCollectors[scenario.Name];
@@ -646,7 +646,7 @@ internal sealed class ControllerRun
                 if (slot.LongestGap > GapWarning && !slot.IsLost)
                     AddWarning($"{slot.Info.WorkerId}: no status for {slot.LongestGap.TotalSeconds:0} s during the run; its counts were recovered from its next status, but the timeline has a gap.");
                 if (slot.CpuMax > WorkerSummary.CpuWarningPercent)
-                    AddWarning($"{slot.Info.WorkerId}: CPU reached {slot.CpuMax:0} % (above {WorkerSummary.CpuWarningPercent:0} %). Durations may be too high because the load machine was busy; use more workers or less load per worker.");
+                    AddWarning($"{slot.Info.WorkerId}: CPU reached {slot.CpuMax:0} % (above {WorkerSummary.CpuWarningPercent:0} %). Durations may be too high because the worker was busy; use more workers or less load per worker.");
             }
         }
     }

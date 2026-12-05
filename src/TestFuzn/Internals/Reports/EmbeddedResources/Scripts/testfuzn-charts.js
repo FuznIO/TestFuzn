@@ -130,6 +130,15 @@
             var y = function (v) { return pad.top + innerH - (v / maxV) * innerH; };
             var svg = el('svg', { width: width, height: height, role: 'img', 'aria-label': data.title }, plot);
 
+            (data.stages || []).forEach(function (stage, i) {
+                var from = x(Math.min(stage.from, maxT));
+                var to = x(Math.min(Math.max(stage.to, stage.from), maxT));
+                el('rect', { 'class': 'tf-stage' + (i % 2 ? ' alt' : ''), x: from, y: pad.top, width: Math.max(0, to - from), height: innerH }, svg);
+                if (i > 0) el('line', { 'class': 'tf-stage-edge', x1: from, x2: from, y1: pad.top, y2: pad.top + innerH }, svg);
+                var label = el('text', { 'class': 'tf-stage-lab', x: from + 6, y: pad.top + 12 }, svg);
+                label.textContent = stage.label;
+            });
+
             [0, maxV / 2, maxV].forEach(function (t) {
                 el('line', { 'class': 'tf-grid', x1: pad.left, x2: width - pad.right, y1: y(t), y2: y(t) }, svg);
                 var label = el('text', { 'class': 'tf-ylab', x: pad.left - 6, y: y(t) + 4 }, svg);

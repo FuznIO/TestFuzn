@@ -5,6 +5,7 @@ namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 internal class GradualLoadIncreaseConfiguration : ILoadConfiguration
 {
     public bool IsWarmup { get; set; }
+    public string? Stage { get; set; }
     public int StartRate { get; }
     public int EndRate { get; }
     public TimeSpan Duration { get; }
@@ -26,6 +27,6 @@ internal class GradualLoadIncreaseConfiguration : ILoadConfiguration
         return new GradualLoadIncreaseConfiguration(
             LoadSplit.Part(StartRate, workerIndex, workerCount, IsWarmup),
             LoadSplit.Part(EndRate, workerIndex, workerCount, IsWarmup),
-            Duration) { IsWarmup = IsWarmup };
+            Duration) { IsWarmup = IsWarmup, Stage = Stage };
     }
 }

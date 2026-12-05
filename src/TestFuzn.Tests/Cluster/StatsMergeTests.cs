@@ -238,6 +238,80 @@ public class StatsMergeTests : Test
         return new StatsState { Count = count + spikes, TotalTicks = ticks * count + 5_000_000L * spikes, Histogram = histogram.Encode() };
     }
 
+    [Test]
+    public async Task Verify_stage_states_merge()
+    {
+        await Scenario()
+            .Step("Two workers' stages merge into one stage with summed counts", context =>
+            {
+                var controller = new ScenarioLoadCollector(StagedScenario());
+                var measurementStart = DateTime.UtcNow;
+                controller.MarkPhaseAsStarted(LoadTestPhase.Measurement, measurementStart);
+                controller.LoadMerged(new[]
+                {
+                    StagedCollector(okCount: 30, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), completed: true).GetState(),
+                    StagedCollector(okCount: 20, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(8), completed: true).GetState()
+                }, TimeSpan.FromSeconds(20));
+
+                var stage = controller.GetCurrentResult(true).Stages.Single();
+                Assert.AreEqual("Peak", stage.Name);
+                Assert.AreEqual(50, stage.Count);
+                Assert.AreEqual(50, stage.Steps["Call"].Ok.Count);
+                Assert.AreEqual(5, stage.PerSecond);
+                Assert.AreEqual(measurementStart.AddSeconds(2), stage.StartTime);
+                Assert.AreEqual(measurementStart.AddSeconds(12), stage.EndTime);
+            })
+            .Step("A stage still running on one worker has no end time", context =>
+            {
+                var controller = new ScenarioLoadCollector(StagedScenario());
+                controller.MarkPhaseAsStarted(LoadTestPhase.Measurement, DateTime.UtcNow);
+                controller.LoadMerged(new[]
+                {
+                    StagedCollector(okCount: 1, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), completed: true).GetState(),
+                    StagedCollector(okCount: 1, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), completed: false).GetState()
+                }, TimeSpan.FromSeconds(20));
+
+                Assert.AreEqual(default, controller.GetCurrentResult(true).Stages.Single().EndTime);
+            })
+            .Step("The stage of each simulation travels with the state", context =>
+            {
+                var state = StagedCollector(okCount: 1, TimeSpan.Zero, TimeSpan.FromSeconds(1), completed: true).GetState();
+                Assert.AreEqual("Peak", state.Simulations.Single().Stage);
+                Assert.AreEqual(TimeSpan.Zero.Ticks, state.Stages.Single().StartOffsetTicks);
+            });
+    }
+
+    private static Scenario StagedScenario()
+    {
+        var scenario = ScenarioWithStep();
+        scenario.SimulationsInternal[0].Stage = "Peak";
+        return scenario;
+    }
+
+    private static ScenarioLoadCollector StagedCollector(int okCount, TimeSpan startOffset, TimeSpan duration, bool completed)
+    {
+        var scenario = StagedScenario();
+        var collector = new ScenarioLoadCollector(scenario);
+        collector.CacheSimulationDescriptions(scenario);
+        var measurementStart = DateTime.UtcNow.AddMinutes(-1);
+        collector.MarkPhaseAsStarted(LoadTestPhase.Measurement, measurementStart);
+        collector.MarkStageStarted("Peak", measurementStart + startOffset);
+
+        for (var index = 0; index < okCount; index++)
+        {
+            var iteration = new IterationResult();
+            iteration.ExecuteStartTime = DateTime.UtcNow;
+            iteration.ExecuteEndTime = iteration.ExecuteStartTime.AddMilliseconds(5);
+            iteration.StepResults.Add("Call", new StepStandardResult { Name = "Call", Status = StepStatus.Passed, Duration = TimeSpan.FromMilliseconds(5) });
+            collector.RecordMeasurement(TestStatus.Passed, iteration, stageName: "Peak");
+        }
+
+        if (completed)
+            collector.MarkStageCompleted("Peak", measurementStart + startOffset + duration);
+
+        return collector;
+    }
+
     private static Scenario ScenarioWithStep()
     {
         var scenario = new Scenario("S");

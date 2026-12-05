@@ -1,11 +1,11 @@
-# Set Up Worker Machines
+# Set Up Workers
 
-Workers belong to no test project: every run brings its own build. Set a machine up once with what your tests need (the machine layer) and run the worker app on it. Examples are in [`examples/cluster`](../examples/cluster).
+Workers belong to no test project: every run brings its own build. Set a node up once with what your tests need (the node layer) and run the worker app on it. Examples are in [`examples/cluster`](../examples/cluster).
 
 | Layer | Contents | Changes | How it reaches the worker |
 |-------|----------|---------|---------------------------|
 | Code | Test DLLs, NuGet packages, config, data files | Every run | Uploaded by `--cluster`, downloaded by the workers |
-| Machine | .NET runtimes, OS libraries, browsers, CLI tools, certificates | Rarely | Your own image or VM setup |
+| Node | .NET runtimes, OS libraries, browsers, CLI tools, certificates | Rarely | Your own image or VM setup |
 
 Many tools download what they need at run time (Playwright browsers with `InstallPlaywright`), so usually only OS libraries need a few Dockerfile lines.
 
@@ -34,10 +34,10 @@ testfuzn-worker --pool playwright --work-dir /work
 
 | Variable | Meaning |
 |----------|---------|
-| `TESTFUZN_COCKPIT_URL` | Cockpit's address, as this machine reaches it |
+| `TESTFUZN_COCKPIT_URL` | Cockpit's address, as this node reaches it |
 | `TESTFUZN_WORKER_KEY` | The worker key; must match Cockpit's `Cockpit:TestFuzn:WorkerKey` |
-| `TESTFUZN_EXECUTION_ENVIRONMENT` | This machine's execution environment (your own value) |
-| `TESTFUZN_KEEP_LAST_N_RUNS` | How many runs of logs and attachments to keep; use a low value (e.g. 2), logs can be large |
+| `TESTFUZN_EXECUTION_ENVIRONMENT` | This worker's execution environment (your own value) |
+| `TESTFUZN_KEEP_LAST_N_RUNS` | How many runs of full logs to keep; use a low value (e.g. 2), logs can be large |
 
 - The worker opens no port; it only calls Cockpit over HTTP(S): every 3 seconds, every second while it runs a load job.
 - Before it runs a build, the worker hashes the unpacked files again and refuses a build that does not match its hash.
@@ -49,11 +49,11 @@ testfuzn-worker --pool playwright --work-dir /work
 
 ## One VM (Small Team)
 
-Workers with Docker Compose ([`examples/cluster/docker-compose.yml`](../examples/cluster/docker-compose.yml)), next to a Cockpit you run with its own compose file. The workers and your laptop only need to reach Cockpit. More workers on other machines only need outbound access to it too.
+Workers with Docker Compose ([`examples/cluster/docker-compose.yml`](../examples/cluster/docker-compose.yml)), next to a Cockpit you run with its own compose file. The workers and your laptop only need to reach Cockpit. More workers on other nodes only need outbound access to it too.
 
 ## Worker Image
 
-[`examples/cluster/Dockerfile`](../examples/cluster/Dockerfile) installs the worker app on the .NET runtime image. Add what your tests need: other .NET runtimes, OS libraries, browsers, tools. Build it once; rebuild only when the machine layer changes. On an Apple Silicon Mac, build for the workers' platform (`docker build --platform linux/amd64`).
+[`examples/cluster/Dockerfile`](../examples/cluster/Dockerfile) installs the worker app on the .NET runtime image. Add what your tests need: other .NET runtimes, OS libraries, browsers, tools. Build it once; rebuild only when the node layer changes. On an Apple Silicon Mac, build for the workers' platform (`docker build --platform linux/amd64`).
 
 ## Kubernetes
 

@@ -18,7 +18,7 @@ internal class SinkStats
     // One point for the scenario and one per step, over the interval since the previous write.
     public IReadOnlyList<IntervalPoint> Points { get; init; } = Array.Empty<IntervalPoint>();
 
-    // One row per load machine: the workers of a cluster run, or this machine for a local run.
+    // One row per worker: the workers of a cluster run, or this node for a local run.
     public IReadOnlyList<WorkerSummary> Generators { get; init; } = Array.Empty<WorkerSummary>();
 }
 

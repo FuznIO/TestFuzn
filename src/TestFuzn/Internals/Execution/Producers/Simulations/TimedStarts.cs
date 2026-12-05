@@ -12,7 +12,7 @@ internal static class TimedStarts
         IEnumerable<TimeSpan> startTimes,
         TimeSpan duration,
         Scenario scenario,
-        bool isWarmup,
+        ILoadConfiguration simulation,
         TestExecutionState testExecutionState)
     {
         var stopwatch = Stopwatch.StartNew();
@@ -25,7 +25,7 @@ internal static class TimedStarts
             if (!await WaitUntil(stopwatch, startTime, testExecutionState))
                 return;
 
-            testExecutionState.EnqueueScenarioExecution(new ExecuteScenarioMessage(scenario, isWarmup));
+            testExecutionState.EnqueueScenarioExecution(new ExecuteScenarioMessage(scenario, simulation));
         }
 
         await WaitUntil(stopwatch, duration, testExecutionState);

@@ -287,7 +287,7 @@ internal class ConsoleWriter
             table.Rows.Add(new AdvancedTableRow { IsDivider = true });
             // A cluster run that failed before the workers sent their simulations has none.
             var simulationDescriptions = scenario.SimulationsInternal.Count > 0
-                ? scenario.SimulationsInternal.Select(s => s.GetDescription()).ToList()
+                ? scenario.SimulationsInternal.Select(s => s.Stage != null ? s.Stage + ": " + s.GetDescription() : s.GetDescription()).ToList()
                 : ["-"];
             for (var index = 0; index < simulationDescriptions.Count; index++)
             {
@@ -395,6 +395,23 @@ internal class ConsoleWriter
                         new AdvancedTableCell(string.Empty, 1),
                         new KeyValueCell("P99:", $"{loadResult.Failed.DurationPercentile99.ToTestFuznDuration()}", 1),
                         new AdvancedTableCell(string.Empty, 3)
+                    }
+                });
+            }
+
+            if (loadResult.Stages.Count > 0)
+                table.Rows.Add(new AdvancedTableRow { IsDivider = true });
+            foreach (var stage in loadResult.Stages)
+            {
+                table.Rows.Add(new AdvancedTableRow
+                {
+                    Cells =
+                    {
+                        new AdvancedTableCell($"Stage: {stage.Name}", 1),
+                        new KeyValueCell("Count:", $"{stage.Count}", 1),
+                        new KeyValueCell("Per Second:", Terminal.LiveDashboardLayout.FormatRate(stage.PerSecond), 1),
+                        new KeyValueCell("Failed:", $"{stage.Failed.Count}", 1),
+                        new KeyValueCell("P95:", stage.Ok.Count > 0 ? stage.Ok.DurationPercentile95.ToTestFuznDuration() : "N/A", 1)
                     }
                 });
             }

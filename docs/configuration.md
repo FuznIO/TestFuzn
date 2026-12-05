@@ -34,7 +34,7 @@ TestFuzn settings work in every run: `dotnet test`, Test Explorer, the test exe 
 
 1. A flag, e.g. `--target-environment=staging`. Flags work in `dotnet test` (`dotnet test --target-environment=staging`), with the test exe, and after `testfuzn <test name>`. `dotnet test --help` lists them. Test Explorer in an IDE passes no flags: use appsettings there. `dotnet test` gives the flags to every test project it runs, and a project without TestFuzn rejects them as unknown, so run it on the TestFuzn project or use variables. A flag never picks the runner.
 2. A variable, e.g. `TESTFUZN_TARGET_ENVIRONMENT`.
-3. Your node file, `appsettings.node-{machine}.json`. It loads last, so it wins over the other files.
+3. Your node file, `appsettings.node-{node name}.json`. It loads last, so it wins over the other files.
 4. The other appsettings files, e.g. `"TestFuzn": { "TargetEnvironment": "staging" }`.
 
 | Setting | Flag | Variable | appsettings key |

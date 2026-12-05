@@ -33,12 +33,12 @@ public class ExecutionInfo
     public string? TestName { get; internal set; }
 
     /// <summary>
-    /// Gets the zero-based index of the load worker running this iteration. Always 0 when the test runs on one machine.
+    /// Gets the zero-based index of the load worker running this iteration. Always 0 in a run without a cluster.
     /// </summary>
     public int WorkerIndex => TestSession.Cluster.WorkerIndex;
 
     /// <summary>
-    /// Gets the number of load workers sharing the run. Always 1 when the test runs on one machine.
+    /// Gets the number of load workers sharing the run. Always 1 in a run without a cluster.
     /// </summary>
     public int WorkerCount => TestSession.Cluster.WorkerCount;
 

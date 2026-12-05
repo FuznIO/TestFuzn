@@ -53,4 +53,18 @@ internal sealed class LiveMetricsSnapshot
     public IReadOnlyList<LiveErrorEntry> Errors { get; init; } = Array.Empty<LiveErrorEntry>();
 
     public IReadOnlyList<LiveStepMetrics> Steps { get; init; } = Array.Empty<LiveStepMetrics>();
+
+    public IReadOnlyList<LiveStageMetrics> Stages { get; init; } = Array.Empty<LiveStageMetrics>();
+
+    public string? CurrentStage
+    {
+        get
+        {
+            var running = Stages.LastOrDefault(stage => stage.IsRunning);
+            if (running == null)
+                return null;
+
+            return running.Name;
+        }
+    }
 }

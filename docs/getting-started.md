@@ -16,7 +16,7 @@ Built on top of **MSTest v4**, TestFuzn provides a fluent, scenario-based approa
 - 💻 **C# / .NET first** — Write all your tests in C#. Leverages the power of .NET to keep things fast and flexible.
 - ✅ **MSTest compatible** — Built-in support for the widely used MSTest framework — reuse what you already know and love.
 - 🖥️ **Live load test view** — Run a load test from the terminal with `dotnet run --project <test project> -- testfuzn <full test name>` and watch the phases, per-step stats and errors live in the terminal. See [Test Runners](test-runners.md).
-- 🌍 **Cluster runs** — Run a load test on one or many worker machines with `--cluster`, watch it live and get the report back. See [Cluster Runs](cluster-runs.md).
+- 🌍 **Cluster runs** — Run a load test on one or many workers with `--cluster`, watch it live and get the report back. See [Cluster Runs](cluster-runs.md).
 
 ### 💸 License & Usage
 

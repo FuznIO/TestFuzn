@@ -160,7 +160,7 @@ internal class LoadHtmlReportWriter : ILoadReport
         }
     }
 
-    // Cluster runs: one row per load worker, so an overloaded load machine is visible next to the results.
+    // Cluster runs: one row per load worker, so an overloaded worker is visible next to the results.
     private static void WriteWorkers(LoadReportData loadReportData, StringBuilder b)
     {
         if (loadReportData.Warnings.Count > 0)
@@ -175,7 +175,7 @@ internal class LoadHtmlReportWriter : ILoadReport
             return;
 
         var inv = System.Globalization.CultureInfo.InvariantCulture;
-        BrandHtml.CardStart(b, "users", "Workers", "One row per load machine, so an overloaded machine shows next to the results.");
+        BrandHtml.CardStart(b, "users", "Workers", "One row per worker, so an overloaded worker shows next to the results.");
         b.AppendLine(@"<div class=""table-scroll""><table>");
         b.AppendLine("<tr><th>Worker</th><th>State</th><th>OS</th><th>Iterations</th><th>Errors</th><th>CPU avg</th><th>CPU max</th><th>Memory max</th><th>Start lag max</th><th>Log folder</th></tr>");
         foreach (var worker in loadReportData.Workers)
@@ -240,7 +240,8 @@ internal class LoadHtmlReportWriter : ILoadReport
 
         WriteVerdicts(scenarioResult, timeline, b);
         WriteIterationGroups(scenarioResult, b);
-        WriteTimelineCharts(timeline, b, scenarioIndex);
+        WriteStages(scenarioResult, b);
+        WriteTimelineCharts(timeline, Bands(timeline, scenarioResult), b, scenarioIndex);
         WriteDistribution(loadReportData, scenarioResult, b);
         WriteErrors(scenarioResult, b);
 
@@ -326,7 +327,7 @@ internal class LoadHtmlReportWriter : ILoadReport
         var text = $"{Rate(actual)} of {Rate(target.Value)} iterations per second ({Percent(ratio * 100)}).";
         return ratio >= 0.9
             ? new Verdict(VerdictKind.Good, "Load held: " + text)
-            : new Verdict(VerdictKind.Problem, "Load not held: " + text + " The system or the load machine could not keep up.");
+            : new Verdict(VerdictKind.Problem, "Load not held: " + text + " The system or the workers could not keep up.");
     }
 
     private static double Median(IReadOnlyList<double> values)
@@ -515,7 +516,48 @@ internal class LoadHtmlReportWriter : ILoadReport
 
     private record ChartSeries(string Label, string Tone, double?[][] Points, bool? Dash = null, string? Weight = null);
 
-    private static void WriteTimelineCharts(IReadOnlyList<LoadTimelinePoint> timeline, StringBuilder b, int scenarioIndex)
+    private record StageBand(string Label, long From, long To);
+
+    // Stage times on the chart's time axis, which starts at the first timeline point.
+    private static StageBand[]? Bands(IReadOnlyList<LoadTimelinePoint> timeline, ScenarioLoadResult scenario)
+    {
+        if (timeline.Count == 0 || scenario.Stages.Count == 0)
+            return null;
+
+        var origin = timeline[0].Time.AddMilliseconds(-timeline[0].ElapsedMs);
+        var lastTime = timeline[^1].Time;
+        return scenario.Stages
+            .Where(stage => stage.StartTime != default)
+            .Select(stage => new StageBand(stage.Name,
+                (long)Math.Max(0, (stage.StartTime - origin).TotalMilliseconds),
+                (long)Math.Max(0, ((stage.EndTime != default ? stage.EndTime : lastTime) - origin).TotalMilliseconds)))
+            .ToArray();
+    }
+
+    private static void WriteStages(ScenarioLoadResult scenario, StringBuilder b)
+    {
+        if (scenario.Stages.Count == 0)
+            return;
+
+        BrandHtml.CardStart(b, "list", "Stages", "Each stage counts the iterations that its simulations made. An iteration can end after its stage ended.");
+        b.AppendLine(@"<div class=""lr-scroll""><table class=""lr-steps"">");
+        b.AppendLine(@"<thead><tr><th>Stage</th><th>Started</th><th>Duration</th><th class=""lr-num"">Iterations</th><th class=""lr-num"">Per second</th><th class=""lr-num"">P95</th><th class=""lr-num"">Failed</th></tr></thead><tbody>");
+        foreach (var stage in scenario.Stages)
+        {
+            var started = stage.StartTime != default && scenario.MeasurementStartTime != default
+                ? (stage.StartTime - scenario.MeasurementStartTime).ToTestFuznReadableString()
+                : "—";
+            var duration = stage.EndTime > stage.StartTime && stage.StartTime != default
+                ? (stage.EndTime - stage.StartTime).ToTestFuznReadableString()
+                : "—";
+            var p95 = stage.Ok.Count > 0 ? Ms(stage.Ok.DurationPercentile95) : "—";
+            b.AppendLine($@"<tr><td>{E(stage.Name)}</td><td>{E(started)}</td><td>{E(duration)}</td><td class=""lr-num"">{Count(stage.Count)}</td><td class=""lr-num"">{Rate(stage.PerSecond)}</td><td class=""lr-num"">{p95}</td><td class=""lr-num"">{Count(stage.Failed.Count)}</td></tr>");
+        }
+        b.AppendLine("</tbody></table></div>");
+        BrandHtml.CardEnd(b);
+    }
+
+    private static void WriteTimelineCharts(IReadOnlyList<LoadTimelinePoint> timeline, StageBand[]? stages, StringBuilder b, int scenarioIndex)
     {
         if (timeline.Count < 2)
         {
@@ -544,13 +586,13 @@ internal class LoadHtmlReportWriter : ILoadReport
                     ? "Total should follow the dashed line. A drop means the system could not keep up."
                     : "Should follow the dashed line. A drop means the system could not keep up."
                 : "Ok and failed iterations finished per second.");
-        WriteChart(b, new { type = "line", title = "Iterations per second", unit = "per second", height = 200, sync, series = rate });
+        WriteChart(b, new { type = "line", title = "Iterations per second", unit = "per second", height = 200, sync, stages, series = rate });
         BrandHtml.CardEnd(b);
 
         BrandHtml.CardStart(b, "clock", "Duration", "P95: 95 of 100 iterations were faster than this line. It should be flat. A climb means the system slowed down.");
         WriteChart(b, new
         {
-            type = "line", title = "Duration", unit = "ms", height = 200, sync,
+            type = "line", title = "Duration", unit = "ms", height = 200, sync, stages,
             series = new[]
             {
                 new ChartSeries("P95", "accent", Line(timeline, point => point.P95Ms), Weight: "strong"),
@@ -570,18 +612,18 @@ internal class LoadHtmlReportWriter : ILoadReport
                 users.Add(new ChartSeries("Target", "neu", Line(timeline, point => point.TargetVirtualUsers), Dash: true));
 
             BrandHtml.CardStart(b, "users", "Virtual users", hasUsersTarget
-                ? "Iterations running at the same time, on average. Should follow the dashed line. A line below it means the load machine could not start the users."
+                ? "Iterations running at the same time, on average. Should follow the dashed line. A line below it means the workers could not start the users."
                 : "Iterations running at the same time, on average. A climb means the system slowed down.");
-            WriteChart(b, new { type = "line", title = "Virtual users", unit = "users", height = 200, sync, legend = true, series = users });
+            WriteChart(b, new { type = "line", title = "Virtual users", unit = "users", height = 200, sync, stages, legend = true, series = users });
             BrandHtml.CardEnd(b);
         }
 
         if (timeline.Any(point => point.HttpServerMs != null))
         {
-            BrandHtml.CardStart(b, "clock", "HTTP timing", "The mean time of the HTTP requests in each interval, in three parts. Wait for connection: the time until a connection is free, or a new one opens. It climbs when the load machine has too few connections. Server: the time to send the request and get the response headers. It climbs when the system under test slows down. Download: the time to read the response body. It climbs with big responses or a slow network.");
+            BrandHtml.CardStart(b, "clock", "HTTP timing", "The mean time of the HTTP requests in each interval, in three parts. Wait for connection: the time until a connection is free, or a new one opens. It climbs when the worker has too few connections. Server: the time to send the request and get the response headers. It climbs when the system under test slows down. Download: the time to read the response body. It climbs with big responses or a slow network.");
             WriteChart(b, new
             {
-                type = "line", title = "HTTP timing", unit = "ms", height = 200, sync, legend = true,
+                type = "line", title = "HTTP timing", unit = "ms", height = 200, sync, stages, legend = true,
                 series = new[]
                 {
                     new ChartSeries("Server", "accent", Line(timeline, point => point.HttpServerMs), Weight: "strong"),
@@ -690,11 +732,14 @@ internal class LoadHtmlReportWriter : ILoadReport
         if (!string.IsNullOrEmpty(scenario.Description))
             b.AppendLine($@"<div class=""lr-setup-row"">{E(scenario.Description)}</div>");
 
-        if (scenario.Simulations != null && scenario.Simulations.Count > 0)
+        if (scenario.SimulationStates.Count > 0)
         {
             b.AppendLine(@"<div class=""lr-setup-row""><div class=""info-item""><span class=""detail-label"">Simulations</span><div class=""lr-chips"">");
-            foreach (var simulation in scenario.Simulations)
-                b.AppendLine($@"<span class=""lr-chip"">{E(simulation)}</span>");
+            foreach (var simulation in scenario.SimulationStates)
+            {
+                var stage = simulation.Stage != null ? $"<strong>{E(simulation.Stage)}:</strong> " : "";
+                b.AppendLine($@"<span class=""lr-chip"">{stage}{E(simulation.Description)}</span>");
+            }
             b.AppendLine("</div></div></div>");
         }
 
@@ -797,7 +842,7 @@ internal class LoadHtmlReportWriter : ILoadReport
         if (rows.Count == 0)
             return;
 
-        BrandHtml.CardStart(b, "clock", "HTTP timing", "Where the time of the HTTP requests of each step went. Wait for connection: the time until a connection is free, or a new one opens. It climbs when the load machine has too few connections. Server: the time to send the request and get the response headers. It climbs when the system under test slows down. Download: the time to read the response body. It climbs with big responses or a slow network.");
+        BrandHtml.CardStart(b, "clock", "HTTP timing", "Where the time of the HTTP requests of each step went. Wait for connection: the time until a connection is free, or a new one opens. It climbs when the worker has too few connections. Server: the time to send the request and get the response headers. It climbs when the system under test slows down. Download: the time to read the response body. It climbs with big responses or a slow network.");
         b.AppendLine(@"<div class=""lr-scroll""><table>");
         b.AppendLine("<thead><tr><th>Step</th><th>Requests</th><th>Wait for connection</th><th>P95</th><th>Server</th><th>P95</th><th>Download</th><th>P95</th><th>Sent</th><th>Received</th></tr></thead><tbody>");
         foreach (var row in rows)

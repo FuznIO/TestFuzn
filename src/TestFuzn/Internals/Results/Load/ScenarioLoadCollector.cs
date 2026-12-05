@@ -1,4 +1,3 @@
-using Fuzn.TestFuzn.Contracts.Results.Standard;
 using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Contracts.Results.Standard;
 using Fuzn.TestFuzn.Internals.Cluster;
@@ -22,11 +21,9 @@ internal class ScenarioLoadCollector
     private DateTime _cleanupEndTime;
     private bool _isCompleted;
     private TestStatus _status;
-    private Dictionary<string, StepLoadCollector> _steps = new();
+    private IterationStatsCollector _stats;
+    private List<StageCollector> _stages = new();
     private Dictionary<string, StepLoadCollector> _hooks = new();
-    private double _perSecond = 0;
-    private StatsCollector _ok = new();
-    private StatsCollector _failed = new();
     private int _warmupOkCount = 0;
     private int _warmupFailedCount = 0;
     private ScenarioLoadResult _cachedCurrentResult;
@@ -53,10 +50,7 @@ internal class ScenarioLoadCollector
         _id = scenario.Id;
         _description = scenario.Description;
         _status = TestStatus.Passed;
-        foreach (var step in scenario.Steps)
-        {
-            _steps.Add(step.Name, new StepLoadCollector(step.Name, step.Id));
-        }
+        _stats = new IterationStatsCollector(scenario.Steps);
     }
 
     internal void CacheSimulationDescriptions(Scenario scenario)
@@ -66,8 +60,41 @@ internal class ScenarioLoadCollector
         foreach (var simulation in scenario.SimulationsInternal)
         {
             _simulationDescriptions.Add(simulation.GetDescription());
-            _simulations.Add(new SimulationState { Description = simulation.GetDescription(), IsWarmup = simulation.IsWarmup });
+            _simulations.Add(new SimulationState { Description = simulation.GetDescription(), IsWarmup = simulation.IsWarmup, Stage = simulation.Stage });
         }
+
+        // Every stage exists from the start, so an assert can read a stage that has not started yet.
+        _stages = scenario.SimulationsInternal
+            .Select(simulation => simulation.Stage)
+            .OfType<string>()
+            .Distinct()
+            .Select(name => new StageCollector(name, new IterationStatsCollector(scenario.Steps)))
+            .ToList();
+    }
+
+    internal void MarkStageStarted(string name, DateTime timestamp)
+    {
+        lock (_lock)
+        {
+            var stage = FindStage(name);
+            if (stage != null)
+                stage.StartTime = timestamp;
+        }
+    }
+
+    internal void MarkStageCompleted(string name, DateTime timestamp)
+    {
+        lock (_lock)
+        {
+            var stage = FindStage(name);
+            if (stage != null)
+                stage.EndTime = timestamp;
+        }
+    }
+
+    private StageCollector? FindStage(string name)
+    {
+        return _stages.FirstOrDefault(stage => stage.Name == name);
     }
 
     internal void SetInputDataInfo(int count, string hash)
@@ -108,7 +135,7 @@ internal class ScenarioLoadCollector
     internal StatsState GetOkState()
     {
         lock (_lock)
-            return _ok.GetState();
+            return _stats.GetOkState();
     }
 
     internal ScenarioStatsState GetState()
@@ -123,10 +150,9 @@ internal class ScenarioLoadCollector
             state.RunningTicks = RunningTicksNow();
             state.WarmupOk = _warmupOkCount;
             state.WarmupFailed = _warmupFailedCount;
-            state.Ok = _ok.GetState();
-            state.Failed = _failed.GetState();
-            foreach (var step in _steps)
-                state.Steps.Add(step.Value.GetState());
+            _stats.WriteState(state);
+            foreach (var stage in _stages)
+                state.Stages.Add(stage.GetState(_measurementStartTime));
             foreach (var hook in _hooks)
                 state.Hooks.Add(hook.Value.GetState());
             state.InputDataCount = _inputDataCount;
@@ -166,33 +192,28 @@ internal class ScenarioLoadCollector
     {
         lock (_lock)
         {
-            _ok = new StatsCollector();
-            _failed = new StatsCollector();
+            var stats = _stats.Empty();
+            var stages = new List<StageCollector>();
             _warmupOkCount = 0;
             _warmupFailedCount = 0;
-
-            var steps = new Dictionary<string, StepLoadCollector>();
-            foreach (var step in _steps)
-                steps.Add(step.Key, new StepLoadCollector(step.Key, step.Value.Id));
             var hooks = new Dictionary<string, StepLoadCollector>();
 
             foreach (var state in states)
             {
-                _ok.Add(state.Ok);
-                _failed.Add(state.Failed);
-                _warmupOkCount += state.WarmupOk;
-                _warmupFailedCount += state.WarmupFailed;
-
-                foreach (var stepState in state.Steps)
+                stats.Add(state);
+                foreach (var stageState in state.Stages)
                 {
-                    if (!steps.TryGetValue(stepState.Name, out var step))
+                    var stage = stages.FirstOrDefault(s => s.Name == stageState.Name);
+                    if (stage == null)
                     {
-                        step = new StepLoadCollector(stepState.Name, stepState.Id);
-                        steps.Add(stepState.Name, step);
+                        stage = new StageCollector(stageState.Name, stats.Empty());
+                        stages.Add(stage);
                     }
 
-                    step.Add(stepState);
+                    stage.Stats.Add(stageState);
                 }
+                _warmupOkCount += state.WarmupOk;
+                _warmupFailedCount += state.WarmupFailed;
 
                 foreach (var hookState in state.Hooks)
                 {
@@ -212,15 +233,14 @@ internal class ScenarioLoadCollector
                 }
             }
 
-            _steps = steps;
+            stats.SetPerSecond(measurementDuration);
+            _stats = stats;
+            foreach (var stage in stages)
+                stage.SetMerged(states.SelectMany(state => state.Stages).Where(stageState => stageState.Name == stage.Name).ToList());
+            _stages = stages;
             _hooks = hooks;
             _mergedMeasurementDuration = measurementDuration;
             _mergedRunningTicks = states.Sum(state => state.RunningTicks);
-            _ok.SetPerSecond(measurementDuration);
-            _failed.SetPerSecond(measurementDuration);
-            foreach (var step in _steps.Values)
-                step.SetPerSecond(measurementDuration);
-            _perSecond = StatsCollector.PerSecond(_ok.Count + _failed.Count, measurementDuration);
             _lastUpdated = DateTime.UtcNow;
         }
     }
@@ -313,7 +333,7 @@ internal class ScenarioLoadCollector
         }
     }
 
-    internal void RecordMeasurement(TestStatus status, IterationResult result, DateTime? runningSince = null)
+    internal void RecordMeasurement(TestStatus status, IterationResult result, DateTime? runningSince = null, string? stageName = null)
     {
         lock (_lock)
         {
@@ -325,22 +345,13 @@ internal class ScenarioLoadCollector
 
             // Do not update _status here, only AssertWhileRunning and AssertWhenDone can fail the scenario
             _lastUpdated = DateTime.UtcNow;
+            _stats.Record(status, result, _measurementStartTime, _lastUpdated);
 
-            if (status == TestStatus.Passed)
-                _ok.Record(result.ExecuteDuration(), _measurementStartTime, _lastUpdated);
-            else if (status == TestStatus.Failed)
-                _failed.Record(result.ExecuteDuration(), _measurementStartTime, _lastUpdated);
-            else
-                throw new Exception($"Invalid scenario status: {status}");
-
-            _perSecond = StatsCollector.PerSecond(_ok.Count + _failed.Count, _lastUpdated - _measurementStartTime);
-
-            foreach (var step in _steps)
+            if (stageName != null)
             {
-                if (!result.StepResults.TryGetValue(step.Key, out var stepIterationResult))
-                    continue;
-
-                step.Value.Record(stepIterationResult, _measurementStartTime, _lastUpdated);
+                var stage = FindStage(stageName);
+                if (stage != null)
+                    stage.Stats.Record(status, result, stage.StartTime, _lastUpdated);
             }
         }
     }
@@ -443,6 +454,7 @@ internal class ScenarioLoadCollector
             result.Description = _description;
 
             result.Simulations = _simulationDescriptions;
+            result.SimulationStates = new List<SimulationState>(_simulations);
             result.InitStartTime = _initStartTime;
             result.InitEndTime = _initEndTime;
             // Warmup phase.
@@ -456,15 +468,9 @@ internal class ScenarioLoadCollector
             
             result.Created = _lastUpdated;
             result.Status = _status;
-            result.PerSecond = _perSecond;
-            result.Ok = _ok.GetCurrentResult();
-            result.Failed = _failed.GetCurrentResult();
-            result.Steps = new Dictionary<string, StepLoadResult>();
-            foreach (var step in _steps)
-            {
-                result.Steps.Add(step.Key, step.Value.GetCurrentResult());
-            }
+            _stats.WriteResult(result);
             result.Hooks = _hooks.Values.Select(hook => hook.GetCurrentResult()).ToList();
+            result.Stages = _stages.Select(stage => stage.GetCurrentResult(_measurementStartTime)).ToList();
             result.AssertWhileWarmingUpException = _assertWhileWarmingUpException;
             result.AssertWhileRunningException = _assertWhileRunningException;
             result.AssertWhenDoneException = _assertWhenDoneException;
@@ -512,6 +518,86 @@ internal class ScenarioLoadCollector
         {
             _status = status;
             _lastUpdated = DateTime.UtcNow;
+        }
+    }
+
+    private class StageCollector
+    {
+        private TimeSpan? _mergedStartOffset;
+        private TimeSpan? _mergedDuration;
+        private bool? _mergedIsCompleted;
+
+        public string Name { get; }
+        public DateTime StartTime { get; set; }
+        public DateTime EndTime { get; set; }
+        public IterationStatsCollector Stats { get; }
+
+        public StageCollector(string name, IterationStatsCollector stats)
+        {
+            Name = name;
+            Stats = stats;
+        }
+
+        // Workers start a stage at about the same time; the merged stage runs from the earliest start for the longest duration.
+        public void SetMerged(IReadOnlyList<StageStatsState> states)
+        {
+            var offsets = states.Where(state => state.StartOffsetTicks != null).Select(state => state.StartOffsetTicks!.Value).ToList();
+            _mergedStartOffset = offsets.Count > 0 ? TimeSpan.FromTicks(offsets.Min()) : null;
+            _mergedDuration = TimeSpan.FromTicks(states.Count > 0 ? states.Max(state => state.DurationTicks) : 0);
+            _mergedIsCompleted = states.Count > 0 && states.All(state => state.IsCompleted);
+            Stats.SetPerSecond(_mergedDuration.Value);
+        }
+
+        private TimeSpan? StartOffset(DateTime measurementStartTime)
+        {
+            if (_mergedStartOffset != null)
+                return _mergedStartOffset;
+            if (StartTime == default || measurementStartTime == default)
+                return null;
+
+            return StartTime - measurementStartTime;
+        }
+
+        private TimeSpan Duration()
+        {
+            if (_mergedDuration != null)
+                return _mergedDuration.Value;
+            if (StartTime == default)
+                return TimeSpan.Zero;
+
+            return (EndTime != default ? EndTime : DateTime.UtcNow) - StartTime;
+        }
+
+        private bool IsCompleted()
+        {
+            if (_mergedIsCompleted != null)
+                return _mergedIsCompleted.Value;
+
+            return EndTime != default;
+        }
+
+        public StageStatsState GetState(DateTime measurementStartTime)
+        {
+            var state = new StageStatsState { Name = Name, DurationTicks = Duration().Ticks, IsCompleted = IsCompleted() };
+            var offset = StartOffset(measurementStartTime);
+            if (offset != null)
+                state.StartOffsetTicks = offset.Value.Ticks;
+            Stats.WriteState(state);
+            return state;
+        }
+
+        public StageLoadResult GetCurrentResult(DateTime measurementStartTime)
+        {
+            var result = new StageLoadResult { Name = Name };
+            var offset = StartOffset(measurementStartTime);
+            if (offset != null && measurementStartTime != default)
+            {
+                result.StartTime = measurementStartTime + offset.Value;
+                if (IsCompleted())
+                    result.EndTime = result.StartTime + Duration();
+            }
+            Stats.WriteResult(result);
+            return result;
         }
     }
 }

@@ -30,6 +30,7 @@ internal class ProducerManager
         var loadCollector = (testType == Contracts.TestType.Load) ? _testExecutionState.LoadCollectors[scenario.Name] : null;
         var hasWarmupPhase = false;
         var measurementPhaseStarted = false;
+        string? stage = null;
 
         foreach (var loadSimulation in scenario.SimulationsInternal)
         {
@@ -81,8 +82,21 @@ internal class ProducerManager
                     loadCollector!.MarkPhaseAsStarted(LoadTestPhase.Measurement, timestamp);
             }
 
+            if (testType == Contracts.TestType.Load && loadSimulation.Stage != stage)
+            {
+                var timestamp = DateTime.UtcNow;
+                if (stage != null)
+                    loadCollector!.MarkStageCompleted(stage, timestamp);
+                if (loadSimulation.Stage != null)
+                    loadCollector!.MarkStageStarted(loadSimulation.Stage, timestamp);
+                stage = loadSimulation.Stage;
+            }
+
             await handler.Execute();
         }
+
+        if (stage != null)
+            loadCollector!.MarkStageCompleted(stage, DateTime.UtcNow);
 
         _testExecutionState.MarkScenarioProducersCompleted(scenario.Name);
     }

@@ -5,10 +5,10 @@ Cockpit shows the results of all your test frameworks in one place. A normal tes
 | What | How | What happens |
 |------|-----|--------------|
 | **Upload** | `cockpit upload --framework testfuzn` after the tests | A finished run goes into Cockpit, the same way as for every other framework (see [Importing results](https://fuznlabs.com/docs/cockpit/importing-results) and Cockpit's **Send results** page). It runs again safely: Cockpit imports a run once. |
-| **Cockpit** | `--cockpit`, `TESTFUZN_COCKPIT_ENABLED=true` or `"Enabled": true` under `TestFuzn:Cockpit` in your node file | The tests run on your machine. One load test sends live charts while it runs; a second load test in the same run fails. At the end of the run, TestFuzn sends the report with all tests. |
+| **Cockpit** | `--cockpit`, `TESTFUZN_COCKPIT_ENABLED=true` or `"Enabled": true` under `TestFuzn:Cockpit` in your node file | The tests run where you start them. One load test sends live charts while it runs; a second load test in the same run fails. At the end of the run, TestFuzn sends the report with all tests. |
 | **Cluster** | `--cluster`, `TESTFUZN_CLUSTER_ENABLED=true` or `"Enabled": true` under `TestFuzn:Cluster` in your node file | One load test runs on the workers, live in Cockpit. The controller sends its report. See [Cluster Runs](cluster-runs.md). |
 
-`--cockpit` and `--cluster` are settings like any other (see [TestFuzn Settings](configuration.md#testfuzn-settings)). They work the same in every runner: `dotnet test`, Test Explorer and `testfuzn`. Put `Enabled` in your node file, `appsettings.node-{machine}.json`, not in `appsettings.json`: there every run of every developer would send.
+`--cockpit` and `--cluster` are settings like any other (see [TestFuzn Settings](configuration.md#testfuzn-settings)). They work the same in every runner: `dotnet test`, Test Explorer and `testfuzn`. Put `Enabled` in your node file, `appsettings.node-{node name}.json`, not in `appsettings.json`: there every run of every developer would send.
 
 ## Settings
 
@@ -69,16 +69,16 @@ dotnet run --project MyTests -- testfuzn MyTests.Checkout.Peak --cockpit
 
 ## From Visual Studio or Rider
 
-Put `Enabled` in your node file, next to the project's `appsettings.json`. It works only on your machine:
+Put `Enabled` in your node file, next to the project's `appsettings.json`. It works only on your node:
 
 ```json
-// appsettings.node-MYLAPTOP.json (your machine name)
+// appsettings.node-MYLAPTOP.json (your node name)
 { "TestFuzn": { "Cockpit": { "Enabled": true, "ApiKey": "<your project API key>" } } }
 ```
 
 Then right-click a load test in Test Explorer and click **Run** (or **Debug**). No launch profile and no flags are needed.
 
-- Url, Suite and Source can be in `appsettings.json`, for the whole team. Put `Enabled` in your node file, so only your machine sends. Put Url, ApiKey, Suite or Source there too when you need your own.
+- Url, Suite and Source can be in `appsettings.json`, for the whole team. Put `Enabled` in your node file, so only your node sends. Put Url, ApiKey, Suite or Source there too when you need your own.
 - Set `"Enabled": false`, or remove it, to turn it off.
 - `TESTFUZN_COCKPIT_ENABLED=true` does the same, e.g. from a runsettings file, but it wins over every project's files.
 
@@ -105,21 +105,21 @@ Cockpit makes the run from its report and links the live charts to it, matched b
 | When | What |
 |------|------|
 | Before the load test starts | Opens the run's live page (`POST /api/testfuzn/live`, type `start`) with the test run id, suite, source, branch, commit and environments. Cockpit answers with the link to the run on the project's Live load tests page. |
-| Every sink write | One point per scenario and step for the interval since the previous write: ok and failed counts, mean, p50, p90, p95, p99. One row per load machine: CPU, memory, start lag. The test has the same full name as in the report and in cluster runs. |
+| Every sink write | One point per scenario and step for the interval since the previous write: ok and failed counts, mean, p50, p90, p95, p99. One row per worker: CPU, memory, start lag. The test has the same full name as in the report and in cluster runs. |
 | At the end of the run | The report with all tests (`POST /api/reports/import`), without log files. |
 
 Live points are per interval, because a cumulative p95 flattens as a run goes on and hides spikes; TestFuzn computes them from its histograms. The report's end numbers are for the whole measurement.
 
 A failed live send is not retried and never fails the test; the live chart gets a gap and the end result still comes from the report. The API key goes in the `X-Api-Key` header.
 
-In a [cluster run](cluster-runs.md) the controller sends the live points itself, and the suite, source, branch, commit and build number go with the run. The API key stays on the machine that started the run.
+In a [cluster run](cluster-runs.md) the controller sends the live points itself, and the suite, source, branch, commit and build number go with the run. The API key stays on the node that started the run.
 
 ## The Live Load Tests Page
 
 Every project in Cockpit has a **Live load tests** page in its menu, after **Tests**. **All projects** has it too. It shows live data and cluster data only. The full results always come in through **Test runs**: from the report that TestFuzn sends at the end of a run, or from `cockpit upload` in CI.
 
-- One list of the runs from the last day, newest first: local runs (`--cockpit`) and [cluster runs](cluster-runs.md) together. Each row shows the test (its group and name, as in Tests), the suite, the type (Local or Cluster), the status (Queued, Starting, Running, Passed, Failed, Stopped, Lost, or No result when no report came in), how long it took, where it runs (the machine, or the pool), the number of workers of a cluster run, who started a cluster run and when it started. The chips Local, Cluster, Running, Passed and Failed show the count of each and filter the list. The suite and source lists show the number of runs too.
-- Open a run for its details and its live charts (iterations per second, durations, CPU per load machine); they start at the run's beginning even when you open the page late. When the report is in, the run links to its results in Test runs.
+- One list of the runs from the last day, newest first: local runs (`--cockpit`) and [cluster runs](cluster-runs.md) together. Each row shows the test (its group and name, as in Tests), the suite, the type (Local or Cluster), the status (Queued, Starting, Running, Passed, Failed, Stopped, Lost, or No result when no report came in), how long it took, where it runs (the node, or the pool), the number of workers of a cluster run, who started a cluster run and when it started. The chips Local, Cluster, Running, Passed and Failed show the count of each and filter the list. The suite and source lists show the number of runs too.
+- Open a run for its details and its live charts (iterations per second, durations, CPU per worker); they start at the run's beginning even when you open the page late. When the report is in, the run links to its results in Test runs.
 - A cluster run also has a **Stop** button. The person who started the run sees who stopped it. On a queued run, Stop takes it out of the queue.
 - **Cluster workers**, above the list: the free workers, the cluster runs that run now, and the cluster runs that passed and failed in the last day. Open it for every pool with how many workers are free, and a warning when its workers run different TestFuzn versions; every worker, free or busy, with which run, test and person, and the runs it is the controller of. All projects share the workers.
 

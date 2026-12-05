@@ -47,7 +47,8 @@ internal static class TestPhasesLayout
                 if (PhaseOf(simulation) != phase)
                     continue;
 
-                foreach (var wrapped in LoadSummaryLayout.WrapText(MarkupText.SanitizeControlCharacters(simulation.Description).TrimEnd(), innerWidth - SimulationIndent.Length))
+                var text = simulation.Stage != null ? simulation.Stage + ": " + simulation.Description : simulation.Description;
+                foreach (var wrapped in LoadSummaryLayout.WrapText(MarkupText.SanitizeControlCharacters(text).TrimEnd(), innerWidth - SimulationIndent.Length))
                     lines.Add(MarkupText.RenderTruncated("[" + LiveDashboardLayout.SecondaryStyle + "]" + SimulationIndent + MarkupParser.Escape(wrapped) + "[/]", innerWidth, colorMode));
             }
         }
@@ -89,7 +90,7 @@ internal static class TestPhasesLayout
         };
     }
 
-    private static string FormatDuration(DateTime start, DateTime end, DateTime now)
+    internal static string FormatDuration(DateTime start, DateTime end, DateTime now)
     {
         if (start == default)
             return UnsetValueText;
@@ -102,7 +103,7 @@ internal static class TestPhasesLayout
         return duration.ToTestFuznReadableString();
     }
 
-    private static string FormatTime(DateTime value)
+    internal static string FormatTime(DateTime value)
     {
         if (value == default)
             return UnsetValueText;

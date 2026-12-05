@@ -33,7 +33,7 @@ The load test reports include:
 - Duration distribution: how many ok and failed iterations fell in each time range
 - Per-step breakdown and error summary
 - Snapshot details with the totals at each snapshot
-- Load machines: CPU, memory and iteration start lag of each machine that made the load. A run without a cluster shows one row, named after the machine; above 80 % CPU the row is marked, because a busy load machine makes durations look slow.
+- Workers: CPU, memory and iteration start lag of each worker that made the load. A run without a cluster shows one row, named after the node; above 80 % CPU the row is marked, because a busy worker makes durations look slow.
 
 ---
 

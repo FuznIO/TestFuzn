@@ -32,6 +32,11 @@ public class ClusterRunTests : Test
             {
                 var run = await RunClient("testfuzn", TestClass + "Once_data_feeds_the_input_data", "--cluster");
                 Assert.AreEqual(0, run.ExitCode, run.Output);
+            })
+            .Step("The stage stats of the workers add up on the controller", async context =>
+            {
+                var run = await RunClient("testfuzn", TestClass + "Stages_add_up_over_the_workers", "--cluster");
+                Assert.AreEqual(0, run.ExitCode, run.Output);
             });
     }
 

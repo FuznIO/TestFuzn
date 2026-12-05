@@ -98,6 +98,92 @@ public class ClusterLoadTests : Test
             });
     }
 
+    [Test]
+    public async Task Stages_add_up_over_the_workers()
+    {
+        await Scenario()
+            .Step("Work", async context => await Task.Delay(5))
+            .Load().Simulations((context, simulations) => simulations
+                .Stage("First", stage => stage.OneTimeLoad(6))
+                .Stage("Second", stage => stage.OneTimeLoad(9)))
+            .Load().AssertWhenDone((context, stats) =>
+            {
+                Assert.AreEqual(15, stats.Count);
+                Assert.AreEqual(6, stats.GetStage("First").Count);
+                Assert.AreEqual(9, stats.GetStage("Second").Count);
+                Assert.AreEqual(9, stats.GetStage("Second").GetStep("Work").Ok.Count);
+            });
+    }
+
+    // About 90 seconds with three scenarios, so the report and Cockpit get charts with stage bands for each scenario.
+    [Test]
+    public async Task Long_running_three_scenarios_with_stages()
+    {
+        var paying = 0;
+
+        var checkout = Scenario("Checkout")
+            .Id("checkout")
+            .Step("Open cart", async context => await Pause(10, 20))
+            .Step("Pay", async context =>
+            {
+                // The more payments run at once, the slower and less reliable they get.
+                var now = Interlocked.Increment(ref paying);
+                try
+                {
+                    await Pause(20 + now * 3, 40 + now * 5);
+                    if (now > 30 && Random.Shared.Next(100) < 8)
+                        throw new TimeoutException("Payment service timed out");
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref paying);
+                }
+            })
+            .Step("Send receipt", async context => await Pause(5, 10))
+            .Load().Simulations((context, simulations) => simulations
+                .Stage("Ramp up", stage => stage.GradualConcurrentLoadIncrease(3, 20, TimeSpan.FromSeconds(20)))
+                .Stage("Peak", stage => stage.FixedConcurrentLoad(20, TimeSpan.FromSeconds(40)))
+                .Stage("Spike", stage => stage.FixedConcurrentLoad(45, TimeSpan.FromSeconds(10)))
+                .Stage("Recovery", stage => stage.FixedConcurrentLoad(10, TimeSpan.FromSeconds(20))))
+            .Load().AssertWhenDone((context, stats) => AssertStagesAddUp(stats, "Ramp up", "Peak", "Spike", "Recovery"));
+
+        var search = Scenario("Search")
+            .Id("search")
+            .Step("Search", async context =>
+            {
+                await Pause(15, 60);
+                if (Random.Shared.Next(100) < 2)
+                    throw new InvalidOperationException("Search index is busy");
+            })
+            .Step("Open result", async context => await Pause(10, 25))
+            .Load().Simulations((context, simulations) => simulations
+                .Stage("Quiet", stage => stage.FixedLoad(15, TimeSpan.FromSeconds(30)))
+                .Stage("Busy", stage => stage.RandomLoadPerSecond(30, 60, TimeSpan.FromSeconds(60))))
+            .Load().AssertWhenDone((context, stats) => AssertStagesAddUp(stats, "Quiet", "Busy"));
+
+        await Scenario("Browse products")
+            .Id("browse-products")
+            .Step("Open start page", async context => await Pause(5, 15))
+            .Step("Open product", async context => await Pause(10, 30))
+            .Step("Read reviews", async context => await Pause(10, 25))
+            .Load().Simulations((context, simulations) => simulations
+                .Stage("Ramp up", stage => stage.GradualLoadIncrease(6, 60, TimeSpan.FromSeconds(20)))
+                .Stage("Steady", stage => stage.FixedLoad(60, TimeSpan.FromSeconds(50)))
+                .Stage("Ramp down", stage => stage.GradualLoadIncrease(60, 6, TimeSpan.FromSeconds(20))))
+            .Load().AssertWhenDone((context, stats) => AssertStagesAddUp(stats, "Ramp up", "Steady", "Ramp down"))
+            .Load().IncludeScenario(checkout)
+            .Load().IncludeScenario(search);
+    }
+
+    private static void AssertStagesAddUp(AssertScenarioStats stats, params string[] stages)
+    {
+        foreach (var stage in stages)
+            Assert.IsGreaterThan(0, stats.GetStage(stage).Count, stage);
+        Assert.AreEqual(stats.Count, stages.Sum(stage => stats.GetStage(stage).Count));
+    }
+
+    private static Task Pause(int minMs, int maxMs) => Task.Delay(Random.Shared.Next(minMs, maxMs + 1));
+
     // Long enough to be stopped from another process in the end-to-end tests.
     [Test]
     public async Task Steady_load()

@@ -97,7 +97,7 @@ Now make it a load test — same scenario, same steps, two extra lines:
 
 That's the whole idea: the test you already wrote becomes the load test. No second tool, no rewriting your scenario in another DSL — and you get response-time percentiles, throughput and an HTML report out of it.
 
-Other simulations include `OneTimeLoad`, `GradualLoadIncrease`, `FixedConcurrentLoad`, `GradualConcurrentLoadIncrease` and `RandomLoadPerSecond`. See [Load Testing](docs/load-testing.md) for the full set.
+Other simulations include `OneTimeLoad`, `GradualLoadIncrease`, `FixedConcurrentLoad`, `GradualConcurrentLoadIncrease` and `RandomLoadPerSecond`. Name parts of the load with `Stage(...)`, such as "Peak" or "Recovery", to get stats and asserts for each part. See [Load Testing](docs/load-testing.md) for the full set.
 
 ## 📦 NuGet Packages
 

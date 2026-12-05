@@ -3,8 +3,8 @@ using Fuzn.TestFuzn.Internals.State;
 
 namespace Fuzn.TestFuzn.Internals.Cluster;
 
-// CPU is the share of the whole machine this process used since the last sample, which works the same on
-// every OS. An overloaded load machine makes durations look slow while the system under test is fine.
+// CPU is the share of all the node's cores this process used since the last sample, which works the same on
+// every OS. An overloaded worker makes durations look slow while the system under test is fine.
 internal class HealthSampler
 {
     private readonly Process _process = Process.GetCurrentProcess();

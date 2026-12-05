@@ -222,7 +222,7 @@ internal class ConsoleManager
     {
         var simulations = new List<SimulationInfo>();
         foreach (var simulation in scenario.SimulationsInternal)
-            simulations.Add(new SimulationInfo { Description = simulation.GetDescription(), IsWarmup = simulation.IsWarmup });
+            simulations.Add(new SimulationInfo { Description = simulation.GetDescription(), IsWarmup = simulation.IsWarmup, Stage = simulation.Stage });
 
         return simulations;
     }

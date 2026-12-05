@@ -4,7 +4,7 @@ using Fuzn.TestFuzn.Internals.State;
 
 namespace Fuzn.TestFuzn.Internals.Cluster;
 
-// The machine of a run without a cluster, shown like a cluster worker in the live view, the sinks and the reports.
+// The node of a run without a cluster, shown like a cluster worker in the live view, the sinks and the reports.
 internal class LocalWorker
 {
     private readonly object _lock = new();

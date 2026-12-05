@@ -54,7 +54,7 @@
 | `TagsFilterInclude` | Tags to include when filtering tests |
 | `TagsFilterExclude` | Tags to exclude when filtering tests |
 | `AppConfiguration` | Access the `AppConfigurationManager` for reading values from `appsettings.json` |
-| `NodeName` | The name of the machine where the tests are running |
+| `NodeName` | The name of the node where the tests run: the computer or container name (`Environment.MachineName`) |
 | `ServiceProvider` | The `IServiceProvider` for resolving dependencies registered during test initialization |
 | `Logger` | The `ILogger` instance used for writing test log output |
 | `TestsResultsDirectory` | The directory where test results and artifacts are written |
@@ -90,7 +90,7 @@
 | Member | Description |
 |--------|-------------|
 | `context.OnceData<T>()` | The data `BeforeScenarioOnce` returned |
-| `context.Info.WorkerIndex` / `WorkerCount` | This load worker's index and the number of workers (0 and 1 on one machine) |
+| `context.Info.WorkerIndex` / `WorkerCount` | This load worker's index and the number of workers (0 and 1 in a run without a cluster) |
 
 | Argument | Description |
 |----------|-------------|

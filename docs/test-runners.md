@@ -130,7 +130,7 @@ Reports are written to the `TestFuznResults` folder next to the test assembly, t
 
 ---
 
-See [Load Testing](load-testing.md) for simulations and assertions, and [Cluster Runs](cluster-runs.md) for running a load test on other machines with `--cluster`. To watch a load test in Cockpit, add `--cockpit`; see [Cockpit](cockpit.md).
+See [Load Testing](load-testing.md) for simulations and assertions, and [Cluster Runs](cluster-runs.md) for running a load test on other nodes with `--cluster`. To watch a load test in Cockpit, add `--cockpit`; see [Cockpit](cockpit.md).
 
 ---
 

@@ -197,7 +197,7 @@ internal class ExecuteScenarioMessageHandler
                 return;
             }
 
-            scenarioLoadCollector.RecordMeasurement(status, iterationResult, runningSince);
+            scenarioLoadCollector.RecordMeasurement(status, iterationResult, runningSince, message.Stage);
             if (hookFailure != null)
             {
                 scenarioLoadCollector.RecordHookFailure(hookFailure.Hook, hookFailure.Error.SourceException);

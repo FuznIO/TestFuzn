@@ -33,7 +33,7 @@
 ### Load Testing
 - [Load Testing](load-testing.md) — Simulations, warmup, assertions, run-once hooks, statistics
 - [Cluster Runs](cluster-runs.md) — `--cluster`, load split, input data
-- [Set Up Worker Machines](worker-setup.md) — Cockpit, the worker app, Docker, Kubernetes
+- [Set Up Workers](worker-setup.md) — Cockpit, the worker app, Docker, Kubernetes
 - [Run From a Pipeline](pipelines.md) — Cluster load tests in CI
 - [Cockpit](cockpit.md) — `--cockpit`, live graphs and results in Cockpit
 

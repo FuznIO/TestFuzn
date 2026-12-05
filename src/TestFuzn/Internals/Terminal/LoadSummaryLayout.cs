@@ -108,6 +108,9 @@ internal static class LoadSummaryLayout
 
         AddSection(lines, LiveDashboardLayout.IterationsHeader, TotalsLines(result, width, colorMode), width, colorMode);
 
+        if (result.Stages.Count > 0)
+            AddSection(lines, StagesLayout.Header, StagesLayout.Render(StagesLayout.Of(result.Stages), DateTime.UtcNow, width, colorMode), width, colorMode);
+
         AddSection(lines, StepPerformanceLayout.Header, StepPerformanceLayout.Render(StepRows(result), width, colorMode), width, colorMode);
 
         var failureLines = FailureDetailsLayout.Lines(result.AssertWhileWarmingUpException, result.AssertWhileRunningException,
@@ -149,7 +152,7 @@ internal static class LoadSummaryLayout
             if (simulation == null)
                 continue;
 
-            simulations.Add(new SimulationInfo { Description = simulation.GetDescription(), IsWarmup = simulation.IsWarmup });
+            simulations.Add(new SimulationInfo { Description = simulation.GetDescription(), IsWarmup = simulation.IsWarmup, Stage = simulation.Stage });
         }
 
         return simulations;

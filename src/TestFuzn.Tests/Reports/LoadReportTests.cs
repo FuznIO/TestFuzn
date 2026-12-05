@@ -111,6 +111,44 @@ public class LoadReportTests : Test
             .Load().Simulations((context, simulations) => simulations.FixedLoad(300, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(15)));
     }
 
+    // About 90 seconds, so the report and Cockpit get charts with a band for each stage.
+    [Test]
+    public async Task ZLongRunningWithStages()
+    {
+        var running = 0;
+
+        await Scenario("Checkout with stages")
+            .Id("checkout-with-stages")
+            .Step("Open cart", async context => await Pause(10, 20))
+            .Step("Pay", async context =>
+            {
+                // The more iterations run at once, the slower and less reliable the payment gets.
+                var now = Interlocked.Increment(ref running);
+                try
+                {
+                    await Pause(20 + now * 3, 40 + now * 5);
+                    if (now > 30 && Random.Shared.Next(100) < 8)
+                        throw new TimeoutException("Payment service timed out");
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref running);
+                }
+            })
+            .Step("Send receipt", async context => await Pause(5, 10))
+            .Load().Simulations((context, simulations) => simulations
+                .Stage("Ramp up", stage => stage.GradualConcurrentLoadIncrease(1, 20, TimeSpan.FromSeconds(20)))
+                .Stage("Peak", stage => stage.FixedConcurrentLoad(20, TimeSpan.FromSeconds(30)))
+                .Stage("Spike", stage => stage.FixedConcurrentLoad(45, TimeSpan.FromSeconds(10)))
+                .Stage("Recovery", stage => stage.FixedConcurrentLoad(10, TimeSpan.FromSeconds(20)))
+                .Stage("Ramp down", stage => stage.GradualConcurrentLoadIncrease(10, 1, TimeSpan.FromSeconds(10))))
+            .Load().AssertWhenDone((context, stats) =>
+            {
+                Assert.AreEqual(0, stats.GetStage("Ramp up").Failed.Count);
+                Assert.IsGreaterThan(stats.GetStage("Peak").Ok.DurationPercentile95, stats.GetStage("Spike").Ok.DurationPercentile95);
+            });
+    }
+
     [Test]
     [Tags("Checkout", "Catalog", "Nightly")]
     public async Task ZLongRunningTwoScenarios()

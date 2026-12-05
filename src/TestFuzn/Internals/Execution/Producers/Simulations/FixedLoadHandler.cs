@@ -24,7 +24,7 @@ internal class FixedLoadHandler : ILoadHandler
             StartTimes(_configuration.Rate, _configuration.Interval),
             _configuration.Duration,
             _scenario,
-            _configuration.IsWarmup,
+            _configuration,
             _testExecutionState);
     }
 

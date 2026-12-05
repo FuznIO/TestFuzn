@@ -512,7 +512,7 @@ internal class StandardHtmlReportWriter : IStandardReport
 
         b.AppendLine(@"<h4 class=""psub"">Run</h4><dl class=""plist"">");
         PropRow(b, "Suite", reportData.SuiteName);
-        PropRow(b, "Machine", ExecutionEnvironment());
+        PropRow(b, "Execution environment", ExecutionEnvironment());
         PropRow(b, "Target environment", TargetEnvironment());
         b.AppendLine("</dl>");
 

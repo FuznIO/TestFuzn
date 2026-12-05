@@ -24,7 +24,7 @@ internal class GradualLoadIncreaseHandler : ILoadHandler
             StartTimes(_configuration.StartRate, _configuration.EndRate, _configuration.Duration),
             _configuration.Duration,
             _scenario,
-            _configuration.IsWarmup,
+            _configuration,
             _testExecutionState);
     }
 

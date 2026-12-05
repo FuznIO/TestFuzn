@@ -94,7 +94,8 @@ internal sealed class ScenarioLiveMetrics
                 Samples = MaterializeSamples(out var perSecondSeries),
                 PerSecondSeries = perSecondSeries,
                 Errors = MaterializeErrors(),
-                Steps = MaterializeSteps(snapshot, timestamp)
+                Steps = MaterializeSteps(snapshot, timestamp),
+                Stages = StagesLayout.Of(snapshot.Stages)
             };
 
             Volatile.Write(ref _current, published);

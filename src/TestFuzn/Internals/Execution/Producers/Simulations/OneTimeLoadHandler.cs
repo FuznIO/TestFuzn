@@ -27,7 +27,7 @@ internal class OneTimeLoadHandler : ILoadHandler
             if (_testExecutionState.ExecutionStatus == ExecutionStatus.Stopped)
                 return Task.CompletedTask;
 
-            var message = new ExecuteScenarioMessage(_scenario, _configuration.IsWarmup);
+            var message = new ExecuteScenarioMessage(_scenario, _configuration);
 
             _testExecutionState.EnqueueScenarioExecution(message);
         }

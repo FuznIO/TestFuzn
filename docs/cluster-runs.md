@@ -1,6 +1,6 @@
 # Cluster Runs
 
-A load test can run on a cluster: one or more other machines (workers) instead of your own. Use it when your laptop is too slow, when one machine cannot make enough load, or when a long test must keep running after you close the laptop.
+A load test can run on a cluster: one or more workers instead of your own node. Use it when your laptop is too slow, when one node cannot make enough load, or when a long test must keep running after you close the laptop.
 
 Nothing in your test code changes. The same test runs locally or on the cluster; `--cluster` decides.
 
@@ -9,7 +9,7 @@ Nothing in your test code changes. The same test runs locally or on the cluster;
 ## How It Works
 
 ```
- Laptop / CI / Test Explorer               Cockpit                  Worker machines (one pool)
+ Laptop / CI / Test Explorer               Cockpit                  Workers (one pool)
 +---------------------------+       +------------------+       +-------------------------------+
 | test exe --cluster        | ----> | runs, workers    | <---- | testfuzn-worker               |
 |  - uploads the build once |       | builds, reports  |       |  - controller child (1 a run) |
@@ -18,8 +18,8 @@ Nothing in your test code changes. The same test runs locally or on the cluster;
 +---------------------------+                                         load ---> system under test
 ```
 
-- **[Cockpit](cockpit.md)** is the hub: every machine calls it over HTTP(S), and nothing calls back. Workers open no ports. Cockpit keeps the runs, the builds and the reports, and shows the runs and the workers on each project's [Live load tests page](cockpit.md#the-live-load-tests-page).
-- **The worker app** (`testfuzn-worker`) runs on each worker machine and joins a pool. It asks Cockpit for work every 3 seconds (every second while it runs a load job).
+- **[Cockpit](cockpit.md)** is the hub: every node calls it over HTTP(S), and nothing calls back. Workers open no ports. Cockpit keeps the runs, the builds and the reports, and shows the runs and the workers on each project's [Live load tests page](cockpit.md#the-live-load-tests-page).
+- **The worker app** (`testfuzn-worker`) runs on each worker and joins a pool. It asks Cockpit for work every 3 seconds (every second while it runs a load job).
 - **Your test exe** with `--cluster` sends the first load test of the run to the pool. It uploads the build (only when it changed), hands the run to the pool, prints the link to the live charts in Cockpit, waits and prints the result.
 - **The controller** runs on one of the workers. It starts the load on N workers, merges their stats, runs your asserts and the run-once hooks, writes the report and sends it to Cockpit.
 - **One load test per run.** A cluster run runs exactly one load test. A second load test in the same run fails at once, and so does a standard test: "--cluster runs one load test. '<test>' is a standard test: run it without --cluster."
@@ -92,9 +92,9 @@ The workers start your test exe, with internal flags that you never use. Its ent
 | `Cockpit:Url` | `TESTFUZN_COCKPIT_URL` | Cockpit's address |
 | `Cockpit:ApiKey` | `TESTFUZN_COCKPIT_API_KEY` | A project API key, made in the project's settings in Cockpit. The run belongs to that project. |
 
-A key in `appsettings.json` is fine for a local Cockpit, so other developers can run without setting anything up. For a real Cockpit, keep the key in `TESTFUZN_COCKPIT_API_KEY`. Workers, and the controller on one of them, use the worker key (see [Set Up Worker Machines](worker-setup.md)); the API key stays on your machine.
+A key in `appsettings.json` is fine for a local Cockpit, so other developers can run without setting anything up. For a real Cockpit, keep the key in `TESTFUZN_COCKPIT_API_KEY`. Workers, and the controller on one of them, use the worker key (see [Set Up Workers](worker-setup.md)); the API key stays on your node.
 
-Every cluster run needs a suite (`Cockpit:Suite` or `TESTFUZN_COCKPIT_SUITE`) and a source (`Cockpit:Source` or `TESTFUZN_COCKPIT_SOURCE`, e.g. `local` or `nightly-load`): the suite in Cockpit that gets the run, and Cockpit's name for the kind of run, so it knows which runs to compare. Both must exist in Cockpit. Without them, the run stops before it starts, with a message that lists every missing setting. See [Cockpit](cockpit.md#settings). While the run goes on, it shows on the project's Live load tests page in Cockpit. When it ends, the controller sends the report, and the run goes into the project's test runs, with the branch, commit and build number of your machine or pipeline. On your own machine, the branch and commit come from git.
+Every cluster run needs a suite (`Cockpit:Suite` or `TESTFUZN_COCKPIT_SUITE`) and a source (`Cockpit:Source` or `TESTFUZN_COCKPIT_SOURCE`, e.g. `local` or `nightly-load`): the suite in Cockpit that gets the run, and Cockpit's name for the kind of run, so it knows which runs to compare. Both must exist in Cockpit. Without them, the run stops before it starts, with a message that lists every missing setting. See [Cockpit](cockpit.md#settings). While the run goes on, it shows on the project's Live load tests page in Cockpit. When it ends, the controller sends the report, and the run goes into the project's test runs, with the branch, commit and build number of your node or pipeline. On your own node, the branch and commit come from git.
 
 ---
 
@@ -125,13 +125,13 @@ When the pool's workers are busy, the run waits in the pool's queue and starts b
 
 Put `"Cluster": { "Enabled": true }` under `TestFuzn` in your node file, as for [Cockpit](cockpit.md#from-visual-studio-or-rider), or set `TESTFUZN_CLUSTER_ENABLED=true` in a runsettings file. Then run a load test: it runs on the cluster and passes or fails with its run. Cancelling the test stops the run. From the terminal, `dotnet test --cluster` does the same.
 
-`--cluster` runs one load test per run. The first load test of the run goes to the workers, with live charts in Cockpit. A second load test in the same run fails at once with the message `--cluster runs one load test per run`. The test runner does not tell TestFuzn which tests you selected, so TestFuzn checks while the tests run. A standard test fails at once too, because its result would reach Cockpit nowhere: run standard tests without `--cluster`. Under MSTest your suite and class hooks also run on this machine.
+`--cluster` runs one load test per run. The first load test of the run goes to the workers, with live charts in Cockpit. A second load test in the same run fails at once with the message `--cluster runs one load test per run`. The test runner does not tell TestFuzn which tests you selected, so TestFuzn checks while the tests run. A standard test fails at once too, because its result would reach Cockpit nowhere: run standard tests without `--cluster`. Under MSTest your suite and class hooks also run on this node.
 
 ---
 
 ## What Runs Where
 
-| Work | Your machine | Controller | Load workers |
+| Work | Your node | Controller | Load workers |
 |------|--------------|------------|--------------|
 | `IStartup.Configure` | ✔ | ✔ | ✔ |
 | `BeforeSuite` / `AfterSuite`, `BeforeClass` / `AfterClass`, context plugins | – (✔ under MSTest) | – | ✔ |
@@ -142,7 +142,7 @@ Put `"Cluster": { "Enabled": true }` under `TestFuzn` in your node file, as for 
 | Live charts | – (in Cockpit) | – | – |
 | Report | – | written, sent to Cockpit | – |
 
-With `testfuzn <test name> --cluster` your machine runs no suite or class hooks, so a build agent never starts browsers or other tools. Under MSTest (`dotnet test`, Test Explorer) your suite and class hooks also run on your machine. Asserts and run-once hooks run on the controller: set breakpoints in a local run.
+With `testfuzn <test name> --cluster` your node runs no suite or class hooks, so a build agent never starts browsers or other tools. Under MSTest (`dotnet test`, Test Explorer) your suite and class hooks also run on your node. Asserts and run-once hooks run on the controller: set breakpoints in a local run.
 
 ---
 
@@ -160,7 +160,7 @@ The test states the **total** load. Each of N workers runs its part; the leftove
 
 In warmup every worker gets at least one iteration, so each warms its own connections. Measurement starts on all workers when all have finished warmup; that is the only sync point.
 
-`context.Info.WorkerIndex` and `context.Info.WorkerCount` tell a step which part it runs (0 and 1 on one machine).
+`context.Info.WorkerIndex` and `context.Info.WorkerCount` tell a step which part it runs (0 and 1 in a run without a cluster).
 
 ## Input Data
 
@@ -190,7 +190,7 @@ await Scenario()
     .Load().AfterScenarioOnce(async context => await api.DeleteItems(context.OnceData<List<Item>>()));
 ```
 
-- Runs once per run: on the controller in a cluster, in the test process on one machine. The data goes to every worker as JSON; on one machine it is round-tripped too, so serialization problems show up locally first.
+- Runs once per run: on the controller in a cluster, in the test process in a run without a cluster. The data goes to every worker as JSON; without a cluster it is round-tripped too, so serialization problems show up locally first.
 - `AfterScenarioOnce` also runs after a stop or failure, so created data is cleaned up.
 - The controller must reach the API these hooks use.
 
@@ -200,16 +200,16 @@ await Scenario()
 
 | Setting | Belongs to | In a cluster run |
 |---------|------------|-----------------|
-| Execution environment | The machine | Each worker's own `TESTFUZN_EXECUTION_ENVIRONMENT`, set where the worker app starts |
-| Target environment | The run | Chosen on your machine and sent to the controller and every worker |
-| Node name | The machine | Each worker loads its own `appsettings.node-{machine}.json` |
+| Execution environment | The worker | Each worker's own `TESTFUZN_EXECUTION_ENVIRONMENT`, set where the worker app starts |
+| Target environment | The run | Chosen on your node and sent to the controller and every worker |
+| Node name | The node | Each worker loads its own `appsettings.node-{node name}.json` |
 
 ---
 
 ## Workers, Logs and Reports
 
-- The live charts and the report show a row per worker: CPU, memory and iteration start lag (how late iterations start because the machine is busy). Above 80 % CPU the row is marked: an overloaded load machine makes durations look slow while the system under test is fine.
-- Only report files go to Cockpit. Logs and attachments (e.g. screenshots) stay on the workers, under `TESTFUZN_KEEP_LAST_N_RUNS`, and the report shows the folder on each worker.
+- The live charts and the report show a row per worker: CPU, memory and iteration start lag (how late iterations start because the worker is busy). Above 80 % CPU the row is marked: an overloaded worker makes durations look slow while the system under test is fine.
+- Only report files go to Cockpit. The report has a short log of the test: the start and the end of the controller's log, and of each worker's. The full logs stay on the workers, under `TESTFUZN_KEEP_LAST_N_RUNS`, and the report shows the folder on each worker. A load test saves no attachments, so a worker has none.
 - A worker runs one load child at a time. A busy worker is not claimed; the run waits in the queue until enough workers are free. See [The queue](#the-queue).
 - [Cockpit](cockpit.md#the-live-load-tests-page) can show the whole cluster: every pool and worker, the runs going on with live charts, and a Stop button.
 
@@ -230,12 +230,12 @@ The build is uploaded to Cockpit once per hash; an unchanged build uploads nothi
 ## Known Limitations
 
 - Cluster runs need a Cockpit with its TestFuzn integration turned on. Cockpit, the workers and your test project must use the same TestFuzn version (protocol 3).
-- Workers must be running before a run; TestFuzn does not start or stop machines.
+- Workers must be running before a run; TestFuzn does not start or stop workers.
 - The split assumes equal workers; there are no per-worker weights.
 - `AssertWhileRunning` runs once per tick (every 2 s) on the merged stats, not after every iteration.
 - A start reaches the workers through Cockpit, so it takes effect about 3 seconds after the controller sends it; all workers then start at the same moment.
 
-See [Set Up Worker Machines](worker-setup.md) and [Run From a Pipeline](pipelines.md).
+See [Set Up Workers](worker-setup.md) and [Run From a Pipeline](pipelines.md).
 
 ---
 

@@ -142,11 +142,11 @@ Available properties on `WarmupStats`:
 
 Under the default MSTest runner there is no console output while a load test runs. Run it with `testfuzn` as the first argument, e.g. `dotnet run --project <test project> -- testfuzn <full test name>`, to run it under TestFuzn's own runner instead, which prints live statistics as the test executes. To watch it in Cockpit under any runner, add `--cockpit`. See [Test Runners](test-runners.md).
 
-To run the load on other machines, see [Cluster Runs](cluster-runs.md).
+To run the load on other nodes, see [Cluster Runs](cluster-runs.md).
 
 Under the MSTest runner, tests can run in parallel. That is fine for short load tests. Mark a long load test with `[DoNotParallelize]`, so it runs alone and other tests do not take its CPU and change its numbers. The TestFuzn runner runs one test at a time.
 
-In the load report, the charts over time show each interval on its own: the iterations per second (ok, failed and the planned target), the P50, P95 and P99 duration, and the virtual users, which is the average number of iterations running at the same time (an iteration that still runs counts too), with the planned users for `FixedConcurrentLoad` and `GradualConcurrentLoadIncrease`. Virtual users below the planned users mean the load machine could not start them fast enough. Each point covers the iterations that ended since the point before. A spike late in a long run therefore shows. A point is written also when no iteration ended, so a pause or a system that hangs shows as 0 iterations per second. A run keeps at most 100 points, evenly spread: 3 s apart at first, and further apart as the run gets longer. The snapshot table shows the totals from the start of the measurement.
+In the load report, the charts over time show each interval on its own: the iterations per second (ok, failed and the planned target), the P50, P95 and P99 duration, and the virtual users, which is the average number of iterations running at the same time (an iteration that still runs counts too), with the planned users for `FixedConcurrentLoad` and `GradualConcurrentLoadIncrease`. Virtual users below the planned users mean the workers could not start them fast enough. Each point covers the iterations that ended since the point before. A spike late in a long run therefore shows. A point is written also when no iteration ended, so a pause or a system that hangs shows as 0 iterations per second. A run keeps at most 100 points, evenly spread: 3 s apart at first, and further apart as the run gets longer. The snapshot table shows the totals from the start of the measurement.
 
 ## Run-Once Hooks
 
@@ -286,6 +286,30 @@ Chain multiple simulations together:
 })
 ```
 
+### Stages
+
+Give parts of the load a name with `Stage(name, ...)`. Each stage gets its own stats, so you can assert on one part of the run, such as the peak or the recovery after a spike:
+
+```csharp
+.Load().Simulations((context, simulations) => simulations
+    .Stage("Ramp up", stage => stage.GradualConcurrentLoadIncrease(1, 100, TimeSpan.FromMinutes(1)))
+    .Stage("Peak", stage => stage.FixedConcurrentLoad(100, TimeSpan.FromMinutes(5)))
+    .Stage("Spike", stage => stage.FixedConcurrentLoad(300, TimeSpan.FromSeconds(30)))
+    .Stage("Recovery", stage => stage.FixedConcurrentLoad(100, TimeSpan.FromMinutes(2))))
+.Load().AssertWhenDone((context, stats) =>
+{
+    Assert.IsLessThan(TimeSpan.FromMilliseconds(500), stats.GetStage("Peak").Ok.DurationPercentile95);
+    Assert.AreEqual(0, stats.GetStage("Recovery").Failed.Count);
+})
+```
+
+- An iteration counts in the stage that started it, also when it ends after that stage ended.
+- If a scenario uses stages, every simulation must be in a stage. Only a `Pause` can be outside a stage. So the stage counts add up to the count of the whole run.
+- A stage has one or more simulations. Its name must be unique in the scenario.
+- Warmup cannot have stages, and a stage cannot be inside another stage.
+- Before a stage starts, its stats are 0, so `AssertWhileRunning` can read every stage at any time.
+- The report and Cockpit show a table of the stages, and a band for each stage on the charts.
+
 ---
 
 ## Assertions
@@ -332,7 +356,7 @@ Final validation after test completion:
 
 ## Statistics
 
-One pass through the scenario is an iteration. The scenario stats count iterations; the stats of a step (`stats.GetStep("name")`) count the times that step ran. Both have the same shape:
+One pass through the scenario is an iteration. The scenario stats count iterations; the stats of a step (`stats.GetStep("name")`) count the times that step ran; the stats of a [stage](#stages) (`stats.GetStage("name")`) count the iterations that stage started, and also have `GetStep`. All have the same shape:
 
 | Metric | Description |
 |--------|-------------|

@@ -3,6 +3,7 @@
 internal class PauseLoadConfiguration : ILoadConfiguration
 {
     public bool IsWarmup { get; set; }
+    public string? Stage { get; set; }
     public TimeSpan Duration { get; }
 
     public PauseLoadConfiguration(TimeSpan duration)
@@ -15,6 +16,6 @@ internal class PauseLoadConfiguration : ILoadConfiguration
 
     public ILoadConfiguration Split(int workerIndex, int workerCount, int seed)
     {
-        return new PauseLoadConfiguration(Duration) { IsWarmup = IsWarmup };
+        return new PauseLoadConfiguration(Duration) { IsWarmup = IsWarmup, Stage = Stage };
     }
 }

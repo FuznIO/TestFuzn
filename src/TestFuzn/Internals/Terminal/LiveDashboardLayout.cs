@@ -161,6 +161,9 @@ internal static class LiveDashboardLayout
 
         AddSection(lines, IterationsHeader, TotalsLines(snapshot, width, colorMode), width, colorMode);
 
+        if (snapshot.Stages.Count > 0)
+            AddSection(lines, StagesLayout.Header, StagesLayout.Render(snapshot.Stages, snapshot.Timestamp, width, colorMode), width, colorMode);
+
         AddSection(lines, StepPerformanceLayout.Header, StepPerformanceLayout.Render(StepRows(snapshot), width, colorMode), width, colorMode);
 
         var failureLines = FailureDetailsLayout.Lines(snapshot.AssertWhileWarmingUpException, snapshot.AssertWhileRunningException,
@@ -226,7 +229,7 @@ internal static class LiveDashboardLayout
             {
                 FormatCount(index + 1),
                 MarkupParser.Escape(snapshot.ScenarioName),
-                PhaseName(snapshot),
+                PhaseCell(snapshot),
                 StatusMarkup(snapshot, spinnerGlyph),
                 FormatCount((long)snapshot.Ok.Count + snapshot.Failed.Count),
                 FormatRate(snapshot.PerSecond),
@@ -411,6 +414,16 @@ internal static class LiveDashboardLayout
         }
 
         return "[" + OkStyle + "]Passed[/]";
+    }
+
+    private static string PhaseCell(LiveMetricsSnapshot snapshot)
+    {
+        var phase = PhaseName(snapshot);
+        var stage = snapshot.CurrentStage;
+        if (snapshot.Phase != LoadTestPhase.Measurement || stage == null)
+            return phase;
+
+        return phase + " - " + MarkupParser.Escape(stage);
     }
 
     internal static string PhaseName(LiveMetricsSnapshot snapshot)

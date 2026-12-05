@@ -191,9 +191,13 @@ internal class LoadXmlReportWriter : ILoadReport
         writer.WriteElementString("CleanupDuration", scenarioResult.CleanupTotalDuration().ToString(@"hh\:mm\:ss\.fff"));
 
         writer.WriteStartElement("Simulations");
-        foreach (var simulation in scenarioResult.Simulations)
+        foreach (var simulation in scenarioResult.SimulationStates)
         {
-            writer.WriteElementString("Simulation", simulation);
+            writer.WriteStartElement("Simulation");
+            if (simulation.Stage != null)
+                writer.WriteAttributeString("Stage", simulation.Stage);
+            writer.WriteString(simulation.Description);
+            writer.WriteEndElement();
         }
         writer.WriteEndElement();
 
@@ -230,10 +234,31 @@ internal class LoadXmlReportWriter : ILoadReport
             writer.WriteEndElement();
         }
 
+        WriteStages(writer, scenarioResult.Stages);
         WriteSnapshots(writer, data, scenarioResult.ScenarioName);
         WriteTimeline(writer, data, scenarioResult.ScenarioName);
         WriteDistribution(writer, data, scenarioResult.ScenarioName);
 
+        writer.WriteEndElement();
+    }
+
+    private void WriteStages(XmlWriter writer, List<StageLoadResult> stages)
+    {
+        if (stages.Count == 0)
+            return;
+
+        writer.WriteStartElement("Stages");
+        foreach (var stage in stages)
+        {
+            writer.WriteStartElement("Stage");
+            writer.WriteElementString("Name", stage.Name);
+            writer.WriteElementString("StartTime", stage.StartTime.ToString("o"));
+            writer.WriteElementString("EndTime", stage.EndTime.ToString("o"));
+            writer.WriteElementString("Duration", (stage.EndTime > stage.StartTime ? stage.EndTime - stage.StartTime : TimeSpan.Zero).ToString(@"hh\:mm\:ss\.fff"));
+            WriteStats(writer, stage.Ok, stage.Failed);
+            WriteSteps(writer, stage.Steps.Values.ToList());
+            writer.WriteEndElement();
+        }
         writer.WriteEndElement();
     }
 

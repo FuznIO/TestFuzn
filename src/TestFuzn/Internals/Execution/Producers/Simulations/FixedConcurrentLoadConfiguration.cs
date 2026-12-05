@@ -5,6 +5,7 @@ namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 internal class FixedConcurrentLoadConfiguration : ILoadConfiguration
 {
     public bool IsWarmup { get; set; }
+    public string? Stage { get; set; }
     public readonly int FixedCount;
     public readonly TimeSpan Duration;
     internal readonly int TotalCount;
@@ -36,7 +37,7 @@ internal class FixedConcurrentLoadConfiguration : ILoadConfiguration
         return new FixedConcurrentLoadConfiguration(
             LoadSplit.Part(FixedCount, workerIndex, workerCount, IsWarmup),
             Duration,
-            LoadSplit.Part(TotalCount, workerIndex, workerCount, IsWarmup)) { IsWarmup = IsWarmup };
+            LoadSplit.Part(TotalCount, workerIndex, workerCount, IsWarmup)) { IsWarmup = IsWarmup, Stage = Stage };
     }
 
     public string GetDescription() => TotalCount > 0

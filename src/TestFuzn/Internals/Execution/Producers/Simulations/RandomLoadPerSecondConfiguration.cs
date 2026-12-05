@@ -5,6 +5,7 @@ namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 internal class RandomLoadPerSecondConfiguration : ILoadConfiguration
 {
     public bool IsWarmup { get; set; }
+    public string? Stage { get; set; }
     public int MinRate { get; }
     public int MaxRate { get; }
     public TimeSpan Duration { get; }
@@ -33,6 +34,7 @@ internal class RandomLoadPerSecondConfiguration : ILoadConfiguration
         return new RandomLoadPerSecondConfiguration(MinRate, MaxRate, Duration)
         {
             IsWarmup = IsWarmup,
+            Stage = Stage,
             Seed = seed,
             WorkerIndex = workerIndex,
             WorkerCount = workerCount

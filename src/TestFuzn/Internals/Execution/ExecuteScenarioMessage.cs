@@ -8,12 +8,14 @@ internal class ExecuteScenarioMessage
     public Scenario Scenario { get; }
     public string ScenarioName => Scenario.Name;
     public bool IsWarmup { get; }
+    public string? Stage { get; }
     public long EnqueuedTimestamp { get; } = Stopwatch.GetTimestamp();
 
-    public ExecuteScenarioMessage(Scenario scenario, bool isWarmup)
+    public ExecuteScenarioMessage(Scenario scenario, ILoadConfiguration simulation)
     {
         MessageId = Guid.NewGuid();
         Scenario = scenario;
-        IsWarmup = isWarmup;
+        IsWarmup = simulation.IsWarmup;
+        Stage = simulation.Stage;
     }
 }

@@ -108,6 +108,19 @@ internal class InitManager
         }
     }
 
+    private static void CheckStages(Scenario scenario)
+    {
+        var measured = scenario.SimulationsInternal
+            .Where(simulation => !simulation.IsWarmup && simulation is not PauseLoadConfiguration)
+            .ToList();
+        if (!measured.Any(simulation => simulation.Stage != null))
+            return;
+
+        var outside = measured.FirstOrDefault(simulation => simulation.Stage == null);
+        if (outside != null)
+            throw new InvalidOperationException($"Scenario '{scenario.Name}' uses stages, so every simulation must be in a stage. '{outside.GetDescription().Trim()}' is not in a stage.");
+    }
+
     private void SplitSimulations(ClusterSessionInfo cluster)
     {
         foreach (var scenario in _testExecutionState.Scenarios)
@@ -145,6 +158,8 @@ internal class InitManager
                 await scenario.SimulationsAction(
                     ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, _serviceProvider, _testExecutionState.TestFramework, _testExecutionState.TestResult.Name, "Simulations", _testExecutionState.CancellationToken, scenario),
                     new SimulationsBuilder(scenario, isWarmup: false));
+
+                CheckStages(scenario);
             }
 
             if (scenario.SimulationsInternal.Count == 0)

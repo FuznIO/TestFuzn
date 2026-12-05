@@ -54,7 +54,7 @@ internal class FixedConcurrentLoadHandler : ILoadHandler
                 addCount--;
                 started++;
 
-                var message = new ExecuteScenarioMessage(_scenario, _configuration.IsWarmup);
+                var message = new ExecuteScenarioMessage(_scenario, _configuration);
 
                 _testExecutionState.AddToConstantQueue(message);
                 _testExecutionState.EnqueueScenarioExecution(message);

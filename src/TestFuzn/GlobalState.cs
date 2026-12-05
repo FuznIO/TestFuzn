@@ -36,7 +36,7 @@ public static class GlobalState
     public static AppConfigurationManager AppConfiguration => GetTestSession().Configuration.AppConfiguration;
 
     /// <summary>
-    /// Gets the name of the node (machine) where the tests are running.
+    /// Gets the name of the node where the tests are running: the computer or container name.
     /// </summary>
     public static string NodeName => GetTestSession().NodeName;
 
