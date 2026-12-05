@@ -4,6 +4,12 @@ Breaking changes and the steps to move across them. Newest first.
 
 ---
 
+## 0.9.0 - the reports list every test
+
+`TestReport.xml` and `TestReport.html` now list every test in the project. A test that did not run, because `--filter` or Test Explorer left it out, is Skipped. Before, a filtered run listed only the tests that ran. If you count the skipped tests in `TestReport.xml`, they now include the tests that were left out.
+
+---
+
 ## 0.9.0 - every scenario needs a name in a test with more than one
 
 In a load test with `Load().IncludeScenario(...)`, the main scenario must now have a name too: `Scenario("...")`. A test without one stops with an error that names the test.

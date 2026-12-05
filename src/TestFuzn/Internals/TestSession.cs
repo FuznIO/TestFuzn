@@ -301,6 +301,7 @@ internal class TestSession
 
         if (Cluster.ReportsEnabled)
         {
+            NotRunTests.AddAsSkipped(ResultManager, StartupInstance.GetType().Assembly, Id);
             var standardReportManager = ServiceProvider.GetRequiredService<StandardReportManager>();
             await standardReportManager.WriteStandardReports(ResultManager);
         }

@@ -130,16 +130,27 @@ public class ResultsDirectoryTests : Test, IStartup
                 var unmarkedDir = Path.Combine(_assemblyOutputDirectory, "not-a-testfuzn-run");
                 Directory.CreateDirectory(unmarkedDir);
             })
-            .Step("Trigger cleanup by calling session Cleanup", async context =>
+            .Step("Trigger cleanup by ending a second session in the same directory", async context =>
             {
-                var session = TestSessionRegistry.Get(nameof(ResultsDirectoryTests));
+                // Its own session: ending the class's session would mark its still running tests as not run.
                 var testFramework = new MsTestRunnerAdapter(TestContext);
+                var session = new TestSession($"{nameof(ResultsDirectoryTests)}_cleanup");
+                await session.Init<ResultsDirectoryTests>(
+                    new EnvironmentWrapper(),
+                    new FileSystem(),
+                    new ConfigurationLoader(),
+                    testFramework,
+                    args: new Dictionary<string, string>
+                    {
+                        ["results-directory"] = _tempBaseDirectory,
+                        ["keep-last-n-runs"] = "3"
+                    });
                 await session.Cleanup(testFramework);
             })
-            .Step("Verify only oldest marked runs were deleted (keep-last-n-runs=2)", context =>
+            .Step("Verify only oldest marked runs were deleted (keep-last-n-runs=3)", context =>
             {
-                // We have 4 marked directories: current run + old-run-1, old-run-2, old-run-3
-                // keep-last-n-runs=2, so the 2 oldest (old-run-2, old-run-3) should be deleted
+                // We have 5 marked directories: the cleanup session's run, the current run, old-run-1, old-run-2, old-run-3
+                // keep-last-n-runs=3, so the 2 oldest (old-run-2, old-run-3) should be deleted
                 var currentRunExists = Directory.Exists(TestSession.Current.TestsResultsDirectory);
                 Assert.IsTrue(currentRunExists, "Current run directory should still exist");
 

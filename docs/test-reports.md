@@ -14,6 +14,8 @@ The HTML reports look like [Cockpit](cockpit.md), so a run reads the same in bot
 | `TestReport.xml` | Machine-readable XML report for CI/CD integration |
 | `TestFuzn_Log.log` | The full log of the run. Each test's short log is in both reports (see [Logging](steps.md#logging)) |
 
+The reports list every test in the project. A test that did not run, because a filter or Test Explorer left it out, is Skipped. So [Cockpit](cockpit.md) always knows which tests exist, also after a run of one test.
+
 ---
 
 ## Load Test Reports

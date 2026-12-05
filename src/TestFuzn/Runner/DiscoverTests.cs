@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+using System.Reflection;
+using Fuzn.TestFuzn.Internals;
 
 namespace Fuzn.TestFuzn.Runner;
 
@@ -6,36 +7,14 @@ internal class DiscoverTests
 {
     public virtual List<DiscoveredTest> GetTests(Assembly assembly)
     {
-        var scenarioTests = new List<DiscoveredTest>();
-
-        foreach (var type in assembly.GetTypes())
-        {
-            if (!type.IsClass)
-                continue;
-
-            if (!typeof(ITest).IsAssignableFrom(type))
-                continue;
-
-            // Find methods with the "Test" attribute
-            foreach (var method in type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static))
+        return TestMethods.Find(assembly)
+            .Select(test => new DiscoveredTest
             {
-                var hasTestAttribute = method
-                    .GetCustomAttributes(inherit: false)
-                    .Any(attr => attr.GetType().FullName == "Fuzn.TestFuzn.TestAttribute");
-
-                if (!hasTestAttribute)
-                    continue;
-
-                var test = new DiscoveredTest();
-                test.Name = type.FullName + "." +  method.Name;
-                test.Class = type;
-                test.Method = method;
-                scenarioTests.Add(test);
-            }
-        }
-
-        var ordered = scenarioTests.OrderBy(t => t.Name).ToList();
-
-        return ordered;
+                Name = test.Class.FullName + "." + test.Method.Name,
+                Class = test.Class,
+                Method = test.Method,
+            })
+            .OrderBy(test => test.Name)
+            .ToList();
     }
 }

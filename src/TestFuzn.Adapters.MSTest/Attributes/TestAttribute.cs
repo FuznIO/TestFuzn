@@ -10,7 +10,7 @@ namespace Fuzn.TestFuzn;
 /// This attribute extends MSTest's TestMethodAttribute and provides additional metadata for TestFuzn.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
-public class TestAttribute : TestMethodAttribute
+public class TestAttribute : TestMethodAttribute, ITestInfoSource
 {
     /// <summary>
     /// Gets or sets the display name of the test.
@@ -74,6 +74,9 @@ public class TestAttribute : TestMethodAttribute
         var result = await base.ExecuteAsync(testMethod);
         return result;
     }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    TestInfo ITestInfoSource.GetTestInfo(MethodInfo methodInfo) => GetTestInfo(methodInfo);
 
     internal TestInfo GetTestInfo(MethodInfo methodInfo)
     {
