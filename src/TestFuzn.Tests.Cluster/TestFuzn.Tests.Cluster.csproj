@@ -9,8 +9,6 @@
     <AssemblyName>Fuzn.TestFuzn.Tests.Cluster</AssemblyName>
     <Authors>Fuzn</Authors>
     <NoWarn>1591</NoWarn>
-    <!-- Visual Studio runs this project's tests on the cluster. dotnet test ignores it: pass the settings option. -->
-    <RunSettingsFilePath>$(MSBuildProjectDirectory)\cluster.runsettings</RunSettingsFilePath>
   </PropertyGroup>
 
   <ItemGroup>

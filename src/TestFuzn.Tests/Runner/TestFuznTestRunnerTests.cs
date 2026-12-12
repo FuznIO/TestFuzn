@@ -92,14 +92,14 @@ public class TestFuznTestRunnerTests : Test
                 Assert.AreEqual(0, host.Writer.WindowWidthReadCount);
                 Assert.AreEqual(0, host.CreateTerminalReaderCallCount);
             })
-            .Step("Colors16 downgrades the accents to bright yellow", async context =>
+            .Step("Colors16 downgrades the accents to dark cyan", async context =>
             {
                 var host = LiveHost(ColorMode.Colors16);
 
                 await RunRejectedTest(host, new List<string>());
 
                 CollectionAssert.AreEqual(ExpectedBannerWrites(ColorMode.Colors16), host.Writer.Writes.ToList());
-                Assert.StartsWith(AnsiCodes.Csi + "1;93m" + TestFuznTestRunner.RunningTestLabel, host.Writer.Writes[0]);
+                Assert.StartsWith(AnsiCodes.Csi + "1;36m" + TestFuznTestRunner.RunningTestLabel, host.Writer.Writes[0]);
             });
     }
 

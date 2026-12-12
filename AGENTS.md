@@ -36,7 +36,7 @@ dotnet test --project src/TestFuzn.Tests/TestFuzn.Tests.csproj --filter "FullyQu
 
 - No shared mutable state between iterations: use `Scenario<TModel>` or `SetSharedData`/`GetSharedData`,
   never a captured local.
-- Tests run on both adapters (MSTest and the TestFuzn runner): use TestFuzn's `[Test]` and `Context`, not
+- Tests run on both adapters (MSTest and the `load` command): use TestFuzn's `[Test]` and `Context`, not
   `TestContext`. Log with `Context.Logger`.
 - Console output goes through `ITestFrameworkAdapter` or `ITerminalWriter`/`ILiveViewHost`
   (`src/TestFuzn/Internals/Terminal/`), never `System.Console`.
@@ -44,7 +44,7 @@ dotnet test --project src/TestFuzn.Tests/TestFuzn.Tests.csproj --filter "FullyQu
   not `Assert.IsTrue(expr)`, `StringAssert` or `[ExpectedException]`.
 - Tests that expect a failure start with `ShouldFail_`.
 - Null checks use explicit `if`, not `?.`, `??` or `??=`.
-- Comments only for a non-obvious why, in one short line. XML docs on public API only, a sentence or two.
+- Do not add comments to the code. The only exception is XML docs on public API, a sentence or two.
 - Update `README.md` and `docs/*.md` with every documented change. The website copies `docs/*.md` and
   `UPGRADING.md` with `src/Fuzn.Website/scripts/Sync-TestFuznDocs.ps1` in the `fuzn` repo; a new page
   also needs an entry in `src/Fuzn.Website/Content/docs/testfuzn/nav.json`.

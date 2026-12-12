@@ -29,21 +29,21 @@ public class SimulationScheduleTests : Test
             })
             .Step("A gradual load starts the average of its rates times the duration", context =>
             {
-                var starts = Within(GradualLoadIncreaseHandler.StartTimes(5, 50, TimeSpan.FromSeconds(5)), TimeSpan.FromSeconds(5));
+                var starts = Within(GradualLoadHandler.StartTimes(5, 50, TimeSpan.FromSeconds(5)), TimeSpan.FromSeconds(5));
 
                 Assert.HasCount(138, starts);
                 AssertRising(starts);
             })
             .Step("A gradual load starts slowly and ends fast", context =>
             {
-                var starts = Within(GradualLoadIncreaseHandler.StartTimes(5, 50, TimeSpan.FromSeconds(5)), TimeSpan.FromSeconds(5));
+                var starts = Within(GradualLoadHandler.StartTimes(5, 50, TimeSpan.FromSeconds(5)), TimeSpan.FromSeconds(5));
 
                 Assert.HasCount(10, starts.Where(start => start < TimeSpan.FromSeconds(1)).ToList());
                 Assert.IsGreaterThan(44, starts.Count(start => start >= TimeSpan.FromSeconds(4)));
             })
             .Step("A gradual load ramps down when the end rate is lower", context =>
             {
-                var starts = Within(GradualLoadIncreaseHandler.StartTimes(50, 5, TimeSpan.FromSeconds(5)), TimeSpan.FromSeconds(5));
+                var starts = Within(GradualLoadHandler.StartTimes(50, 5, TimeSpan.FromSeconds(5)), TimeSpan.FromSeconds(5));
 
                 Assert.HasCount(138, starts);
                 Assert.IsGreaterThan(44, starts.Count(start => start < TimeSpan.FromSeconds(1)));
@@ -51,22 +51,22 @@ public class SimulationScheduleTests : Test
             })
             .Step("A gradual load whose total is a whole number starts exactly that many", context =>
             {
-                Assert.HasCount(45, Within(GradualLoadIncreaseHandler.StartTimes(8, 1, TimeSpan.FromSeconds(10)), TimeSpan.FromSeconds(10)));
-                Assert.HasCount(465, Within(GradualLoadIncreaseHandler.StartTimes(0, 31, TimeSpan.FromSeconds(30)), TimeSpan.FromSeconds(30)));
-                Assert.HasCount(203, Within(GradualLoadIncreaseHandler.StartTimes(0, 58, TimeSpan.FromSeconds(7)), TimeSpan.FromSeconds(7)));
+                Assert.HasCount(45, Within(GradualLoadHandler.StartTimes(8, 1, TimeSpan.FromSeconds(10)), TimeSpan.FromSeconds(10)));
+                Assert.HasCount(465, Within(GradualLoadHandler.StartTimes(0, 31, TimeSpan.FromSeconds(30)), TimeSpan.FromSeconds(30)));
+                Assert.HasCount(203, Within(GradualLoadHandler.StartTimes(0, 58, TimeSpan.FromSeconds(7)), TimeSpan.FromSeconds(7)));
             })
             .Step("A gradual load with equal rates is a fixed load", context =>
             {
-                Assert.HasCount(30, Within(GradualLoadIncreaseHandler.StartTimes(10, 10, TimeSpan.FromSeconds(3)), TimeSpan.FromSeconds(3)));
+                Assert.HasCount(30, Within(GradualLoadHandler.StartTimes(10, 10, TimeSpan.FromSeconds(3)), TimeSpan.FromSeconds(3)));
             })
             .Step("A gradual load from 0 to 0 starts nothing", context =>
             {
-                Assert.IsEmpty(Within(GradualLoadIncreaseHandler.StartTimes(0, 0, TimeSpan.FromSeconds(3)), TimeSpan.FromSeconds(3)));
+                Assert.IsEmpty(Within(GradualLoadHandler.StartTimes(0, 0, TimeSpan.FromSeconds(3)), TimeSpan.FromSeconds(3)));
             })
             .Step("A random load starts the drawn number each second, spread over the second", context =>
             {
-                var configuration = new RandomLoadPerSecondConfiguration(4, 4, TimeSpan.FromSeconds(2));
-                var starts = Within(RandomLoadPerSecondHandler.StartTimes(configuration, new Random(1)), TimeSpan.FromSeconds(2));
+                var configuration = new RandomLoadConfiguration(4, 4, TimeSpan.FromSeconds(2));
+                var starts = Within(RandomLoadHandler.StartTimes(configuration, new Random(1)), TimeSpan.FromSeconds(2));
 
                 Assert.HasCount(8, starts);
                 Assert.AreEqual(TimeSpan.FromMilliseconds(250), starts[1]);
@@ -74,8 +74,8 @@ public class SimulationScheduleTests : Test
             })
             .Step("A random load stays between its minimum and maximum each second", context =>
             {
-                var configuration = new RandomLoadPerSecondConfiguration(3, 7, TimeSpan.FromSeconds(20));
-                var starts = Within(RandomLoadPerSecondHandler.StartTimes(configuration, new Random(7)), TimeSpan.FromSeconds(20));
+                var configuration = new RandomLoadConfiguration(3, 7, TimeSpan.FromSeconds(20));
+                var starts = Within(RandomLoadHandler.StartTimes(configuration, new Random(7)), TimeSpan.FromSeconds(20));
 
                 foreach (var second in starts.GroupBy(start => (int) start.TotalSeconds))
                 {
@@ -85,9 +85,9 @@ public class SimulationScheduleTests : Test
             })
             .Step("A random load with maximum 0 starts nothing", context =>
             {
-                var configuration = new RandomLoadPerSecondConfiguration(0, 0, TimeSpan.FromSeconds(2));
+                var configuration = new RandomLoadConfiguration(0, 0, TimeSpan.FromSeconds(2));
 
-                Assert.IsEmpty(Within(RandomLoadPerSecondHandler.StartTimes(configuration, new Random(1)), TimeSpan.FromSeconds(2)));
+                Assert.IsEmpty(Within(RandomLoadHandler.StartTimes(configuration, new Random(1)), TimeSpan.FromSeconds(2)));
             });
     }
 
@@ -101,23 +101,23 @@ public class SimulationScheduleTests : Test
             {
                 Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new OneTimeLoadConfiguration(-1));
                 Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new FixedLoadConfiguration(-1, second, second));
-                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new GradualLoadIncreaseConfiguration(-1, 5, second));
-                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new GradualLoadIncreaseConfiguration(5, -1, second));
+                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new GradualLoadConfiguration(-1, 5, second));
+                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new GradualLoadConfiguration(5, -1, second));
                 Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new FixedConcurrentLoadConfiguration(-1, second));
-                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new RandomLoadPerSecondConfiguration(-1, 5, second));
+                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new RandomLoadConfiguration(-1, 5, second));
             })
             .Step("Durations and intervals of 0 or less", context =>
             {
                 Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new FixedLoadConfiguration(5, TimeSpan.Zero, second));
                 Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new FixedLoadConfiguration(5, second, TimeSpan.Zero));
-                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new GradualLoadIncreaseConfiguration(1, 5, TimeSpan.Zero));
+                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new GradualLoadConfiguration(1, 5, TimeSpan.Zero));
                 Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new FixedConcurrentLoadConfiguration(5, TimeSpan.Zero));
-                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new RandomLoadPerSecondConfiguration(1, 5, TimeSpan.Zero));
+                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new RandomLoadConfiguration(1, 5, TimeSpan.Zero));
                 Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new PauseLoadConfiguration(TimeSpan.FromSeconds(-1)));
             })
             .Step("A minimum above the maximum", context =>
             {
-                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new RandomLoadPerSecondConfiguration(6, 5, second));
+                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new RandomLoadConfiguration(6, 5, second));
             })
             .Step("A pause of 0 and a rate of 0 are allowed", context =>
             {

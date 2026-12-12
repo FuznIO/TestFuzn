@@ -4,7 +4,7 @@ Workers belong to no test project: every run brings its own build. Set a node up
 
 | Layer | Contents | Changes | How it reaches the worker |
 |-------|----------|---------|---------------------------|
-| Code | Test DLLs, NuGet packages, config, data files | Every run | Uploaded by `--cluster`, downloaded by the workers |
+| Code | Test DLLs, NuGet packages, config, data files | Every run | Uploaded by a cluster run (`--mode=cluster`), downloaded by the workers |
 | Node | .NET runtimes, OS libraries, browsers, CLI tools, certificates | Rarely | Your own image or VM setup |
 
 Many tools download what they need at run time (Playwright browsers with `InstallPlaywright`), so usually only OS libraries need a few Dockerfile lines.

@@ -27,7 +27,6 @@ internal class LoadReportManager
         if (!_loadReports.Any())
             return;
 
-        // A load child writes no report, and a remote client downloads the controller's.
         var cluster = _testSession.Cluster;
         if (!cluster.ReportsEnabled || cluster.RunLoadTestsOnCluster)
             return;

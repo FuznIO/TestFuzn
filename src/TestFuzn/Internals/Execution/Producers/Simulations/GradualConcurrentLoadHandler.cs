@@ -3,17 +3,17 @@ using Fuzn.TestFuzn.Internals.State;
 
 namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 
-internal class GradualConcurrentLoadIncreaseHandler : ILoadHandler
+internal class GradualConcurrentLoadHandler : ILoadHandler
 {
     // The count is checked this often, so it changes in small steps.
     private static readonly TimeSpan CountCheck = TimeSpan.FromMilliseconds(50);
 
-    private readonly GradualConcurrentLoadIncreaseConfiguration _configuration;
+    private readonly GradualConcurrentLoadConfiguration _configuration;
     private readonly TestExecutionState _testExecutionState;
     private readonly Scenario _scenario;
 
-    public GradualConcurrentLoadIncreaseHandler(
-        GradualConcurrentLoadIncreaseConfiguration configuration,
+    public GradualConcurrentLoadHandler(
+        GradualConcurrentLoadConfiguration configuration,
         Scenario scenario,
         TestExecutionState testExecutionState)
     {

@@ -25,16 +25,16 @@ internal static class LiveDashboardLayout
     internal const string PerSecondLabel = "Iterations/s";
     internal const string WarningsHeader = "Warnings";
 
-    internal const string SectionHeaderStyle = "bold #ff9d3d";
+    internal const string SectionHeaderStyle = BrandColors.AccentStyle;
     internal const string PanelHeaderStyle = SectionHeaderStyle;
-    internal const string OkStyle = "green";
-    internal const string FailedStyle = "red";
-    private const string RunningStyle = "yellow";
-    internal const string WarningStyle = "yellow";
+    internal const string OkStyle = BrandColors.PassStyle;
+    internal const string FailedStyle = BrandColors.FailStyle;
+    private const string RunningStyle = BrandColors.InfoStyle;
+    internal const string WarningStyle = BrandColors.WarningStyle;
     internal const string SecondaryStyle = "dim";
 
     internal const string Gutter = "  ";
-    internal const char TopRuleGlyph = '═';
+    internal const char RuleGlyph = '─';
     private const string LabelSeparator = "    ";
     private const int InfoLabelWidth = 14;
     private const string ErrorIndent = "  ";
@@ -99,7 +99,7 @@ internal static class LiveDashboardLayout
         if (warnings != null && warnings.Count > 0)
             AddSection(content, WarningsHeader, RenderWarningLines(warnings, contentWidth, colorMode), contentWidth, colorMode);
 
-        var lines = new List<RenderedLine> { new RenderedLine(new string(TopRuleGlyph, width), width) };
+        var lines = new List<RenderedLine> { RuleLine(width, colorMode) };
         lines.AddRange(Indent(content, contentWidth));
 
         if (height >= 1)
@@ -372,8 +372,13 @@ internal static class LiveDashboardLayout
         if (ruleWidth < 1)
             return title;
 
-        var rule = MarkupText.RenderTruncated("[" + SecondaryStyle + "]" + new string('─', ruleWidth) + "[/]", ruleWidth, colorMode);
+        var rule = RuleLine(ruleWidth, colorMode);
         return new RenderedLine(title.Text + " " + rule.Text, width);
+    }
+
+    internal static RenderedLine RuleLine(int width, ColorMode colorMode)
+    {
+        return MarkupText.RenderTruncated("[" + SecondaryStyle + "]" + new string(RuleGlyph, width) + "[/]", width, colorMode);
     }
 
     private static string StatusMarkup(LiveMetricsSnapshot snapshot, string? spinnerGlyph)

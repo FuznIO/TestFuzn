@@ -70,19 +70,12 @@ internal class TestRunner
             }
             else
             {
-                // --cluster runs one load test and nothing else: a standard test's result would reach Cockpit nowhere.
-                if (session.IsClusterEnabled && !isLoadTest)
-                    throw new InvalidOperationException($"--cluster runs one load test. '{test.TestInfo.FullName}' is a standard test: run it without --cluster.");
-
-                // --cockpit and --cluster send one load test per run: a second one fails without running.
-                // With --cockpit, standard tests run here as normal and go into the report.
-                if ((session.IsClusterEnabled || session.IsCockpitEnabled) && isLoadTest && !session.TryStartSentLoadTest())
+                if (session.Mode.UsesCockpit && !isLoadTest)
                 {
-                    var flag = session.IsClusterEnabled ? "--cluster" : "--cockpit";
-                    throw new InvalidOperationException($"{flag} runs one load test per run. '{test.TestInfo.FullName}' was not run: run one load test only, or run this one without {flag}.");
+                    var option = $"--{Settings.ModeOption}={session.Mode.Name}";
+                    throw new InvalidOperationException($"{option} runs one load test. '{test.TestInfo.FullName}' is a standard test: run it without --{Settings.ModeOption}.");
                 }
 
-                // --cluster sends the load test to the workers.
                 if (session.IsClusterEnabled && isLoadTest)
                 {
 
@@ -172,22 +165,11 @@ internal class TestRunner
         return log;
     }
 
-    // One live page per run. Under MSTest the test output shows only at the end, so the browser opens it, once.
     private static async Task ShowLivePage(ITestFrameworkAdapter testFramework, TestSession session)
     {
         var liveUrl = await session.LiveSink!.Start(session.TestRunId);
-        if (liveUrl == null)
-            return;
-
-        testFramework.WriteMarkup($"Live: {Terminal.MarkupParser.Escape(liveUrl)}");
-        if (!session.TryOpenLivePage())
-            return;
-        if (!Cluster.Remote.LivePageOpener.ShouldOpen(session.CockpitSettings!.OpenBrowser, liveUrl, new EnvironmentWrapper()))
-            return;
-
-        var error = Cluster.Remote.LivePageOpener.TryOpen(liveUrl);
-        if (error != null)
-            session.Logger.LogWarning($"Could not open the live page in a browser: {error}");
+        if (liveUrl != null)
+            testFramework.WriteMarkup($"Live: {Terminal.MarkupParser.Escape(liveUrl)}");
     }
 
     private async Task RunLocally(ClusterSessionInfo cluster)

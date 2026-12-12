@@ -16,6 +16,23 @@ public class LiveDashboardLayoutTests : Test
     }
 
     [Test]
+    public async Task Verify_the_header_shows_the_live_link_under_the_environments()
+    {
+        await Scenario()
+            .Step("A header with a live link adds one line with it; without one, the line is left out", context =>
+            {
+                var header = new LoadViewHeader { ExecutionEnvironment = "local", TargetEnvironment = "test", LiveUrl = "http://cockpit/live?run=1" };
+
+                var withLink = LiveDashboardLayout.Render(new[] { LoadViewSamples.RunningSnapshot() }, 120, 40, ColorMode.None, SpinnerGlyph, header).Select(line => line.Text).ToList();
+                var withoutLink = LiveDashboardLayout.Render(new[] { LoadViewSamples.RunningSnapshot() }, 120, 40, ColorMode.None, SpinnerGlyph, Header()).Select(line => line.Text).ToList();
+
+                Assert.AreEqual("  Execution Environment: local    Target Environment: test", withLink[2].TrimEnd());
+                Assert.AreEqual("  Live: http://cockpit/live?run=1", withLink[3].TrimEnd());
+                Assert.IsFalse(withoutLink.Any(text => text.Contains(LoadViewHeader.LiveLabel)));
+            });
+    }
+
+    [Test]
     public async Task Verify_live_view_golden_frame_at_120x40()
     {
         await Scenario()
@@ -25,8 +42,8 @@ public class LiveDashboardLayoutTests : Test
 
                 AssertFrame(new[]
                 {
-                    "════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════",
-                    "  ⚡ TestFuzn",
+                    "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+                    "  ⬢ TestFuzn",
                     "  Execution Environment: local    Target Environment: test",
                     "",
                     "  Scenario - Checkout flow                                                                            ⠙ Running   2m 15s",
@@ -82,7 +99,7 @@ public class LiveDashboardLayoutTests : Test
 
                 AssertFrame(new[]
                 {
-                    "════════════════════════════════════════════════════════════════════════════════",
+                    "────────────────────────────────────────────────────────────────────────────────",
                     "  Scenario - Checkout flow                                    ⠙ Running   2m 15s",
                     "",
                     "  Test Phases ──────────────────────────────────────────────────────────────────",
@@ -140,7 +157,7 @@ public class LiveDashboardLayoutTests : Test
 
                 AssertFrame(new[]
                 {
-                    "════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════",
+                    "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
                     "  Scenarios 2                                                                                         ⠙ Running   2m 15s",
                     "",
                     "  Scenario Performance ─────────────────────────────────────────────────────────────────────────────────────────────────",
@@ -196,12 +213,12 @@ public class LiveDashboardLayoutTests : Test
                 foreach (var line in LiveDashboardLayout.Render(new[] { LoadViewSamples.RunningSnapshot() }, 120, 40, ColorMode.None, SpinnerGlyph))
                     Assert.DoesNotContain("\u001b", line.Text);
             })
-            .Step("TrueColor styles the section headers with the warm accent", context =>
+            .Step("TrueColor styles the section headers with the brand accent", context =>
             {
                 var lines = LiveDashboardLayout.Render(new[] { LoadViewSamples.RunningSnapshot() }, 120, 40, ColorMode.TrueColor, SpinnerGlyph);
 
                 var header = lines.Select(line => line.Text).First(text => text.Contains(TestPhasesLayout.Header));
-                Assert.Contains("\u001b[1;38;2;255;157;61m" + TestPhasesLayout.Header + "\u001b[0m", header);
+                Assert.Contains("\u001b[1;38;2;59;130;246m" + TestPhasesLayout.Header + "\u001b[0m", header);
             });
     }
 

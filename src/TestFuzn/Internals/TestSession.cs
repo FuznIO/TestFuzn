@@ -77,26 +77,17 @@ internal class TestSession
 
     internal SettingsReader SettingValues { get; private set; }
 
-    // --cockpit: the load test sends live data, and the report goes to Cockpit at the end.
-    internal bool IsCockpitEnabled { get; private set; }
+    internal RunMode Mode { get; private set; } = RunMode.Local;
 
-    // --cluster: the first load test runs on the workers.
-    internal bool IsClusterEnabled { get; private set; }
+    internal bool IsCockpitEnabled => Mode.IsCockpit;
 
-    // The Cockpit settings, when --cockpit or --cluster is on.
+    internal bool IsClusterEnabled => Mode.IsCluster;
+
+    internal bool IsSendResultsEnabled { get; private set; }
+
     internal CockpitSettings? CockpitSettings { get; private set; }
 
-    // Set with --cockpit, unless --cluster is on too.
     internal CockpitSink? LiveSink { get; private set; }
-
-    private int _sentLoadTests;
-    private int _livePageOpened;
-
-    // --cockpit and --cluster send one load test per session.
-    internal bool TryStartSentLoadTest() => Interlocked.Exchange(ref _sentLoadTests, 1) == 0;
-
-    // The live page opens once per session, at the first load test.
-    internal bool TryOpenLivePage() => Interlocked.Exchange(ref _livePageOpened, 1) == 0;
 
     internal TestSession(string id)
     {
@@ -154,9 +145,13 @@ internal class TestSession
         // A worker's controller and load children run their part of a cluster run, whatever the machine's settings.
         if (Cluster.Role == ClusterRole.None)
         {
-            IsClusterEnabled = settings.GetSwitch(Settings.ClusterEnabled) ?? false;
-            IsCockpitEnabled = settings.GetSwitch(Settings.CockpitEnabled) ?? false;
+            var mode = settings.GetMode();
+            if (mode != null)
+                Mode = mode;
+            else
+                IsSendResultsEnabled = settings.GetSwitch(Settings.CockpitSendResults) ?? false;
         }
+
         Cluster.RunLoadTestsOnCluster = IsClusterEnabled;
 
         var tagsFilterInclude = SplitList(settings.Get(Settings.TagsFilterInclude));
@@ -196,12 +191,12 @@ internal class TestSession
         configuration.TagsFilterExclude = tagsFilterExclude;
         StartupInstance.Configure(configuration);
 
-        if (IsCockpitEnabled || IsClusterEnabled)
+        if (Mode.UsesCockpit || IsSendResultsEnabled)
         {
             var cockpit = Cockpit.CockpitSettings.Load(settings);
-            cockpit.ThrowIfMissing(IsClusterEnabled ? "--cluster" : "--cockpit");
+            cockpit.ThrowIfMissing(Mode.UsesCockpit ? $"--{Settings.ModeOption}={Mode.Name}" : Settings.CockpitSendResults.Key);
             CockpitSettings = cockpit;
-            if (!IsClusterEnabled)
+            if (IsCockpitEnabled)
             {
                 LiveSink = new CockpitSink(cockpit);
                 configuration.AddSinkPlugin(LiveSink);
@@ -323,9 +318,13 @@ internal class TestSession
 
         try
         {
-            // With --cluster the controller sends the load test's report, so the session sends nothing.
-            if (IsCockpitEnabled && !IsClusterEnabled && CockpitSettings != null)
-                await Cockpit.ReportUploader.Upload(this, CockpitSettings, testFramework);
+            if (CockpitSettings != null && !IsClusterEnabled)
+            {
+                if (IsSendResultsEnabled || Mode.IsSave)
+                    await Cockpit.ReportUploader.Upload(this, CockpitSettings, testFramework);
+                else if (IsCockpitEnabled)
+                    await Cockpit.ReportUploader.Store(this, CockpitSettings, testFramework);
+            }
         }
         finally
         {

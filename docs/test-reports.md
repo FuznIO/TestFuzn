@@ -53,7 +53,7 @@ By default, reports are saved under a `TestFuznResults` directory in the test ex
 ```
 
 You can override the location with:
-- Command line (after `testfuzn <test name>`): `--results-directory=<path>`. Under `dotnet test`, `--results-directory` is MSTest's own option
+- Command line (after `load <test name>`): `--results-directory=<path>`. Under `dotnet test`, `--results-directory` is MSTest's own option
 - Environment variable: `TESTFUZN_RESULTS_DIRECTORY`
 - appsettings: `TestFuzn:ResultsDirectory`
 
@@ -68,7 +68,7 @@ When a custom results directory is supplied, the extra `TestFuznResults` segment
 By default, TestFuzn keeps the last **10 test runs** per assembly and automatically deletes older ones during cleanup. Only directories created by TestFuzn (identified by an internal `.testfuzn` marker file) are deleted.
 
 To change the retention limit:
-- Command line: `--keep-last-n-runs=<number>` (`dotnet test`, the test exe, or after `testfuzn <test name>`)
+- Command line: `--keep-last-n-runs=<number>` (`dotnet test`, the test exe, or after `load <test name>`)
 - Environment variable: `TESTFUZN_KEEP_LAST_N_RUNS`
 - appsettings: `TestFuzn:KeepLastNRuns`
 

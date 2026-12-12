@@ -2,7 +2,7 @@
 
 namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 
-internal class RandomLoadPerSecondConfiguration : ILoadConfiguration
+internal class RandomLoadConfiguration : ILoadConfiguration
 {
     public bool IsWarmup { get; set; }
     public string? Stage { get; set; }
@@ -16,7 +16,7 @@ internal class RandomLoadPerSecondConfiguration : ILoadConfiguration
     public int WorkerIndex { get; private init; }
     public int WorkerCount { get; private init; } = 1;
 
-    public RandomLoadPerSecondConfiguration(int minRate, int maxRate, TimeSpan duration)
+    public RandomLoadConfiguration(int minRate, int maxRate, TimeSpan duration)
     {
         SimulationGuard.NotNegative(minRate, nameof(minRate));
         SimulationGuard.NotNegative(maxRate, nameof(maxRate));
@@ -27,11 +27,11 @@ internal class RandomLoadPerSecondConfiguration : ILoadConfiguration
         Duration = duration;
     }
 
-    public string GetDescription() => $"Random Load per Second - Min rate: {MinRate}, Max rate: {MaxRate}, Duration: {Duration:g} {DescriptionHelper.AddWarmupIfWarmup(IsWarmup)}";
+    public string GetDescription() => $"Random Load - Min rate: {MinRate}, Max rate: {MaxRate}, Duration: {Duration:g} {DescriptionHelper.AddWarmupIfWarmup(IsWarmup)}";
 
     public ILoadConfiguration Split(int workerIndex, int workerCount, int seed)
     {
-        return new RandomLoadPerSecondConfiguration(MinRate, MaxRate, Duration)
+        return new RandomLoadConfiguration(MinRate, MaxRate, Duration)
         {
             IsWarmup = IsWarmup,
             Stage = Stage,

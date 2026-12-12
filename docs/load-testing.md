@@ -29,12 +29,12 @@ public async Task Single_scenario_load_test()
         .Load().Simulations((context, simulations) =>
         {
             // Define load simulations here.
-            simulations.GradualLoadIncrease(1, 10, TimeSpan.FromSeconds(5));
+            simulations.GradualLoad(1, 10, TimeSpan.FromSeconds(5));
             simulations.FixedLoad(10, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(100));
             simulations.OneTimeLoad(100);
             simulations.Pause(TimeSpan.FromSeconds(5));
             simulations.FixedConcurrentLoad(1000, TimeSpan.FromSeconds(100));
-            simulations.RandomLoadPerSecond(10, 50, TimeSpan.FromSeconds(100));
+            simulations.RandomLoad(10, 50, TimeSpan.FromSeconds(100));
         });
 }
 ```
@@ -65,11 +65,11 @@ public async Task Multiple_scenarios_load_test()
         {
             // Define load simulations here. Browse and create scenarios can have different simulations.
             simulations.FixedLoad(10, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(100));
-            simulations.GradualLoadIncrease(1, 10, TimeSpan.FromSeconds(5));
+            simulations.GradualLoad(1, 10, TimeSpan.FromSeconds(5));
             simulations.OneTimeLoad(100);
             simulations.Pause(TimeSpan.FromSeconds(5));
             simulations.FixedConcurrentLoad(1000, TimeSpan.FromSeconds(100));
-            simulations.RandomLoadPerSecond(10, 50, TimeSpan.FromSeconds(100));
+            simulations.RandomLoad(10, 50, TimeSpan.FromSeconds(100));
         });
 
     await Scenario("Create products")
@@ -85,12 +85,12 @@ public async Task Multiple_scenarios_load_test()
         .Load().Simulations((context, simulations) =>
         {
             // Define load simulations here. Browse and create scenarios can have different simulations.
-            simulations.GradualLoadIncrease(1, 10, TimeSpan.FromSeconds(5));
+            simulations.GradualLoad(1, 10, TimeSpan.FromSeconds(5));
             simulations.FixedLoad(10, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(100));
             simulations.OneTimeLoad(100);
             simulations.Pause(TimeSpan.FromSeconds(5));
             simulations.FixedConcurrentLoad(1000, TimeSpan.FromSeconds(100));
-            simulations.RandomLoadPerSecond(10, 50, TimeSpan.FromSeconds(100));
+            simulations.RandomLoad(10, 50, TimeSpan.FromSeconds(100));
         })
         .Load().IncludeScenario(browseScenario);
 }
@@ -140,13 +140,13 @@ Available properties on `WarmupStats`:
 
 ## Watching a Load Test Run
 
-Under the default MSTest runner there is no console output while a load test runs. Run it with `testfuzn` as the first argument, e.g. `dotnet run --project <test project> -- testfuzn <full test name>`, to run it under TestFuzn's own runner instead, which prints live statistics as the test executes. To watch it in Cockpit under any runner, add `--cockpit`. See [Test Runners](test-runners.md).
+Under the default MSTest runner there is no console output while a load test runs. Run it with `load` as the first argument, e.g. `dotnet run --project <test project> -- load <full test name>`, to start a load run instead, which prints live statistics as the test executes. To watch it in Cockpit too, add `--mode=local-cockpit` after the test name. See [Test Runners](test-runners.md).
 
 To run the load on other nodes, see [Cluster Runs](cluster-runs.md).
 
-Under the MSTest runner, tests can run in parallel. That is fine for short load tests. Mark a long load test with `[DoNotParallelize]`, so it runs alone and other tests do not take its CPU and change its numbers. The TestFuzn runner runs one test at a time.
+Under the MSTest runner, tests can run in parallel. That is fine for short load tests. Mark a long load test with `[DoNotParallelize]`, so it runs alone and other tests do not take its CPU and change its numbers. A load run (`load <test name>`) runs one test.
 
-In the load report, the charts over time show each interval on its own: the iterations per second (ok, failed and the planned target), the P50, P95 and P99 duration, and the virtual users, which is the average number of iterations running at the same time (an iteration that still runs counts too), with the planned users for `FixedConcurrentLoad` and `GradualConcurrentLoadIncrease`. Virtual users below the planned users mean the workers could not start them fast enough. Each point covers the iterations that ended since the point before. A spike late in a long run therefore shows. A point is written also when no iteration ended, so a pause or a system that hangs shows as 0 iterations per second. A run keeps at most 100 points, evenly spread: 3 s apart at first, and further apart as the run gets longer. The snapshot table shows the totals from the start of the measurement.
+In the load report, the charts over time show each interval on its own: the iterations per second (ok, failed and the planned target), the P50, P95 and P99 duration, and the virtual users, which is the average number of iterations running at the same time (an iteration that still runs counts too), with the planned users for `FixedConcurrentLoad` and `GradualConcurrentLoad`. Virtual users below the planned users mean the workers could not start them fast enough. Each point covers the iterations that ended since the point before. A spike late in a long run therefore shows. A point is written also when no iteration ended, so a pause or a system that hangs shows as 0 iterations per second. A run keeps at most 100 points, evenly spread: 3 s apart at first, and further apart as the run gets longer. The snapshot table shows the totals from the start of the measurement.
 
 ## Run-Once Hooks
 
@@ -172,10 +172,10 @@ Define load patterns to simulate real-world traffic. A **rate** is iterations st
 | `OneTimeLoad(count)` | Starts `count` iterations all at once |
 | `FixedLoad(rate, duration)` | Starts `rate` iterations per second |
 | `FixedLoad(rate, interval, duration)` | Starts `rate` iterations per interval |
-| `GradualLoadIncrease(startRate, endRate, duration)` | Changes the rate per second evenly from `startRate` to `endRate`; a lower `endRate` ramps down |
+| `GradualLoad(startRate, endRate, duration)` | Changes the rate per second evenly from `startRate` to `endRate`; a lower `endRate` ramps down |
 | `FixedConcurrentLoad(count, duration)` | Keeps `count` iterations running at the same time (virtual users) |
-| `GradualConcurrentLoadIncrease(startCount, endCount, duration)` | Changes the number running at the same time (virtual users) evenly from `startCount` to `endCount`; a lower `endCount` ramps down |
-| `RandomLoadPerSecond(minRate, maxRate, duration)` | Starts a random number per second, between `minRate` and `maxRate` |
+| `GradualConcurrentLoad(startCount, endCount, duration)` | Changes the number running at the same time (virtual users) evenly from `startCount` to `endCount`; a lower `endCount` ramps down |
+| `RandomLoad(minRate, maxRate, duration)` | Starts a random number per second, between `minRate` and `maxRate` |
 | `Pause(duration)` | Starts nothing |
 
 Invalid values throw an `ArgumentOutOfRangeException` when the simulation is built: a count or rate below 0, a duration or interval of 0 or less (a pause may be 0), or `minRate` above `maxRate`.
@@ -188,18 +188,18 @@ Start a number of iterations all at once:
 simulations.OneTimeLoad(1000); // 1000 iterations at once
 ```
 
-### Gradual Load Increase
+### Gradual Load
 
 Change the rate evenly over a duration:
 
 ```csharp
-simulations.GradualLoadIncrease(
+simulations.GradualLoad(
     startRate: 1,                          // 1 per second at the start
     endRate: 100,                          // 100 per second at the end
     duration: TimeSpan.FromSeconds(30)     // about 1,515 iterations in total
 );
 
-simulations.GradualLoadIncrease(100, 10, TimeSpan.FromSeconds(30)); // ramps down
+simulations.GradualLoad(100, 10, TimeSpan.FromSeconds(30)); // ramps down
 ```
 
 ### Fixed Load
@@ -236,28 +236,28 @@ simulations.FixedConcurrentLoad(
 );
 ```
 
-### Gradual Concurrent Load Increase
+### Gradual Concurrent Load
 
 Change the number of iterations running at the same time evenly over a duration. Use it to ramp virtual users up before a steady load, and down after it:
 
 ```csharp
-simulations.GradualConcurrentLoadIncrease(
+simulations.GradualConcurrentLoad(
     startCount: 0,                         // no virtual users at the start
     endCount: 200,                         // 200 virtual users at the end
     duration: TimeSpan.FromMinutes(2)
 );
 simulations.FixedConcurrentLoad(200, TimeSpan.FromMinutes(10));              // the same 200 keep running
-simulations.GradualConcurrentLoadIncrease(200, 0, TimeSpan.FromMinutes(1));  // ramps down
+simulations.GradualConcurrentLoad(200, 0, TimeSpan.FromMinutes(1));  // ramps down
 ```
 
 The simulations share their virtual users: the fixed load above goes on with the 200 that the ramp started. When the count goes down, no new iteration starts until enough have ended; a running iteration is never stopped.
 
-### Random Load Per Second
+### Random Load
 
 Start a random number of iterations each second, spread over the second:
 
 ```csharp
-simulations.RandomLoadPerSecond(
+simulations.RandomLoad(
     minRate: 10,
     maxRate: 100,
     duration: TimeSpan.FromMinutes(5)
@@ -279,7 +279,7 @@ Chain multiple simulations together:
 ```csharp
 .Load().Simulations((context, simulations) =>
 {
-    simulations.GradualLoadIncrease(1, 50, TimeSpan.FromSeconds(20));
+    simulations.GradualLoad(1, 50, TimeSpan.FromSeconds(20));
     simulations.FixedLoad(50, TimeSpan.FromMinutes(2));
     simulations.Pause(TimeSpan.FromSeconds(10));
     simulations.FixedConcurrentLoad(100, TimeSpan.FromMinutes(3));
@@ -292,7 +292,7 @@ Give parts of the load a name with `Stage(name, ...)`. Each stage gets its own s
 
 ```csharp
 .Load().Simulations((context, simulations) => simulations
-    .Stage("Ramp up", stage => stage.GradualConcurrentLoadIncrease(1, 100, TimeSpan.FromMinutes(1)))
+    .Stage("Ramp up", stage => stage.GradualConcurrentLoad(1, 100, TimeSpan.FromMinutes(1)))
     .Stage("Peak", stage => stage.FixedConcurrentLoad(100, TimeSpan.FromMinutes(5)))
     .Stage("Spike", stage => stage.FixedConcurrentLoad(300, TimeSpan.FromSeconds(30)))
     .Stage("Recovery", stage => stage.FixedConcurrentLoad(100, TimeSpan.FromMinutes(2))))

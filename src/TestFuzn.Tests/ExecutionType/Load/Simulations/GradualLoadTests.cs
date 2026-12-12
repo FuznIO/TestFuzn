@@ -4,7 +4,7 @@ namespace Fuzn.TestFuzn.Tests.ExecutionType.Load.Simulations;
 
 [TestClass]
 [Tags("integration", "load")]
-public class GradualLoadIncreaseTests : Test
+public class GradualLoadTests : Test
 {
     [Test]
     public async Task Rate_rises_evenly_per_second_over_the_duration()
@@ -13,7 +13,7 @@ public class GradualLoadIncreaseTests : Test
 
         await Scenario()
             .Step("Record", context => { starts.Add(DateTime.UtcNow); })
-            .Load().Simulations((context, simulations) => simulations.GradualLoadIncrease(2, 18, TimeSpan.FromSeconds(4)));
+            .Load().Simulations((context, simulations) => simulations.GradualLoad(2, 18, TimeSpan.FromSeconds(4)));
 
         var (firstHalf, secondHalf) = Halves(starts, TimeSpan.FromSeconds(4));
         Assert.HasCount(40, starts);
@@ -27,7 +27,7 @@ public class GradualLoadIncreaseTests : Test
 
         await Scenario()
             .Step("Record", context => { starts.Add(DateTime.UtcNow); })
-            .Load().Simulations((context, simulations) => simulations.GradualLoadIncrease(18, 2, TimeSpan.FromSeconds(4)));
+            .Load().Simulations((context, simulations) => simulations.GradualLoad(18, 2, TimeSpan.FromSeconds(4)));
 
         var (firstHalf, secondHalf) = Halves(starts, TimeSpan.FromSeconds(4));
         Assert.HasCount(40, starts);

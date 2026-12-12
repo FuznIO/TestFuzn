@@ -137,11 +137,11 @@ public class LoadReportTests : Test
             })
             .Step("Send receipt", async context => await Pause(5, 10))
             .Load().Simulations((context, simulations) => simulations
-                .Stage("Ramp up", stage => stage.GradualConcurrentLoadIncrease(1, 20, TimeSpan.FromSeconds(20)))
+                .Stage("Ramp up", stage => stage.GradualConcurrentLoad(1, 20, TimeSpan.FromSeconds(20)))
                 .Stage("Peak", stage => stage.FixedConcurrentLoad(20, TimeSpan.FromSeconds(30)))
                 .Stage("Spike", stage => stage.FixedConcurrentLoad(45, TimeSpan.FromSeconds(10)))
                 .Stage("Recovery", stage => stage.FixedConcurrentLoad(10, TimeSpan.FromSeconds(20)))
-                .Stage("Ramp down", stage => stage.GradualConcurrentLoadIncrease(10, 1, TimeSpan.FromSeconds(10))))
+                .Stage("Ramp down", stage => stage.GradualConcurrentLoad(10, 1, TimeSpan.FromSeconds(10))))
             .Load().AssertWhenDone((context, stats) =>
             {
                 Assert.AreEqual(0, stats.GetStage("Ramp up").Failed.Count);
@@ -192,7 +192,7 @@ public class LoadReportTests : Test
             .Step("Add to cart", async context => await Pause(10, 20))
             .Load().Simulations((context, simulations) =>
             {
-                simulations.GradualLoadIncrease(5, 40, TimeSpan.FromSeconds(20));
+                simulations.GradualLoad(5, 40, TimeSpan.FromSeconds(20));
                 simulations.FixedLoad(40, TimeSpan.FromSeconds(20));
             })
             .Load().IncludeScenario(placeOrder);

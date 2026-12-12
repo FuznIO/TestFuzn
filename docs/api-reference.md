@@ -94,10 +94,9 @@
 
 | Argument | Description |
 |----------|-------------|
-| `--cluster` | Runs the first load test of the run on the pool's workers (or `TESTFUZN_CLUSTER_ENABLED=true`, or `TestFuzn:Cluster:Enabled`). See [Cluster Runs](cluster-runs.md) |
-| `--cockpit` | Sends live data of the run's one load test and, at the end, the report to Cockpit (or `TESTFUZN_COCKPIT_ENABLED=true`, or `TestFuzn:Cockpit:Enabled`). See [Cockpit](cockpit.md) |
+| `--mode` | After `load <test name>` only: where the load run runs and what goes to Cockpit: `local` (default), `local-cockpit`, `local-cockpit-save`, `cluster`, `cluster-save`, `cluster-detach`, `cluster-save-detach`. Not a setting. See [Cockpit](cockpit.md#modes) and [Cluster Runs](cluster-runs.md) |
+| `--cockpit-send-results` | Sends the report to Cockpit after a test run; a load run uses `--mode` (or `TESTFUZN_COCKPIT_SEND_RESULTS`, or `TestFuzn:Cockpit:SendResults`). See [Cockpit](cockpit.md) |
 | `--cluster-pool`, `--cluster-workers`, `--cluster-package-path` | The cluster settings, also as `TESTFUZN_CLUSTER_*` and `TestFuzn:Cluster:*` (see [TestFuzn Settings](configuration.md#testfuzn-settings)) |
-| `--cockpit-open-browser` | Opens the live page in the browser. Default `true`, never in CI (or `TESTFUZN_COCKPIT_OPEN_BROWSER`, or `TestFuzn:Cockpit:OpenBrowser`) |
 
 ---
 
@@ -106,12 +105,12 @@
 | Method | Description |
 |--------|-------------|
 | `OneTimeLoad(count)` | Starts `count` iterations all at once |
-| `GradualLoadIncrease(start, end, duration)` | Changes the rate per second evenly from `start` to `end`; a lower `end` ramps down |
+| `GradualLoad(start, end, duration)` | Changes the rate per second evenly from `start` to `end`; a lower `end` ramps down |
 | `FixedLoad(rate, duration)` | Starts `rate` iterations per second |
 | `FixedLoad(rate, interval, duration)` | Starts `rate` iterations per interval |
 | `FixedConcurrentLoad(count, duration)` | Keeps `count` iterations running at the same time (virtual users) |
-| `GradualConcurrentLoadIncrease(start, end, duration)` | Changes the number running at the same time evenly from `start` to `end`; a lower `end` ramps down |
-| `RandomLoadPerSecond(min, max, duration)` | Starts a random number per second, between `min` and `max` |
+| `GradualConcurrentLoad(start, end, duration)` | Changes the number running at the same time evenly from `start` to `end`; a lower `end` ramps down |
+| `RandomLoad(min, max, duration)` | Starts a random number per second, between `min` and `max` |
 | `Pause(duration)` | Starts nothing |
 
 ---

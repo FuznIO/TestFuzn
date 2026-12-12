@@ -198,14 +198,13 @@ internal class StandardHtmlReportWriter : IStandardReport
 
     private static void WriteFilterBar(StandardReportData reportData, StringBuilder b)
     {
-        var total = reportData.GroupResults.Sum(g => g.Value.TestResults.Count);
         var passed = reportData.GroupResults.Sum(g => g.Value.TestResults.Count(t => t.Value.Status == TestStatus.Passed));
         var failed = reportData.GroupResults.Sum(g => g.Value.TestResults.Count(t => t.Value.Status == TestStatus.Failed));
         var skipped = reportData.GroupResults.Sum(g => g.Value.TestResults.Count(t => t.Value.Status == TestStatus.Skipped));
 
         b.AppendLine(@"<div class=""results-filter"">");
         b.AppendLine(@"<div class=""status-pills"">");
-        b.AppendLine($@"<button type=""button"" class=""pill active"" data-status-filter=""all"">All <span class=""count"">{total}</span></button>");
+        b.AppendLine($@"<button type=""button"" class=""pill active"" data-status-filter=""ran"" title=""Every test that passed or failed in this run"">Ran <span class=""count"">{passed + failed}</span></button>");
         b.AppendLine($@"<button type=""button"" class=""pill"" data-status-filter=""passed"">{BrandHtml.StatusMark("Passed", 15)}Passed <span class=""count"">{passed}</span></button>");
         b.AppendLine($@"<button type=""button"" class=""pill"" data-status-filter=""failed"">{BrandHtml.StatusMark("Failed", 15)}Failed <span class=""count"">{failed}</span></button>");
         b.AppendLine($@"<button type=""button"" class=""pill"" data-status-filter=""skipped"">{BrandHtml.StatusMark("Skipped", 15)}Skipped <span class=""count"">{skipped}</span></button>");
@@ -766,7 +765,7 @@ internal class StandardHtmlReportWriter : IStandardReport
 
     private const string Script = """
 document.addEventListener('DOMContentLoaded', function () {
-    var activeStatus = 'all', activeType = 'all', nameQuery = '';
+    var activeStatus = 'ran', activeType = 'all', nameQuery = '';
     var allRows = Array.prototype.slice.call(document.querySelectorAll('tr[data-test-row]'));
     var pane = document.getElementById('test-pane'), grip = document.getElementById('pane-grip');
     var body = document.getElementById('pane-body'), pos = document.getElementById('pane-pos');
@@ -777,7 +776,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function applyFilters() {
         var visibleGroups = {};
         allRows.forEach(function (row) {
-            var statusOk = activeStatus === 'all' || row.dataset.status === activeStatus;
+            var statusOk = activeStatus === 'ran' ? row.dataset.status !== 'skipped' : row.dataset.status === activeStatus;
             var typeOk = activeType === 'all' || row.dataset.type === activeType;
             var nameOk = nameQuery === '' || (row.dataset.testName || '').indexOf(nameQuery) !== -1;
             var visible = statusOk && typeOk && nameOk;
@@ -891,6 +890,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var start = location.hash.slice(1);
     var startRow = allRows.filter(function (r) { return r.dataset.pane === start; })[0];
+    if (startRow && startRow.dataset.status === 'skipped') document.querySelector('.pill[data-status-filter="skipped"]').click();
+    else applyFilters();
     if (startRow) { openRow(startRow); startRow.scrollIntoView({ block: 'center' }); }
 });
 """;

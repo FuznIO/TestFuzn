@@ -65,9 +65,9 @@ public class SimulationsBuilder
     /// <param name="endRate">Iterations started per second at the end. Must be 0 or more.</param>
     /// <param name="duration">How long the change takes. Must be more than 0.</param>
     /// <returns>The current <see cref="SimulationsBuilder"/> instance for method chaining.</returns>
-    public SimulationsBuilder GradualLoadIncrease(int startRate, int endRate, TimeSpan duration)
+    public SimulationsBuilder GradualLoad(int startRate, int endRate, TimeSpan duration)
     {
-        AddSimulation(new GradualLoadIncreaseConfiguration(startRate, endRate, duration));
+        AddSimulation(new GradualLoadConfiguration(startRate, endRate, duration));
         return this;
     }
 
@@ -97,7 +97,7 @@ public class SimulationsBuilder
     }
 
     /// <summary>
-    /// Keeps a fixed number of iterations running at the same time (virtual users) for a duration.
+    /// Keeps a fixed number of iterations running at the same time for a duration.
     /// A new iteration starts as soon as one finishes.
     /// </summary>
     /// <param name="count">The number of iterations running at the same time. Must be 0 or more.</param>
@@ -110,16 +110,16 @@ public class SimulationsBuilder
     }
 
     /// <summary>
-    /// Changes the number of iterations running at the same time (virtual users) evenly from a start count to an end count
-    /// over a duration. An end count below the start count ramps the users down: no new iteration starts until enough have ended.
+    /// Changes the number of iterations running at the same time evenly from a start count to an end count
+    /// over a duration. An end count below the start count ramps the load down: no new iteration starts until enough have ended.
     /// </summary>
     /// <param name="startCount">The number of iterations running at the same time at the start. Must be 0 or more.</param>
     /// <param name="endCount">The number of iterations running at the same time at the end. Must be 0 or more.</param>
     /// <param name="duration">How long the change takes. Must be more than 0.</param>
     /// <returns>The current <see cref="SimulationsBuilder"/> instance for method chaining.</returns>
-    public SimulationsBuilder GradualConcurrentLoadIncrease(int startCount, int endCount, TimeSpan duration)
+    public SimulationsBuilder GradualConcurrentLoad(int startCount, int endCount, TimeSpan duration)
     {
-        AddSimulation(new GradualConcurrentLoadIncreaseConfiguration(startCount, endCount, duration));
+        AddSimulation(new GradualConcurrentLoadConfiguration(startCount, endCount, duration));
         return this;
     }
 
@@ -130,9 +130,9 @@ public class SimulationsBuilder
     /// <param name="maxRate">The most iterations started in a second. Must be 0 or more.</param>
     /// <param name="duration">How long the load runs. Must be more than 0.</param>
     /// <returns>The current <see cref="SimulationsBuilder"/> instance for method chaining.</returns>
-    public SimulationsBuilder RandomLoadPerSecond(int minRate, int maxRate, TimeSpan duration)
+    public SimulationsBuilder RandomLoad(int minRate, int maxRate, TimeSpan duration)
     {
-        AddSimulation(new RandomLoadPerSecondConfiguration(minRate, maxRate, duration));
+        AddSimulation(new RandomLoadConfiguration(minRate, maxRate, duration));
         return this;
     }
 

@@ -4,11 +4,10 @@ using Fuzn.TestFuzn.Contracts.Adapters;
 
 namespace Fuzn.TestFuzn.Internals.Cockpit;
 
-// --cockpit: sends the run's report files to Cockpit at the end of the run, as `cockpit upload` does. Cockpit
-// links the report to the live data by the test run id.
 internal static class ReportUploader
 {
     internal const string ImportPath = "/api/reports/import";
+    internal const string StorePath = "/api/testfuzn/live/report";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -29,7 +28,7 @@ internal static class ReportUploader
             {
                 try
                 {
-                    var runUrl = await Send(http, session, settings, zipPath);
+                    var runUrl = await Send(http, session, settings, zipPath, ImportPath);
                     var line = runUrl == null ? "Sent the report to Cockpit." : $"Sent the report to Cockpit: {runUrl}";
                     testFramework.WriteMarkup(Terminal.MarkupParser.Escape(line));
                     session.Logger.LogInformation(line);
@@ -58,28 +57,66 @@ internal static class ReportUploader
         }
     }
 
-    // Returns the run's link in Cockpit. Throws when Cockpit refuses the report, with Cockpit's reason.
-    private static async Task<string?> Send(HttpClient http, TestSession session, CockpitSettings settings, string zipPath)
+    public static async Task Store(TestSession session, CockpitSettings settings, ITestFrameworkAdapter testFramework)
+    {
+        if (session == null)
+            throw new ArgumentNullException(nameof(session), "Session cannot be null.");
+        if (settings == null)
+            throw new ArgumentNullException(nameof(settings), "Settings cannot be null.");
+
+        var zipPath = Path.Combine(Path.GetTempPath(), $"testfuzn-report-{Guid.NewGuid():N}.zip");
+        try
+        {
+            await ResultsZip.Write(session.TestsResultsDirectory, zipPath);
+            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+            await Send(http, session, settings, zipPath, StorePath);
+            var line = "The run is not added to Test runs in Cockpit. To keep it, click Add to Test runs on its live page.";
+            testFramework.WriteMarkup(Terminal.MarkupParser.Escape(line));
+            session.Logger.LogInformation(line);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or IOException)
+        {
+            session.Logger.LogWarning($"Could not give the report to the live run in Cockpit: {ex.Message}");
+        }
+        finally
+        {
+            try
+            {
+                File.Delete(zipPath);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    private static async Task<string?> Send(HttpClient http, TestSession session, CockpitSettings settings, string zipPath, string path)
     {
         using var content = new MultipartFormDataContent();
         Add(content, "framework", "testfuzn");
+        Add(content, "runId", session.TestRunId);
         Add(content, "suite", settings.Suite);
-        Add(content, "source", settings.Source);
         Add(content, "nodeName", session.NodeName);
         Add(content, "branch", settings.Branch);
         Add(content, "commit", settings.Commit);
         Add(content, "buildNumber", settings.BuildNumber);
         Add(content, "buildUrl", settings.BuildUrl);
+        Add(content, "pullRequest", settings.PullRequest);
+        Add(content, "pullRequestTarget", settings.PullRequestTarget);
+        Add(content, "pullRequestUrl", settings.PullRequestUrl);
+        Add(content, "pullRequestTitle", settings.PullRequestTitle);
 
         await using var zip = File.OpenRead(zipPath);
         var file = new StreamContent(zip);
         file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/zip");
         content.Add(file, "file", "testfuzn-report.zip");
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, settings.Url + ImportPath) { Content = content };
+        using var request = new HttpRequestMessage(HttpMethod.Post, settings.Url + path) { Content = content };
         request.Headers.Add(CockpitSink.ApiKeyHeader, settings.ApiKey);
 
         using var response = await http.SendAsync(request);
+        if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
+            return null;
         if (response.IsSuccessStatusCode)
         {
             var reply = await response.Content.ReadFromJsonAsync<ImportReply>(JsonOptions);
@@ -120,8 +157,6 @@ internal static class ReportUploader
     }
 }
 
-// The report files of a run, without logs (they can be gigabytes) and the marker file. Used for the report that
-// --cockpit sends and for the one the cluster controller stores.
 internal static class ResultsZip
 {
     public static async Task Write(string root, string zipPath, Func<System.IO.Compression.ZipArchive, Task>? addMore = null)

@@ -167,10 +167,10 @@ public class StageTests : Test
         {
             new OneTimeLoadConfiguration(4),
             new FixedLoadConfiguration(4, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1)),
-            new GradualLoadIncreaseConfiguration(1, 4, TimeSpan.FromSeconds(1)),
+            new GradualLoadConfiguration(1, 4, TimeSpan.FromSeconds(1)),
             new FixedConcurrentLoadConfiguration(4, TimeSpan.FromSeconds(1)),
-            new GradualConcurrentLoadIncreaseConfiguration(1, 4, TimeSpan.FromSeconds(1)),
-            new RandomLoadPerSecondConfiguration(1, 4, TimeSpan.FromSeconds(1)),
+            new GradualConcurrentLoadConfiguration(1, 4, TimeSpan.FromSeconds(1)),
+            new RandomLoadConfiguration(1, 4, TimeSpan.FromSeconds(1)),
             new PauseLoadConfiguration(TimeSpan.FromSeconds(1)),
         };
 

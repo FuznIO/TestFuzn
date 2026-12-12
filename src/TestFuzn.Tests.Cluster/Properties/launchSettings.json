@@ -1,0 +1,16 @@
+{
+  "profiles": {
+    "Load_test here": {
+      "commandName": "Project",
+      "commandLineArgs": "load Fuzn.TestFuzn.Tests.Cluster.ClusterLoadTests.Load_test"
+    },
+    "Load_test live in Cockpit": {
+      "commandName": "Project",
+      "commandLineArgs": "load Fuzn.TestFuzn.Tests.Cluster.ClusterLoadTests.Load_test --mode=local-cockpit"
+    },
+    "Load_test on the cluster": {
+      "commandName": "Project",
+      "commandLineArgs": "load Fuzn.TestFuzn.Tests.Cluster.ClusterLoadTests.Load_test --mode=cluster"
+    }
+  }
+}

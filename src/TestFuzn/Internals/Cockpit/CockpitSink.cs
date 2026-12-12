@@ -7,7 +7,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Fuzn.TestFuzn.Internals.Cockpit;
 
-// --cockpit: live points while the load test runs (one per session), into one live run (each point names its test).
 // At the end the session sends the report (ReportUploader), and Cockpit links these points to the run by the
 // test run id. When the load test is done, the live run also gets its result and each scenario's result.
 // A failed send is not retried: the live chart gets a gap, and the end result comes from the report.
@@ -25,6 +24,8 @@ internal class CockpitSink : ISinkPlugin
     private bool _isLiveDisabled;
     private bool _hasWarned;
     private string? _liveUrl;
+
+    public string? LiveUrl => _liveUrl;
 
     public CockpitSink(CockpitSettings settings)
     {
@@ -134,7 +135,6 @@ internal class CockpitSink : ISinkPlugin
                 testRunId,
                 framework = "testfuzn",
                 suite,
-                source = _settings.Source,
                 branch = _settings.Branch,
                 commit = _settings.Commit,
                 buildNumber = _settings.BuildNumber,

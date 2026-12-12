@@ -184,7 +184,7 @@ internal abstract class BaseTestFuznRunnerAdapter : ITestFrameworkAdapter, IDisp
         if (!Capabilities.SupportsAnsi)
             return DefaultWidth;
 
-        var width = TerminalWriter.WindowWidth;
+        var width = TerminalWriter.WindowWidth - 1;
         if (width < MinimumWidth)
             return DefaultWidth;
 

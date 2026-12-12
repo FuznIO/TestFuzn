@@ -9,7 +9,6 @@ internal class ClusterOptions
     public string Pool { get; set; } = "default";
     public int Workers { get; set; } = 1;
     public string? PackagePath { get; set; }
-    public bool OpenBrowser { get; set; } = true;
 
     public static ClusterOptions Load(TestSession session)
     {
@@ -29,8 +28,6 @@ internal class ClusterOptions
         }
 
         options.PackagePath = settings.Get(Settings.ClusterPackagePath);
-
-        options.OpenBrowser = settings.GetSwitch(Settings.CockpitOpenBrowser) ?? true;
 
         return options;
     }

@@ -1,4 +1,4 @@
-# Runs one load test on the worker pool; the job passes or fails with it.
+# Runs one load test on the worker pool and adds the run to Test runs in Cockpit; the job passes or fails with it.
 name: load-test
 on: workflow_dispatch
 jobs:
@@ -8,10 +8,9 @@ jobs:
       TESTFUZN_COCKPIT_URL: https://cockpit.example.com
       TESTFUZN_COCKPIT_API_KEY: ${{ secrets.COCKPIT_API_KEY }}   # the project's API key; the run belongs to that project
       TESTFUZN_COCKPIT_SUITE: Load tests   # required: the suite in Cockpit that gets the run
-      TESTFUZN_COCKPIT_SOURCE: nightly     # required: Cockpit's name for the kind of run; or TestFuzn:Cockpit:Source in appsettings
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v5
         with: { dotnet-version: '10.0.x' }
       - run: dotnet build MyTests/MyTests.csproj -c Release
-      - run: dotnet MyTests/bin/Release/net10.0/MyTests.dll testfuzn MyTests.ProductLoadTests.Load_products --cluster
+      - run: dotnet MyTests/bin/Release/net10.0/MyTests.dll load MyTests.ProductLoadTests.Load_products --mode=cluster-save

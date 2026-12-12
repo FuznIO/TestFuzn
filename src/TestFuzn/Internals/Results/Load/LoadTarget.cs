@@ -12,13 +12,13 @@ internal static class LoadTarget
     // The planned iterations started per second, on average over the interval.
     public static double? PerSecond(IReadOnlyList<ILoadConfiguration>? simulations, double fromSeconds, double toSeconds)
     {
-        return Average(simulations, fromSeconds, toSeconds, s => s is FixedLoadConfiguration or GradualLoadIncreaseConfiguration, RatePiece);
+        return Average(simulations, fromSeconds, toSeconds, s => s is FixedLoadConfiguration or GradualLoadConfiguration, RatePiece);
     }
 
     // The planned iterations running at the same time, on average over the interval.
     public static double? Users(IReadOnlyList<ILoadConfiguration>? simulations, double fromSeconds, double toSeconds)
     {
-        return Average(simulations, fromSeconds, toSeconds, s => s is FixedConcurrentLoadConfiguration or GradualConcurrentLoadIncreaseConfiguration, UsersPiece);
+        return Average(simulations, fromSeconds, toSeconds, s => s is FixedConcurrentLoadConfiguration or GradualConcurrentLoadConfiguration, UsersPiece);
     }
 
     private static double? Average(IReadOnlyList<ILoadConfiguration>? simulations, double fromSeconds, double toSeconds,
@@ -61,14 +61,14 @@ internal static class LoadTarget
     private static Piece RatePiece(ILoadConfiguration simulation) => simulation switch
     {
         FixedLoadConfiguration f => new(f.Duration.TotalSeconds, f.Rate / f.Interval.TotalSeconds, f.Rate / f.Interval.TotalSeconds),
-        GradualLoadIncreaseConfiguration g => new(g.Duration.TotalSeconds, g.StartRate, g.EndRate),
+        GradualLoadConfiguration g => new(g.Duration.TotalSeconds, g.StartRate, g.EndRate),
         _ => Unset(simulation)
     };
 
     private static Piece UsersPiece(ILoadConfiguration simulation) => simulation switch
     {
         FixedConcurrentLoadConfiguration c when c.Duration > TimeSpan.Zero => new(c.Duration.TotalSeconds, c.FixedCount, c.FixedCount),
-        GradualConcurrentLoadIncreaseConfiguration c => new(c.Duration.TotalSeconds, c.StartCount, c.EndCount),
+        GradualConcurrentLoadConfiguration c => new(c.Duration.TotalSeconds, c.StartCount, c.EndCount),
         _ => Unset(simulation)
     };
 
@@ -77,11 +77,11 @@ internal static class LoadTarget
     {
         PauseLoadConfiguration p => new(p.Duration.TotalSeconds, 0, 0),
         FixedLoadConfiguration f => new(f.Duration.TotalSeconds, null, null),
-        GradualLoadIncreaseConfiguration g => new(g.Duration.TotalSeconds, null, null),
+        GradualLoadConfiguration g => new(g.Duration.TotalSeconds, null, null),
         FixedConcurrentLoadConfiguration c when c.Duration > TimeSpan.Zero => new(c.Duration.TotalSeconds, null, null),
         FixedConcurrentLoadConfiguration => new(double.PositiveInfinity, null, null),
-        GradualConcurrentLoadIncreaseConfiguration c => new(c.Duration.TotalSeconds, null, null),
-        RandomLoadPerSecondConfiguration r => new(r.Duration.TotalSeconds, null, null),
+        GradualConcurrentLoadConfiguration c => new(c.Duration.TotalSeconds, null, null),
+        RandomLoadConfiguration r => new(r.Duration.TotalSeconds, null, null),
         _ => new(0, null, null)
     };
 }

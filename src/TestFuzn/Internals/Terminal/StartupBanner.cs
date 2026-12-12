@@ -4,7 +4,7 @@ internal static class StartupBanner
 {
     public const int Height = 1;
 
-    private const string LabelStyle = "bold #ff9d3d";
+    private const string LabelStyle = BrandColors.AccentStyle;
     private const string SubjectStyle = "bold";
 
     public static IReadOnlyList<RenderedLine> Render(string label, string subject, ColorMode colorMode)

@@ -29,7 +29,6 @@ public class SettingsReaderTests : Test
                     Assert.AreEqual("variable", settings.Get(Settings.ResultsDirectory));
                     Assert.AreEqual("node", settings.Get(Settings.TagsFilterInclude));
                     Assert.AreEqual("base", settings.Get(Settings.CockpitSuite));
-                    Assert.IsNull(settings.Get(Settings.CockpitSource));
                 }
                 finally
                 {

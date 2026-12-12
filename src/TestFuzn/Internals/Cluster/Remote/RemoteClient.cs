@@ -1,4 +1,5 @@
 using System.Reflection;
+using Fuzn.TestFuzn.Internals.Terminal;
 using Fuzn.TestFuzn.Internals.Cluster.Protocol;
 using Fuzn.TestFuzn.Internals;
 using Fuzn.TestFuzn.Internals.Cluster;
@@ -10,8 +11,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Fuzn.TestFuzn.Internals.Cluster.Remote;
 
-// The laptop or pipeline side of --cluster: upload the build to Cockpit once, hand the run to the pool, then
-// wait for its end and print the summary. Everything else about the run is in Cockpit.
 internal sealed class RemoteClient
 {
     private static readonly TimeSpan ControllerJobPoll = TimeSpan.FromSeconds(1);
@@ -43,6 +42,15 @@ internal sealed class RemoteClient
         var runId = Guid.NewGuid().ToString("N").Substring(0, 8);
         var job = CreateJob(runId, builds);
         var liveUrl = await SubmitJob(cockpit, job, cancellationToken);
+        if (_session.Mode.IsDetach)
+        {
+            Write($"Run [bold]{runId}[/] is sent to pool \"{_options.Pool}\" ({_options.Workers} worker{(_options.Workers == 1 ? "" : "s")}). It runs on the workers: you can close this terminal.");
+            Write(_session.Mode.IsSave
+                ? "Follow or stop it on the live page in Cockpit. It is added to Test runs when it ends."
+                : "Follow or stop it on the live page in Cockpit. It is not added to Test runs: to keep it, click Add to Test runs on the live page.");
+            _state.TestResult.Status = TestStatus.Passed;
+            return false;
+        }
 
         Write($"Run [bold]{runId}[/] started on pool \"{_options.Pool}\" ({_options.Workers} worker{(_options.Workers == 1 ? "" : "s")}).");
 
@@ -116,7 +124,7 @@ internal sealed class RemoteClient
             throw new InvalidOperationException($"The cluster package path '{packagePath}' has no {entryAssembly}.");
 
         if (File.GetLastWriteTimeUtc(packaged) < File.GetLastWriteTimeUtc(Path.Combine(ownDirectory, entryAssembly)))
-            Write("[yellow]PackagePath is older than your build. Did you forget to publish?[/]");
+            Write("[" + BrandColors.WarningStyle + "]PackagePath is older than your build. Did you forget to publish?[/]");
 
         return packagePath;
     }
@@ -163,11 +171,15 @@ internal sealed class RemoteClient
             Seed = Random.Shared.Next(),
             Entry = entry,
             Suite = cockpit.Suite,
-            Source = cockpit.Source,
             Branch = cockpit.Branch,
             Commit = cockpit.Commit,
             BuildNumber = cockpit.BuildNumber,
-            BuildUrl = cockpit.BuildUrl
+            BuildUrl = cockpit.BuildUrl,
+            PullRequest = cockpit.PullRequest,
+            PullRequestTarget = cockpit.PullRequestTarget,
+            PullRequestUrl = cockpit.PullRequestUrl,
+            PullRequestTitle = cockpit.PullRequestTitle,
+            Save = _session.Mode.IsSave
         };
     }
 
@@ -181,11 +193,8 @@ internal sealed class RemoteClient
             liveUrl = reply.LiveUrl;
         if (liveUrl != null)
             Write($"Live: {liveUrl}");
-        if (LivePageOpener.ShouldOpen(_options.OpenBrowser, liveUrl, new EnvironmentWrapper()))
-        {
-            var error = LivePageOpener.TryOpen(liveUrl!);
-            Write(error == null ? "Opened the live page in your browser." : $"[yellow]Could not open the browser: {Fuzn.TestFuzn.Internals.Terminal.MarkupParser.Escape(error)}[/]");
-        }
+        if (_session.Mode.IsDetach)
+            return liveUrl;
 
         int? shownPosition = null;
         try

@@ -40,11 +40,11 @@ internal class ProducerManager
             ILoadHandler handler = loadSimulation switch
             {
                 OneTimeLoadConfiguration oneTimeLoad => new OneTimeLoadHandler(oneTimeLoad, scenario, _testExecutionState),
-                GradualConcurrentLoadIncreaseConfiguration gradualConcurrent => new GradualConcurrentLoadIncreaseHandler(gradualConcurrent, scenario, _testExecutionState),
+                GradualConcurrentLoadConfiguration gradualConcurrent => new GradualConcurrentLoadHandler(gradualConcurrent, scenario, _testExecutionState),
                 FixedConcurrentLoadConfiguration fixedConcurrent => new FixedConcurrentLoadHandler(fixedConcurrent, scenario, _testExecutionState),
                 FixedLoadConfiguration fixedLoad => new FixedLoadHandler(fixedLoad, scenario, _testExecutionState),
-                RandomLoadPerSecondConfiguration randomLoadPerSecond => new RandomLoadPerSecondHandler(randomLoadPerSecond, scenario, _testExecutionState),
-                GradualLoadIncreaseConfiguration gradualLoadIncrease => new GradualLoadIncreaseHandler(gradualLoadIncrease, scenario, _testExecutionState),
+                RandomLoadConfiguration randomLoad => new RandomLoadHandler(randomLoad, scenario, _testExecutionState),
+                GradualLoadConfiguration gradualLoad => new GradualLoadHandler(gradualLoad, scenario, _testExecutionState),
                 PauseLoadConfiguration pauseLoad => new PauseLoadHandler(pauseLoad, _testExecutionState),
                 _ => throw new NotSupportedException($"Load simulation type {loadSimulation.GetType().Name} is not supported."),
             };

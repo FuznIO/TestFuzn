@@ -9,7 +9,7 @@ TestFuzn supports two types of environments and node-specific overrides. Environ
 The **target environment** represents the system under test (e.g., dev, staging, production).
 
 Set via (the first one found wins):
-- Command line: `--target-environment=<value>` (`dotnet test`, the test exe, or after `testfuzn <test name>`)
+- Command line: `--target-environment=<value>` (`dotnet test`, the test exe, or after `load <test name>`)
 - Environment variable: `TESTFUZN_TARGET_ENVIRONMENT`
 - `TestFuzn:TargetEnvironment` in your node file or in `appsettings.json`
 
@@ -49,7 +49,7 @@ See [Filtering Tests](filtering.md) for more on `[Tags]`, `[Skip]`, and other te
 The **execution environment** represents where the tests are running (e.g., your laptop, a CI server, a cloud agent).
 
 Set via (the first one found wins):
-- Command line: `--execution-environment=<value>` (`dotnet test`, the test exe, or after `testfuzn <test name>`)
+- Command line: `--execution-environment=<value>` (`dotnet test`, the test exe, or after `load <test name>`)
 - Environment variable: `TESTFUZN_EXECUTION_ENVIRONMENT`
 - `TestFuzn:ExecutionEnvironment` in your node file or in `appsettings.json`
 

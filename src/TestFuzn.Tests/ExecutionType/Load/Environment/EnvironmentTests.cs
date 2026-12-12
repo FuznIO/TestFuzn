@@ -31,7 +31,7 @@ public class EnvironmentTests : Test
                 if (context.Info.TargetEnvironment == "")
                     simulations.OneTimeLoad(10);
                 else if (context.Info.TargetEnvironment == "test")
-                    simulations.GradualLoadIncrease(10, 100, TimeSpan.FromSeconds(20));
+                    simulations.GradualLoad(10, 100, TimeSpan.FromSeconds(20));
             })
             .Load().AssertWhenDone((context, stats) =>
             {

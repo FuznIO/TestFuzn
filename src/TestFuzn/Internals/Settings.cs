@@ -2,10 +2,8 @@ using Microsoft.Extensions.Configuration;
 
 namespace Fuzn.TestFuzn.Internals;
 
-// A switch (IsSwitch) is on with the bare flag (--cockpit) or true, off with false.
-internal sealed record Setting(string Flag, string Variable, string Key, bool IsSwitch = false);
+internal sealed record Setting(string Option, string Variable, string Key, bool IsSwitch = false);
 
-// Every TestFuzn setting, with its flag (--name=value), variable and appsettings key.
 internal static class Settings
 {
     public static readonly Setting TargetEnvironment = new("target-environment", "TESTFUZN_TARGET_ENVIRONMENT", "TestFuzn:TargetEnvironment");
@@ -14,13 +12,10 @@ internal static class Settings
     public static readonly Setting TagsFilterExclude = new("tags-filter-exclude", "TESTFUZN_TAGS_FILTER_EXCLUDE", "TestFuzn:TagsFilterExclude");
     public static readonly Setting ResultsDirectory = new("results-directory", "TESTFUZN_RESULTS_DIRECTORY", "TestFuzn:ResultsDirectory");
     public static readonly Setting KeepLastNRuns = new("keep-last-n-runs", "TESTFUZN_KEEP_LAST_N_RUNS", "TestFuzn:KeepLastNRuns");
-    public static readonly Setting CockpitEnabled = new("cockpit", "TESTFUZN_COCKPIT_ENABLED", "TestFuzn:Cockpit:Enabled", IsSwitch: true);
     public static readonly Setting CockpitUrl = new("cockpit-url", "TESTFUZN_COCKPIT_URL", "TestFuzn:Cockpit:Url");
     public static readonly Setting CockpitApiKey = new("cockpit-api-key", "TESTFUZN_COCKPIT_API_KEY", "TestFuzn:Cockpit:ApiKey");
     public static readonly Setting CockpitSuite = new("cockpit-suite", "TESTFUZN_COCKPIT_SUITE", "TestFuzn:Cockpit:Suite");
-    public static readonly Setting CockpitSource = new("cockpit-source", "TESTFUZN_COCKPIT_SOURCE", "TestFuzn:Cockpit:Source");
-    public static readonly Setting CockpitOpenBrowser = new("cockpit-open-browser", "TESTFUZN_COCKPIT_OPEN_BROWSER", "TestFuzn:Cockpit:OpenBrowser", IsSwitch: true);
-    public static readonly Setting ClusterEnabled = new("cluster", "TESTFUZN_CLUSTER_ENABLED", "TestFuzn:Cluster:Enabled", IsSwitch: true);
+    public static readonly Setting CockpitSendResults = new("cockpit-send-results", "TESTFUZN_COCKPIT_SEND_RESULTS", "TestFuzn:Cockpit:SendResults", IsSwitch: true);
     public static readonly Setting ClusterPool = new("cluster-pool", "TESTFUZN_CLUSTER_POOL", "TestFuzn:Cluster:Pool");
     public static readonly Setting ClusterWorkers = new("cluster-workers", "TESTFUZN_CLUSTER_WORKERS", "TestFuzn:Cluster:Workers");
     public static readonly Setting ClusterPackagePath = new("cluster-package-path", "TESTFUZN_CLUSTER_PACKAGE_PATH", "TestFuzn:Cluster:PackagePath");
@@ -28,17 +23,20 @@ internal static class Settings
     public static readonly Setting[] All =
     [
         TargetEnvironment, ExecutionEnvironment, TagsFilterInclude, TagsFilterExclude, ResultsDirectory, KeepLastNRuns,
-        CockpitEnabled, CockpitUrl, CockpitApiKey, CockpitSuite, CockpitSource, CockpitOpenBrowser,
-        ClusterEnabled, ClusterPool, ClusterWorkers, ClusterPackagePath
+        CockpitUrl, CockpitApiKey, CockpitSuite, CockpitSendResults,
+        ClusterPool, ClusterWorkers, ClusterPackagePath
     ];
+
+    public const string ModeOption = "mode";
+
+    public const string ModeUsage = "--mode is for a load run. It runs one load test: load <test name> --mode=<mode>.";
 
     public static string WhereToSet(Setting setting)
     {
-        return $"--{setting.Flag}, {setting.Variable}, or {setting.Key} in appsettings";
+        return $"--{setting.Option}, {setting.Variable}, or {setting.Key} in appsettings";
     }
 }
 
-// A flag wins, then a variable, then appsettings. The node file loads last, so it wins over the other files.
 internal sealed class SettingsReader
 {
     private readonly Dictionary<string, string>? _args;
@@ -57,8 +55,8 @@ internal sealed class SettingsReader
 
     public string? Get(Setting setting)
     {
-        if (_args != null && _args.TryGetValue(setting.Flag, out var flag) && !string.IsNullOrWhiteSpace(flag))
-            return flag.Trim();
+        if (_args != null && _args.TryGetValue(setting.Option, out var option) && !string.IsNullOrWhiteSpace(option))
+            return option.Trim();
 
         var variable = _environment.GetEnvironmentVariable(setting.Variable);
         if (!string.IsNullOrWhiteSpace(variable))
@@ -82,7 +80,6 @@ internal sealed class SettingsReader
         return string.Join(",", items);
     }
 
-    // A switch: null when not set anywhere; the bare flag reads as true.
     public bool? GetSwitch(Setting setting)
     {
         var value = Get(setting);
@@ -91,7 +88,15 @@ internal sealed class SettingsReader
         if (bool.TryParse(value, out var on))
             return on;
 
-        throw new InvalidOperationException($"--{setting.Flag} takes true or false, it is '{value}' ({Settings.WhereToSet(setting)}).");
+        throw new InvalidOperationException($"--{setting.Option} takes true or false, it is '{value}' ({Settings.WhereToSet(setting)}).");
+    }
+
+    public RunMode? GetMode()
+    {
+        if (_args == null || !_args.TryGetValue(Settings.ModeOption, out var value))
+            return null;
+
+        return RunMode.Parse(value);
     }
 
     // The two environments pick which appsettings files load, so they come only from appsettings.json and the

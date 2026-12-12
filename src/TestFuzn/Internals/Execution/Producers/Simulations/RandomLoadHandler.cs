@@ -3,14 +3,14 @@ using Fuzn.TestFuzn.Internals.State;
 
 namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 
-internal class RandomLoadPerSecondHandler : ILoadHandler
+internal class RandomLoadHandler : ILoadHandler
 {
-    private readonly RandomLoadPerSecondConfiguration _configuration;
+    private readonly RandomLoadConfiguration _configuration;
     private readonly Scenario _scenario;
     private readonly TestExecutionState _testExecutionState;
 
-    public RandomLoadPerSecondHandler(
-        RandomLoadPerSecondConfiguration configuration,
+    public RandomLoadHandler(
+        RandomLoadConfiguration configuration,
         Scenario scenario,
         TestExecutionState testExecutionState)
     {
@@ -35,7 +35,7 @@ internal class RandomLoadPerSecondHandler : ILoadHandler
             _testExecutionState);
     }
 
-    internal static IEnumerable<TimeSpan> StartTimes(RandomLoadPerSecondConfiguration configuration, Random random)
+    internal static IEnumerable<TimeSpan> StartTimes(RandomLoadConfiguration configuration, Random random)
     {
         if (configuration.MaxRate <= 0)
             yield break;

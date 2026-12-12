@@ -9,14 +9,14 @@ public class StartupBannerTests : Test
     private const string Label = "Running test:";
     private const string Subject = "Fuzn.Shop.Tests.CheckoutTests.Verify_checkout";
 
-    private const string TrueColorLabelStart = AnsiCodes.Csi + "1;38;2;255;157;61m";
-    private const string Colors16LabelStart = AnsiCodes.Csi + "1;93m";
+    private const string TrueColorLabelStart = AnsiCodes.Csi + "1;38;2;59;130;246m";
+    private const string Colors16LabelStart = AnsiCodes.Csi + "1;36m";
 
     [Test]
     public async Task Verify_banner_golden_lines_per_color_mode()
     {
         await Scenario()
-            .Step("TrueColor: the single line carries the label in the warm accent and the subject bold", context =>
+            .Step("TrueColor: the single line carries the label in the brand accent and the subject bold", context =>
             {
                 var lines = StartupBanner.Render(Label, Subject, ColorMode.TrueColor);
 
@@ -24,7 +24,7 @@ public class StartupBannerTests : Test
                 Assert.AreEqual(TrueColorLabelStart + Label + AnsiCodes.Reset + " " + AnsiCodes.Bold + Subject + AnsiCodes.Reset, lines[0].Text);
                 Assert.AreEqual(Label.Length + 1 + Subject.Length, lines[0].Width);
             })
-            .Step("Colors16 downgrades the label accent to bright yellow, the rest as in TrueColor", context =>
+            .Step("Colors16 downgrades the label accent to dark cyan, the rest as in TrueColor", context =>
             {
                 var lines = StartupBanner.Render(Label, Subject, ColorMode.Colors16);
 

@@ -54,11 +54,16 @@ internal class ControllerJob
     public RunEntry Entry { get; set; } = new();
 
     public string? Suite { get; set; }
-    public string? Source { get; set; }
     public string? Branch { get; set; }
     public string? Commit { get; set; }
     public string? BuildNumber { get; set; }
     public string? BuildUrl { get; set; }
+    public string? PullRequest { get; set; }
+    public string? PullRequestTarget { get; set; }
+    public string? PullRequestUrl { get; set; }
+    public string? PullRequestTitle { get; set; }
+
+    public bool Save { get; set; }
 
     public string? ControllerWorkerId { get; set; }
 

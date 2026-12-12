@@ -1,4 +1,5 @@
 using System.Text;
+using Fuzn.TestFuzn.Internals.Terminal;
 using Fuzn.TestFuzn.ConsoleOutput;
 using Fuzn.TestFuzn.Internals.State;
 using Fuzn.TestFuzn.Contracts.Results.Load;
@@ -235,20 +236,20 @@ internal class ConsoleWriter
 
         var elapsed = _testExecutionState.TestRunDuration().ToString(@"hh\:mm\:ss\:ff");
 
-        testFramework.WriteMarkup($"[bold]Total elapsed Time:[/] [yellow]{elapsed}[/]");
+        testFramework.WriteMarkup($"[bold]Total elapsed Time:[/] {elapsed}");
         if (_testExecutionState.IsConsumingCompleted || _testExecutionState.ExecutionStatus == ExecutionStatus.Stopped)
         {
             if (_testExecutionState.ExecutionStatus == ExecutionStatus.Stopped)
             {
                 var stoppedReason = _testExecutionState.ExecutionStoppedReason;
                 if (stoppedReason == null)
-                    testFramework.WriteMarkup("[red]Status: Stopped[/]\r\n");
+                    testFramework.WriteMarkup("[" + BrandColors.FailStyle + "]Status: Stopped[/]\r\n");
                 else
-                    testFramework.WriteMarkup($"[red]Status: Stopped, reason: {stoppedReason.Message}[/]\r\n");
+                    testFramework.WriteMarkup($"[{BrandColors.FailStyle}]Status: Stopped, reason: {stoppedReason.Message}[/]\r\n");
             }
             else
             {
-                testFramework.WriteMarkup("[green]Status: Completed successfully.[/]\r\n");
+                testFramework.WriteMarkup("[" + BrandColors.PassStyle + "]Status: Completed successfully.[/]\r\n");
             }
         }
 
@@ -527,25 +528,25 @@ internal class ConsoleWriter
 
             if (loadResult.AssertWhileWarmingUpException != null)
             {
-                assertionSection.AppendLine("[red]Assert exceptions:[/]");
+                assertionSection.AppendLine("[" + BrandColors.FailStyle + "]Assert exceptions:[/]");
 
-                assertionSection.AppendLine($"  [red]{loadResult.AssertWhileWarmingUpException.Message}[/]");
+                assertionSection.AppendLine($"  [{BrandColors.FailStyle}]{loadResult.AssertWhileWarmingUpException.Message}[/]");
             }
 
             if (loadResult.AssertWhileRunningException != null)
             {
                 if (assertionSection.Length == 0)
-                    assertionSection.AppendLine("[red]Assert exceptions:[/]");
+                    assertionSection.AppendLine("[" + BrandColors.FailStyle + "]Assert exceptions:[/]");
 
-                assertionSection.AppendLine($"  [red]{loadResult.AssertWhileRunningException.Message}[/]");
+                assertionSection.AppendLine($"  [{BrandColors.FailStyle}]{loadResult.AssertWhileRunningException.Message}[/]");
             }
 
             if (loadResult.AssertWhenDoneException != null)
             {
                 if (assertionSection.Length == 0)
-                    assertionSection.AppendLine("[red]Assert exceptions:[/]");
+                    assertionSection.AppendLine("[" + BrandColors.FailStyle + "]Assert exceptions:[/]");
 
-                assertionSection.AppendLine($"  [red]{loadResult.AssertWhenDoneException.Message}[/]");
+                assertionSection.AppendLine($"  [{BrandColors.FailStyle}]{loadResult.AssertWhenDoneException.Message}[/]");
             }
 
             if (assertionSection.Length > 0)
@@ -562,10 +563,10 @@ internal class ConsoleWriter
                 if (stepResult.Errors?.Count > 0)
                 {
                     if (errorSection.Length == 0)
-                        errorSection.AppendLine("[red]Errors by Step:[/]");
-                    errorSection.AppendLine($"[red]{step.Name}:[/]");
+                        errorSection.AppendLine("[" + BrandColors.FailStyle + "]Errors by Step:[/]");
+                    errorSection.AppendLine($"[{BrandColors.FailStyle}]{step.Name}:[/]");
                     foreach (var error in stepResult.Errors)
-                        errorSection.AppendLine($"  [red]{Fuzn.TestFuzn.Internals.Terminal.MarkupParser.Escape(string.IsNullOrEmpty(error.Value.Message) ? error.Key : error.Value.Message)} (Count: {error.Value.Count})[/]");
+                        errorSection.AppendLine($"  [{BrandColors.FailStyle}]{Fuzn.TestFuzn.Internals.Terminal.MarkupParser.Escape(string.IsNullOrEmpty(error.Value.Message) ? error.Key : error.Value.Message)} (Count: {error.Value.Count})[/]");
                 }
             }
             if (errorSection.Length > 0)

@@ -30,14 +30,14 @@ Configuration is loaded from `appsettings.json` in your test project directory. 
 
 ## TestFuzn Settings
 
-TestFuzn settings work in every run: `dotnet test`, Test Explorer, the test exe and the [TestFuzn runner](test-runners.md) (`testfuzn <test name>`). Every setting has a flag, a variable and an appsettings key. It can come from four places. The first one found wins:
+TestFuzn settings work in every run: `dotnet test`, Test Explorer, the test exe and a [load run](test-runners.md) (`load <test name>`). Every setting has an option, a variable and an appsettings key. It can come from four places. The first one found wins:
 
-1. A flag, e.g. `--target-environment=staging`. Flags work in `dotnet test` (`dotnet test --target-environment=staging`), with the test exe, and after `testfuzn <test name>`. `dotnet test --help` lists them. Test Explorer in an IDE passes no flags: use appsettings there. `dotnet test` gives the flags to every test project it runs, and a project without TestFuzn rejects them as unknown, so run it on the TestFuzn project or use variables. A flag never picks the runner.
+1. An option on the command line, e.g. `--target-environment=staging`. Options work in `dotnet test` (`dotnet test --target-environment=staging`), with the test exe, and after `load <test name>`. `dotnet test --help` lists them. Test Explorer in an IDE passes no options: use appsettings there. `dotnet test` gives the options to every test project it runs, and a project without TestFuzn rejects them as unknown, so run it on the TestFuzn project or use variables. An option never picks the runner.
 2. A variable, e.g. `TESTFUZN_TARGET_ENVIRONMENT`.
 3. Your node file, `appsettings.node-{node name}.json`. It loads last, so it wins over the other files.
 4. The other appsettings files, e.g. `"TestFuzn": { "TargetEnvironment": "staging" }`.
 
-| Setting | Flag | Variable | appsettings key |
+| Setting | Option | Variable | appsettings key |
 |---------|------|----------|-----------------|
 | Target environment | `--target-environment` | `TESTFUZN_TARGET_ENVIRONMENT` | `TestFuzn:TargetEnvironment` |
 | Execution environment | `--execution-environment` | `TESTFUZN_EXECUTION_ENVIRONMENT` | `TestFuzn:ExecutionEnvironment` |
@@ -45,20 +45,19 @@ TestFuzn settings work in every run: `dotnet test`, Test Explorer, the test exe 
 | Tags to exclude | `--tags-filter-exclude` | `TESTFUZN_TAGS_FILTER_EXCLUDE` | `TestFuzn:TagsFilterExclude` |
 | Results folder | `--results-directory` | `TESTFUZN_RESULTS_DIRECTORY` | `TestFuzn:ResultsDirectory` |
 | Result folders to keep | `--keep-last-n-runs` | `TESTFUZN_KEEP_LAST_N_RUNS` | `TestFuzn:KeepLastNRuns` |
-| Send to Cockpit (a switch, see [Cockpit](cockpit.md)) | `--cockpit` | `TESTFUZN_COCKPIT_ENABLED` | `TestFuzn:Cockpit:Enabled` |
 | Cockpit URL | `--cockpit-url` | `TESTFUZN_COCKPIT_URL` | `TestFuzn:Cockpit:Url` |
 | Cockpit API key | `--cockpit-api-key` | `TESTFUZN_COCKPIT_API_KEY` | `TestFuzn:Cockpit:ApiKey` |
 | Cockpit suite | `--cockpit-suite` | `TESTFUZN_COCKPIT_SUITE` | `TestFuzn:Cockpit:Suite` |
-| Cockpit source | `--cockpit-source` | `TESTFUZN_COCKPIT_SOURCE` | `TestFuzn:Cockpit:Source` |
-| Open the live page in the browser (a switch, default `true`, never in CI) | `--cockpit-open-browser` | `TESTFUZN_COCKPIT_OPEN_BROWSER` | `TestFuzn:Cockpit:OpenBrowser` |
-| Run on the cluster (a switch, see [Cluster Runs](cluster-runs.md)) | `--cluster` | `TESTFUZN_CLUSTER_ENABLED` | `TestFuzn:Cluster:Enabled` |
+| Send the results to Cockpit after a test run (a switch, see [Cockpit](cockpit.md)) | `--cockpit-send-results` | `TESTFUZN_COCKPIT_SEND_RESULTS` | `TestFuzn:Cockpit:SendResults` |
 | Cluster pool | `--cluster-pool` | `TESTFUZN_CLUSTER_POOL` | `TestFuzn:Cluster:Pool` |
 | Cluster workers | `--cluster-workers` | `TESTFUZN_CLUSTER_WORKERS` | `TestFuzn:Cluster:Workers` |
 | Cluster package path | `--cluster-package-path` | `TESTFUZN_CLUSTER_PACKAGE_PATH` | `TestFuzn:Cluster:PackagePath` |
 
-A switch is on with the bare flag (`--cockpit`) or `=true`, and off with `=false`. In a variable or appsettings, use `true` or `false`. Other flags take a value after `=`, e.g. `--cluster-pool=docker`.
+A switch is on with the bare option (`--cockpit-send-results`) or `=true`, and off with `=false`. In a variable or appsettings, use `true` or `false`. Other options take a value after `=`, e.g. `--cluster-pool=docker`.
 
-Under `dotnet test` and the test exe without `testfuzn`, `--results-directory` is MSTest's own option. TestFuzn's results folder then comes from `TESTFUZN_RESULTS_DIRECTORY` or `TestFuzn:ResultsDirectory`.
+One option is not a setting: `--mode`. It says where a load run runs and what goes to Cockpit, e.g. `--mode=cluster-save`. It exists only on the command line, after `load <test name>`, so no file and no variable can start a live or cluster run. Under `dotnet test` and the test exe without `load`, it stops the run with a message. See [Cockpit](cockpit.md#modes) and [Cluster Runs](cluster-runs.md).
+
+Under `dotnet test` and the test exe without `load`, `--results-directory` is MSTest's own option. TestFuzn's results folder then comes from `TESTFUZN_RESULTS_DIRECTORY` or `TestFuzn:ResultsDirectory`.
 
 Tags take a comma-separated list (`"smoke,api"`) or a JSON array (`["smoke", "api"]`).
 
@@ -66,9 +65,9 @@ The target and execution environment pick which appsettings files load (see [Env
 
 Some advice:
 - **In the IDE:** `appsettings.json` for the project, your node file for you. Each test project has its own files, so each can run against its own environment, in Rider too.
-- **Cockpit and cluster:** put `Enabled` in your node file, e.g. `{ "TestFuzn": { "Cockpit": { "Enabled": true } } }` in `appsettings.node-MYLAPTOP.json`. In `appsettings.json` every run of every developer would send.
+- **Cockpit and cluster:** put the connection and the cluster setup (`Cockpit:Url`, `Cockpit:Suite`, `Cluster:Pool`, `Cluster:Workers`) in `appsettings.json`, for the whole team. They start nothing. `Cockpit:SendResults` sends the results of test runs: in `appsettings.json` for every node, also a pipeline's, or in your node file for you only.
 - **API key:** in CI, take it from a secret. Do not commit a node file that holds a key.
-- **runsettings:** it still works, because it sets variables. A variable wins over your files, so a runsettings file shared by all projects overrides every project's `appsettings.json`.
+- **runsettings:** you do not need it. It still works, because it sets variables. A variable wins over your files, so a runsettings file shared by all projects overrides every project's `appsettings.json`. Rider takes one runsettings file for the whole solution, so appsettings is the better place.
 
 Copy all the files to the output folder, so a new node file needs no project change:
 

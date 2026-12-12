@@ -1,77 +1,102 @@
 # Test Runners
 
-TestFuzn tests can run under two runners. The same test code works under both. TestFuzn settings work in every run. The first word `testfuzn` picks TestFuzn's own runner: one test, with live output in the terminal. Without it, the MSTest runner runs the tests.
+TestFuzn tests run with MSTest: in Test Explorer, with `dotnet test`, or with the test exe. That is a test run, and it is the normal way to run them.
+
+There is a second way, for one load test at a time: a load run. It starts with the word `load` and shows live output in the terminal. The same test code works in both, and TestFuzn settings work in both.
 
 | How the tests start | Runner |
 |---|---|
 | `dotnet test`, or Test Explorer in an IDE | **MSTest**: no console output while a test runs |
-| The test exe with no arguments, or with arguments that do not start with the word `testfuzn`, e.g. `--filter`, `--report-trx`, `--list-tests`, `--target-environment=staging` | **MSTest** |
-| The test exe with `testfuzn` as the first argument: `MyTests.exe testfuzn MyTests.Checkout.Peak` | **TestFuzn**: one test, with a live view while a load test runs |
+| The test exe with no arguments, or with arguments that do not start with the word `load`, e.g. `--tags-filter-include=smoke`, `--target-environment=staging` | **MSTest** |
+| The test exe with `load` as the first argument: `MyTests.exe load MyTests.Checkout.Peak` | **Load run**: one test, with a live view while a load test runs |
 
-Only the first argument picks the runner. Flags, variables, runsettings and appsettings never do. The exe with no arguments runs all tests with MSTest.
-
-In short: run tests in your IDE or with `dotnet test` as usual. Put `testfuzn <test name>` after the exe to watch one test in the terminal.
+In short: run tests in your IDE or with `dotnet test` as usual. Put `load <test name>` after the exe to watch one test in the terminal.
 
 ---
 
-## Setup
+## Test runs with MSTest
 
-There is nothing to set up. `Fuzn.TestFuzn.Adapters.MSTest` adds an entry point to the test project. It calls `TestFuznHost.Run(args)`, which finds your `Startup` class and picks the runner as above.
+```bash
+# All tests
+dotnet test
 
-### Your own Main
+# With a TestFuzn option
+dotnet test --target-environment=staging
 
-To run code around the test run, or to pick the startup class yourself, turn off the added entry point in the test project:
-
-```xml
-<TestFuznGenerateEntryPoint>false</TestFuznGenerateEntryPoint>
+# The built test exe: the same run, with no SDK and no rebuild
+MyProject.Tests.exe
+MyProject.Tests.exe --tags-filter-include=smoke
 ```
 
-Then add a `Program.cs`:
-
-```csharp
-using Fuzn.TestFuzn;
-
-namespace MyProject.Tests;
-
-internal static class Program
-{
-    public static Task<int> Main(string[] args) => TestFuznHost.Run<Startup>(args);
-}
-```
-
-A test project with more than one `IStartup` class needs this, because `TestFuznHost.Run(args)` cannot pick one.
+- Standard tests and load tests run together. A load test here is one more test: it passes or fails on its assertions.
+- There is no live view. The summary of a load test goes to MSTest's test output as plain tables.
+- TestFuzn options work here, e.g. `--target-environment=staging`; see [TestFuzn Settings](configuration.md#testfuzn-settings). To run a part of the tests, use tags; see [Filtering Tests](filtering.md). Test Explorer passes no options: use `appsettings.json` or variables there.
+- Reports are written to the `TestFuznResults` folder next to the test assembly; see [Test Reports](test-reports.md).
+- To send the results to Cockpit, set `TestFuzn:Cockpit:SendResults`, or use `cockpit upload` in a pipeline; see [Cockpit](cockpit.md).
 
 ---
 
-## Running
+## Load runs
+
+A load run is for a load test that you want to watch, or that is too heavy to run with the other tests.
 
 ```bash
 # One test, by its full name: Namespace.Class.Method
-MyProject.Tests.exe testfuzn MyProject.Tests.ProductLoadTests.Load_products_endpoint
+MyProject.Tests.exe load MyProject.Tests.ProductLoadTests.Load_products_endpoint
 
 # The same with dotnet run
-dotnet run --project MyProject.Tests -- testfuzn MyProject.Tests.ProductLoadTests.Load_products_endpoint
+dotnet run --project MyProject.Tests -- load MyProject.Tests.ProductLoadTests.Load_products_endpoint
+
+# One test, by a part of its name that matches only that test
+MyProject.Tests.exe load Load_products
+
+# A menu to pick the test from
+MyProject.Tests.exe load
 
 # The full name of every test, one per line
-MyProject.Tests.exe testfuzn list
+MyProject.Tests.exe load list
+
+# Only the tests whose name contains the text. * matches any text
+MyProject.Tests.exe load list products
+MyProject.Tests.exe load list *LoadTests.Load_*
 
 # The help: usage and every option
-MyProject.Tests.exe testfuzn --help
+MyProject.Tests.exe load --help
 ```
 
-- `testfuzn` runs one test. A load test shows the live view in the terminal. A standard test runs as normal.
+- `load` runs one test. A load test shows the live view in the terminal. A standard test runs as normal, when no mode with Cockpit is given.
 - The built executable needs no SDK and no rebuild, which suits containers and CI.
-- No test name, two names, or a name that is not found: the runner exits with code 1 and tells you to use `testfuzn list`.
-- Options come after the name, e.g. `testfuzn MyTests.Checkout.Peak --target-environment=staging --cockpit`. They are the same options as under MSTest; see [TestFuzn Settings](configuration.md#testfuzn-settings).
-- Cluster workers start the exe with their own internal flags. You never use them.
+- The test name can be a part of the name. Case does not matter. With a `*`, the whole name must match, and `*` is any text. A full name, or a method name that only one test has, always wins.
+- No test name, or a part that matches more than one test: a menu shows the tests to pick from. Arrow keys move, typing filters, Enter picks, Esc quits.
+- No `--mode`: a menu shows the modes to pick from, with the cursor on `local`.
+- Without a real terminal (CI, a log file) there are no menus. A missing or unclear name prints the matches or the usage and exits with code 1. A missing `--mode` is `local`.
+- Two names, or a name that matches no test: the run exits with code 1 and tells you to use `load list`.
+- Options come after the name, e.g. `load MyTests.Checkout.Peak --target-environment=staging`. They are the same options as in a test run; see [TestFuzn Settings](configuration.md#testfuzn-settings).
+- One option works only here: `--mode`. It says where the load runs and what goes to Cockpit, e.g. `--mode=local-cockpit` shows the load test live in Cockpit too, and `--mode=cluster` runs it on the workers. `local` sends nothing to Cockpit. See [Cockpit](cockpit.md#modes) and [Cluster Runs](cluster-runs.md).
+- Cluster workers start the exe with their own internal options. You never use them.
 
-## The live view
+### A shortcut script
 
-A load test updates live while it runs, then prints the same sections as the summary when it ends. The names and columns match the HTML report:
+To skip the long command, put a script for each test project in the root of your repository, e.g. `load-myproject.ps1`. It has one line:
+
+```powershell
+dotnet run --no-launch-profile --project $PSScriptRoot/src/MyProject.Tests -- load @args
+```
+
+```powershell
+.\load-myproject.ps1
+.\load-myproject.ps1 list
+.\load-myproject.ps1 list products
+.\load-myproject.ps1 Load_products --mode=local-cockpit
+```
+
+### The live view
+
+A load test updates live while it runs, then prints the same sections as the summary when it ends. The names and columns match the HTML report. With a mode that sends to Cockpit, a `Live:` line with the link to the live page is under the environments:
 
 ```
-════════════════════════════════════════════════════════════════════════════════════════════════
-  ⚡ TestFuzn
+────────────────────────────────────────────────────────────────────────────────────────────────
+  ⬢ TestFuzn
   Execution Environment: -    Target Environment: test
 
   Scenario - Checkout flow                                                    ⠙ Running   2m 15s
@@ -104,7 +129,7 @@ A load test updates live while it runs, then prints the same sections as the sum
 
 Press `q`, or `Ctrl+C` at any time, to stop the run: the load producers stop, in-flight iterations and the cleanup hooks complete, the summary is written for what completed, and the runner exits with code 1.
 
-## Without a terminal
+### Without a terminal
 
 In CI, in a container, or with the output piped to a file, the runner writes no escape sequences. It prints one line per scenario per second instead, plus a line for each phase change, then the summary:
 
@@ -117,20 +142,45 @@ In CI, in a container, or with the output piped to a file, the runner writes no 
 
 `iterations`, `successful` and `failed` count measurement iterations only; warmup is excluded. The final line reads `completed`, `stopped`, `failed` or `skipped`. Set `NO_COLOR` to drop the colors and keep the layout, and wrap the runner in `timeout --foreground`, not plain `timeout`, or it cannot read the terminal.
 
-Under `dotnet test` and Test Explorer there is no live view: the summary goes to MSTest's test output as plain tables. To watch a load test live there, use `--cockpit` (see [Cockpit](cockpit.md)).
-
-## Exit codes
+### Exit codes
 
 | Code | Meaning |
 |------|---------|
 | 0 | Test passed (or was skipped) |
-| 1 | Test failed, the run was stopped, no test name or more than one was given, the test name was not found, or the arguments were invalid |
+| 1 | Test failed, the run was stopped, no test name or more than one was given, the name matched no test or more than one, or the arguments were invalid |
 
-Reports are written to the `TestFuznResults` folder next to the test assembly, the same place the MSTest adapter uses. The summary prints the path of the HTML report as its last line.
+Reports are written to the `TestFuznResults` folder next to the test assembly, the same place as in a test run. The summary prints the path of the HTML report as its last line.
+
+## Setup
+
+There is nothing to set up. `Fuzn.TestFuzn.Adapters.MSTest` adds an entry point to the test project. It calls `TestFuznHost.Run(args)`, which finds your `Startup` class and picks the runner as above.
+
+### Your own Main
+
+To run code around the test run, or to pick the startup class yourself, turn off the added entry point in the test project:
+
+```xml
+<TestFuznGenerateEntryPoint>false</TestFuznGenerateEntryPoint>
+```
+
+Then add a `Program.cs`:
+
+```csharp
+using Fuzn.TestFuzn;
+
+namespace MyProject.Tests;
+
+internal static class Program
+{
+    public static Task<int> Main(string[] args) => TestFuznHost.Run<Startup>(args);
+}
+```
+
+A test project with more than one `IStartup` class needs this, because `TestFuznHost.Run(args)` cannot pick one.
 
 ---
 
-See [Load Testing](load-testing.md) for simulations and assertions, and [Cluster Runs](cluster-runs.md) for running a load test on other nodes with `--cluster`. To watch a load test in Cockpit, add `--cockpit`; see [Cockpit](cockpit.md).
+See [Load Testing](load-testing.md) for simulations and assertions, and [Cluster Runs](cluster-runs.md) for running a load test on other nodes with `--mode=cluster`. To watch a load test in Cockpit, add `--mode=local-cockpit` after `load <test name>`; see [Cockpit](cockpit.md#modes).
 
 ---
 

@@ -57,7 +57,7 @@ public class LoadSplitTests : Test
             })
             .Step("A gradual load splits its start and end rate and keeps its duration", context =>
             {
-                var gradual = (GradualLoadIncreaseConfiguration) new GradualLoadIncreaseConfiguration(4, 20, TimeSpan.FromMinutes(1)).Split(1, 2, 0);
+                var gradual = (GradualLoadConfiguration) new GradualLoadConfiguration(4, 20, TimeSpan.FromMinutes(1)).Split(1, 2, 0);
                 Assert.AreEqual(2, gradual.StartRate);
                 Assert.AreEqual(10, gradual.EndRate);
                 Assert.AreEqual(TimeSpan.FromMinutes(1), gradual.Duration);
@@ -70,7 +70,7 @@ public class LoadSplitTests : Test
             })
             .Step("A random load keeps its range and carries the shared seed and the worker's index", context =>
             {
-                var random = (RandomLoadPerSecondConfiguration) new RandomLoadPerSecondConfiguration(10, 20, TimeSpan.FromSeconds(5)).Split(1, 3, 42);
+                var random = (RandomLoadConfiguration) new RandomLoadConfiguration(10, 20, TimeSpan.FromSeconds(5)).Split(1, 3, 42);
                 Assert.AreEqual(10, random.MinRate);
                 Assert.AreEqual(20, random.MaxRate);
                 Assert.AreEqual(42, random.Seed);

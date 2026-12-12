@@ -71,8 +71,8 @@ public class ConsoleWriterTests : Test
                 new ConsoleWriter().WriteSummary(state);
 
                 var markup = MarkupEvents(events);
-                Assert.AreEqual("[bold]Total elapsed Time:[/] [yellow]00:00:05:00[/]", markup[0]);
-                Assert.AreEqual("[red]Status: Stopped[/]\r\n", markup[1]);
+                Assert.AreEqual("[bold]Total elapsed Time:[/] 00:00:05:00", markup[0]);
+                Assert.AreEqual("[#dc2626]Status: Stopped[/]\r\n", markup[1]);
                 Assert.Contains("advanced-table", events);
             })
             .Step("Stopped by an assert — a reason — the status line names it, as before", context =>
@@ -85,7 +85,7 @@ public class ConsoleWriterTests : Test
 
                 new ConsoleWriter().WriteSummary(state);
 
-                Assert.AreEqual("[red]Status: Stopped, reason: Assert while running failed[/]\r\n", MarkupEvents(events)[1]);
+                Assert.AreEqual("[#dc2626]Status: Stopped, reason: Assert while running failed[/]\r\n", MarkupEvents(events)[1]);
             })
             .Step("A completed run reads Completed successfully", context =>
             {
@@ -97,7 +97,7 @@ public class ConsoleWriterTests : Test
 
                 new ConsoleWriter().WriteSummary(state);
 
-                Assert.AreEqual("[green]Status: Completed successfully.[/]\r\n", MarkupEvents(events)[1]);
+                Assert.AreEqual("[#16a32e]Status: Completed successfully.[/]\r\n", MarkupEvents(events)[1]);
             });
     }
 

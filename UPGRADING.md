@@ -4,6 +4,70 @@ Breaking changes and the steps to move across them. Newest first.
 
 ---
 
+## 0.9.0 - three load simulations have new names
+
+Three load simulations had a name that did not say what they do. `GradualLoadIncrease` can also ramp the load down, and `RandomLoadPerSecond` was the only name with "PerSecond". Rename the calls in your tests:
+
+| Before | Now |
+|--------|-----|
+| `GradualLoadIncrease(startRate, endRate, duration)` | `GradualLoad(startRate, endRate, duration)` |
+| `GradualConcurrentLoadIncrease(startCount, endCount, duration)` | `GradualConcurrentLoad(startCount, endCount, duration)` |
+| `RandomLoadPerSecond(minRate, maxRate, duration)` | `RandomLoad(minRate, maxRate, duration)` |
+
+The parameters and what the simulations do did not change. The load text in the reports and in Cockpit now says "Random Load", not "Random Load per Second". Runs saved before keep their old text.
+
+---
+
+## 0.9.0 - `load <test name> --mode` starts a load run; `SendResults` sends test runs
+
+A test run (`dotnet test`, Test Explorer, the test exe) and a load run are now two things. A load run runs one load test alone: `load <test name>`. One option, `--mode`, says where its load runs and what goes to Cockpit. No file and no variable can set the mode, so a run from Test Explorer never goes live or to the workers by mistake.
+
+| Before | Now |
+|--------|-----|
+| `testfuzn <test name>`, `testfuzn list` | `load <test name>`, `load list`. The name can be a part of the name. `load` with no name shows a menu to pick the test from. Without `--mode`, a menu to pick the mode follows. |
+| `--cockpit`, `TestFuzn:Cockpit:Enabled`, `TESTFUZN_COCKPIT_ENABLED` | Removed. To watch one load test live in Cockpit: `load <test name> --mode=local-cockpit`, or `--mode=local-cockpit-save` to also add the run to Test runs. To send the results of test runs: `TestFuzn:Cockpit:SendResults` (`--cockpit-send-results`, `TESTFUZN_COCKPIT_SEND_RESULTS`). |
+| `--cluster`, `TestFuzn:Cluster:Enabled`, `TESTFUZN_CLUSTER_ENABLED` | Removed. `load <test name> --mode=cluster`, or `--mode=cluster-save` to also add the run to Test runs. In a pipeline, use `cluster-save`. |
+| The terminal had to stay open for a cluster run | `--mode=cluster-detach` or `--mode=cluster-save-detach` sends the run and returns at once, with exit code 0. |
+| `dotnet test --cockpit`, `dotnet test --cluster` | `dotnet test --mode=...` stops with the usage. In a pipeline, run `dotnet test`, then `cockpit upload`. |
+| `TestFuzn:Cockpit:OpenBrowser`, `--cockpit-open-browser`, `TESTFUZN_COCKPIT_OPEN_BROWSER` | Removed. TestFuzn prints the link to the live page and never opens a browser. |
+| A runsettings file that sets `TESTFUZN_CLUSTER_ENABLED` | A launch profile in `Properties/launchSettings.json` with `load <test name> --mode=cluster`. |
+
+The modes:
+
+| Mode | The load runs | Live in | Added to Test runs in Cockpit | The terminal |
+|------|---------------|---------|-------------------------------|--------------|
+| `local` (default) | Here | Terminal | No | Waits |
+| `local-cockpit` | Here | Terminal and Cockpit | No | Waits |
+| `local-cockpit-save` | Here | Terminal and Cockpit | Yes | Waits |
+| `cluster` | On the workers | Terminal and Cockpit | No | Waits |
+| `cluster-save` | On the workers | Terminal and Cockpit | Yes | Waits |
+| `cluster-detach` | On the workers | Cockpit | No | Returns at once |
+| `cluster-save-detach` | On the workers | Cockpit | Yes | Returns at once |
+
+- **A load run is no longer added to Test runs by itself.** Before, `--cockpit` and `--cluster` always sent their report into Cockpit's history. Now only a `-save` mode does. A run without it stays on Cockpit's Live load tests page, where **Add to Test runs** keeps it.
+- `SendResults` sends the report at the end of a test run, with no live data, for any number of tests. It works the same on every node. A load run ignores it.
+- TestFuzn no longer checks if it runs on a CI server. It still reads the CI variables for the branch, commit, build number and pull request.
+- `Cluster:Pool`, `Cluster:Workers`, `Cluster:PackagePath`, `Cockpit:Url`, `Cockpit:ApiKey` and `Cockpit:Suite` did not change. They start nothing, so they can be in `appsettings.json`.
+- Update Cockpit together with TestFuzn: it needs the new **Add to Test runs**.
+- The docs now say "option" for `--name=value`, not "flag".
+
+See [Cockpit](docs/cockpit.md#modes) and [Cluster Runs](docs/cluster-runs.md).
+
+---
+
+## 0.9.0 - no Cockpit source setting; pull request builds send their branch
+
+The Cockpit source setting is gone: remove `--cockpit-source`, `TESTFUZN_COCKPIT_SOURCE` and `TestFuzn:Cockpit:Source`. A TestFuzn report lists every test, so a TestFuzn suite in Cockpit has only the source Default, and every run goes there. Only Url, ApiKey and Suite are needed.
+
+Branch, commit and build number now come from the CI system the same way as in `cockpit upload`. Nothing to change in your pipeline. What is new:
+
+- In a pull request build, the branch is the pull request's branch, not `123/merge` (GitHub) or the last part of the branch name (Azure Pipelines), and on GitHub the commit is the pull request's head, not the merge commit. Cockpit also gets the pull request's number, target branch, link and title.
+- Azure Pipelines sends the whole branch name, e.g. `feature/cart`, not `cart`.
+- GitLab sends the pipeline's number in the project (`CI_PIPELINE_IID`) as the build number. Jenkins is detected too.
+- The CI variables count only on their own CI system (`GITHUB_ACTIONS`, `TF_BUILD`, `GITLAB_CI`, `JENKINS_URL`). Elsewhere the branch and commit come from git.
+
+---
+
 ## 0.9.0 - the reports list every test
 
 `TestReport.xml` and `TestReport.html` now list every test in the project. A test that did not run, because `--filter` or Test Explorer left it out, is Skipped. Before, a filtered run listed only the tests that ran. If you count the skipped tests in `TestReport.xml`, they now include the tests that were left out.
@@ -99,15 +163,14 @@ app and your test projects together.
 **1. Send the report with `cockpit upload`** after the tests, for example in CI:
 
 ```bash
-cockpit upload --framework testfuzn --suite "My tests" --source nightly
+cockpit upload --framework testfuzn --suite "My tests"
 ```
 
 Cockpit's Send results page shows the full step for your CI. This stays the default in CI. `--cockpit` is
 an alternative (see 2). Cluster runs need no upload: the controller sends the report when the run ends.
 
-**Cockpit needs a suite and a source.** Set them with `--cockpit-suite` and `--cockpit-source`,
-`TESTFUZN_COCKPIT_SUITE` and `TESTFUZN_COCKPIT_SOURCE`, or in appsettings (`TestFuzn:Cockpit:Suite` and
-`Source`), and create both in Cockpit first (Send results). The suite name in code is no longer sent. On your own machine, the branch and commit now come from
+**Cockpit needs a suite.** Set it with `--cockpit-suite`, `TESTFUZN_COCKPIT_SUITE` or `TestFuzn:Cockpit:Suite`
+in appsettings, and create it in Cockpit first (Send results). There is no source setting (see above). The suite name in code is no longer sent. On your own machine, the branch and commit now come from
 git when no CI variable sets them.
 
 **2. Turn on `--cockpit` or `--cluster` to send to Cockpit.** Settings alone no longer send anything.
@@ -196,9 +259,9 @@ changes for these calls:
 |---|---|---|
 | `FixedLoad(50, 30s)` | 50 in total, spread over 30 s | 50 per second: 1,500 in total |
 | `FixedLoad(100, 2s, 3s)` | 2 whole intervals: 200 in 4 s | stops at 3 s: 150 |
-| `GradualLoadIncrease(5, 50, 5s)` | bursts of 5, 6, … 50 every 0.11 s: about 45/s to 450/s, 1,265 in total | 5/s rising evenly to 50/s: about 138 in total |
-| `GradualLoadIncrease(50, 5, 10s)` | nothing ran | ramps down from 50/s to 5/s |
-| `RandomLoadPerSecond(10, 50, 1min)` | each second's iterations started at once | spread over the second |
+| `GradualLoad(5, 50, 5s)` | bursts of 5, 6, … 50 every 0.11 s: about 45/s to 450/s, 1,265 in total | 5/s rising evenly to 50/s: about 138 in total |
+| `GradualLoad(50, 5, 10s)` | nothing ran | ramps down from 50/s to 5/s |
+| `RandomLoad(10, 50, 1min)` | each second's iterations started at once | spread over the second |
 | `FixedConcurrentLoad(10, 1min)` | a free slot was refilled every 10–15 ms, so fast iterations ran well below 10 at once | the next iteration starts as soon as one finishes |
 
 **1. Check the load your tests ask for.** To keep the old `FixedLoad(rate, duration)` behaviour of

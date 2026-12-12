@@ -4,7 +4,7 @@ namespace Fuzn.TestFuzn.Tests.ExecutionType.Load.Simulations;
 
 [TestClass]
 [Tags("integration", "load")]
-public class RandomLoadPerSecondTests : Test
+public class RandomLoadTests : Test
 {
     [Test]
     public async Task Test()
@@ -17,7 +17,7 @@ public class RandomLoadPerSecondTests : Test
                 Interlocked.Increment(ref stepExecutionCount);
                 return Task.CompletedTask;
             })
-            .Load().Simulations((context, simulations) => simulations.RandomLoadPerSecond(1, 10, TimeSpan.FromSeconds(3)));
+            .Load().Simulations((context, simulations) => simulations.RandomLoad(1, 10, TimeSpan.FromSeconds(3)));
 
         Assert.IsGreaterThan(2, stepExecutionCount);
         Assert.IsLessThan(31, stepExecutionCount);
@@ -30,7 +30,7 @@ public class RandomLoadPerSecondTests : Test
 
         await Scenario()
             .Step("Record", context => { starts.Add(DateTime.UtcNow); })
-            .Load().Simulations((context, simulations) => simulations.RandomLoadPerSecond(5, 5, TimeSpan.FromSeconds(3)));
+            .Load().Simulations((context, simulations) => simulations.RandomLoad(5, 5, TimeSpan.FromSeconds(3)));
 
         var firstSecond = starts.OrderBy(start => start).Take(5).ToList();
         Assert.HasCount(15, starts);

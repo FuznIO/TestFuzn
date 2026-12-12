@@ -31,7 +31,7 @@ public static class TestFuznHost
     }
 
     /// <summary>
-    /// Runs the entry assembly's tests. The first argument <c>testfuzn</c> gets TestFuzn's own runner, which runs
+    /// Runs the entry assembly's tests. The first argument <c>load</c> gets TestFuzn's own runner, which runs
     /// one test with live output. Everything else gets the MSTest runner: <c>dotnet test</c>, Test Explorer, the exe.
     /// </summary>
     public static async Task<int> Run<TStartup>(string[] args)

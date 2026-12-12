@@ -1,14 +1,52 @@
 # Cockpit
 
-Cockpit shows the results of all your test frameworks in one place. A normal test run sends nothing to it. To send, pick one of these:
+Cockpit shows the results of all your test frameworks in one place. TestFuzn has two kinds of runs, and each has one way to reach Cockpit:
 
-| What | How | What happens |
-|------|-----|--------------|
-| **Upload** | `cockpit upload --framework testfuzn` after the tests | A finished run goes into Cockpit, the same way as for every other framework (see [Importing results](https://fuznlabs.com/docs/cockpit/importing-results) and Cockpit's **Send results** page). It runs again safely: Cockpit imports a run once. |
-| **Cockpit** | `--cockpit`, `TESTFUZN_COCKPIT_ENABLED=true` or `"Enabled": true` under `TestFuzn:Cockpit` in your node file | The tests run where you start them. One load test sends live charts while it runs; a second load test in the same run fails. At the end of the run, TestFuzn sends the report with all tests. |
-| **Cluster** | `--cluster`, `TESTFUZN_CLUSTER_ENABLED=true` or `"Enabled": true` under `TestFuzn:Cluster` in your node file | One load test runs on the workers, live in Cockpit. The controller sends its report. See [Cluster Runs](cluster-runs.md). |
+- A **test run** is your normal run: `dotnet test`, Test Explorer or the test exe. It runs standard tests and load tests together.
+- A **load run** runs one load test alone, with the live view in the terminal: `load <test name>`. Use it for a long or heavy load test.
 
-`--cockpit` and `--cluster` are settings like any other (see [TestFuzn Settings](configuration.md#testfuzn-settings)). They work the same in every runner: `dotnet test`, Test Explorer and `testfuzn`. Put `Enabled` in your node file, `appsettings.node-{node name}.json`, not in `appsettings.json`: there every run of every developer would send.
+| Run | Where | You want | You do |
+|-----|-------|----------|--------|
+| Test run | A pipeline | The results in Cockpit | `cockpit upload --framework testfuzn` after the tests, the same way as for every other framework (see Cockpit's **Send results** page). It runs again safely: Cockpit imports a run once. |
+| Test run | Your computer | The results in Cockpit | `"SendResults": true` under `TestFuzn:Cockpit` in appsettings. TestFuzn sends the report after each test run, from Test Explorer too. |
+| Load run | Anywhere | One load test live in Cockpit, here or on the workers | `load <test name> --mode=<mode>`. See [Modes](#modes). |
+
+A normal test run with no `SendResults` sends nothing to Cockpit.
+
+## Modes
+
+```bash
+dotnet run --project MyTests -- load MyTests.Checkout.Peak --mode=cluster-save
+```
+
+`--mode` says everything a load run does. Each value is complete, so there is nothing to combine:
+
+| Mode | The load runs | Live in | Added to Test runs in Cockpit | The terminal |
+|------|---------------|---------|-------------------------------|--------------|
+| `local` (default) | Here | Terminal | No | Waits |
+| `local-cockpit` | Here | Terminal and Cockpit | No | Waits |
+| `local-cockpit-save` | Here | Terminal and Cockpit | Yes | Waits |
+| `cluster` | On the workers | Terminal and Cockpit | No | Waits |
+| `cluster-save` | On the workers | Terminal and Cockpit | Yes | Waits |
+| `cluster-detach` | On the workers | Cockpit | No | Returns at once |
+| `cluster-save-detach` | On the workers | Cockpit | Yes | Returns at once |
+
+How to read a mode:
+
+- The first word says where the load runs: `local` on the node where you start it, `cluster` on the workers (see [Cluster Runs](cluster-runs.md)).
+- `-cockpit` shows a local run live in Cockpit too. A cluster run is always live in Cockpit.
+- `-save` adds the run to **Test runs**, Cockpit's run history. It is then kept, it counts in the test's history, and later runs are compared with it.
+- Without `-save`, the run is only on Cockpit's [Live load tests page](#the-live-load-tests-page), and Cockpit deletes it with the old live data. Use this to try things out. If the run was good, click **Add to Test runs** on its live page to keep it.
+- `-detach` sends the run to the workers and returns at once, with exit code 0. You can close your computer. Follow or stop the run on its live page in Cockpit.
+
+Rules:
+
+- `--mode` is not a setting. It exists only on the command line, after `load <test name>`. No file and no variable can set it, so a run from Test Explorer never goes live or to the workers by mistake. With `dotnet test` or the test exe without `load`, `--mode` stops the run: "--mode is for a load run. It runs one load test: load <test name> --mode=<mode>."
+- A wrong value stops the run and prints this table.
+- Every mode but `local` runs one load test and needs Cockpit's [URL, API key and suite](#settings). A standard test stops with a message: run it without `--mode`.
+- A load run sends only what its mode says. `SendResults` is for test runs, and a load run ignores it.
+- TestFuzn prints the link to the live page, `Live: <link>`. It never opens a browser.
+- With a detach mode, the exit code says only that the run was sent. A pipeline that must fail when the load test fails uses `cluster-save`.
 
 ## Settings
 
@@ -18,110 +56,102 @@ Cockpit shows the results of all your test frameworks in one place. A normal tes
     "Cockpit": {
       "Url": "https://cockpit.example.com",
       "Suite": "Checkout",
-      "Source": "local"
+      "SendResults": true
     }
   }
 }
 ```
 
-| Setting | Flag | Variable | appsettings key |
-|---------|------|----------|-----------------|
-| Send to Cockpit | `--cockpit` | `TESTFUZN_COCKPIT_ENABLED` | `TestFuzn:Cockpit:Enabled` |
+| Setting | Option | Variable | appsettings key |
+|---------|--------|----------|-----------------|
 | URL | `--cockpit-url` | `TESTFUZN_COCKPIT_URL` | `TestFuzn:Cockpit:Url` |
 | API key | `--cockpit-api-key` | `TESTFUZN_COCKPIT_API_KEY` | `TestFuzn:Cockpit:ApiKey` |
 | Suite | `--cockpit-suite` | `TESTFUZN_COCKPIT_SUITE` | `TestFuzn:Cockpit:Suite` |
-| Source | `--cockpit-source` | `TESTFUZN_COCKPIT_SOURCE` | `TestFuzn:Cockpit:Source` |
-| Open the live page in the browser | `--cockpit-open-browser` | `TESTFUZN_COCKPIT_OPEN_BROWSER` | `TestFuzn:Cockpit:OpenBrowser` |
+| Send the results after a test run | `--cockpit-send-results` | `TESTFUZN_COCKPIT_SEND_RESULTS` | `TestFuzn:Cockpit:SendResults` |
 
-- A flag wins, then a variable, then your node file, then the other appsettings files.
-- `--cockpit` and `--cockpit-open-browser` are switches. The bare flag (`--cockpit`) or `=true` turns one on, `=false` turns it off. In a variable or appsettings, use `true` or `false`.
-- The key belongs to a Cockpit project. In CI, take it from a secret.
+- An option wins, then a variable, then your node file, then the other appsettings files.
+- `--cockpit-send-results` is a switch. The bare option or `=true` turns it on, `=false` turns it off. In a variable or appsettings, use `true` or `false`.
+- The key belongs to a Cockpit project. Do not commit it: put it in your node file, `appsettings.node-{node name}.json`, or in a variable.
 - The suite is the name of the suite in Cockpit. Never the suite name in code, so renaming it in code changes nothing in Cockpit.
-- The source is Cockpit's name for the kind of run, e.g. `local` or `nightly`.
-- Put `"Source": "local"` in the project's appsettings, so a run from a laptop never mixes into the team's history. A pipeline sets `TESTFUZN_COCKPIT_SOURCE=nightly` (or similar) for its own runs.
-- The suite and the source must exist in Cockpit. Create them on Cockpit's **Send results** page; Cockpit refuses a suite or source it does not have.
-- Settings alone send nothing. With `--cockpit` or `--cluster`, a missing URL, API key, suite or source stops the run at the start, with one message that lists every missing value and where to set it.
-- `OpenBrowser` is on by default. It opens the live page in your browser when the load test starts. It never opens on a CI server (`CI`, `TF_BUILD`, `GITHUB_ACTIONS` and the like are set).
-- Branch, commit and build number come from what GitHub Actions, Azure Pipelines and GitLab set. Without those, the branch and commit come from git, when the tests run inside a git repository.
+- There is no source setting. A TestFuzn report lists every test, so a TestFuzn suite in Cockpit has only the source Default, and every run goes there.
+- The suite must exist in Cockpit. Create it on Cockpit's **Send results** page; Cockpit refuses a suite it does not have.
+- Url, API key and suite alone send nothing. With `SendResults`, or a mode other than `local`, a missing URL, API key or suite stops the run at the start, with one message that lists every missing value and where to set it.
+- Branch, commit, build number and pull request come from what GitHub Actions, Azure Pipelines, GitLab CI and Jenkins set, the same way as in `cockpit upload`. In a pull request build, the branch is the pull request's branch and the commit its head, and Cockpit gets the pull request's number, target branch, link and title. Without CI variables, the branch and commit come from git, when the tests run inside a git repository.
 - The full log file is never sent, because it can be very large. Each test sends its short log instead: the start and the end of its lines (see [Logging](steps.md#logging)). In a pipeline, Cockpit also links to the build page of GitHub Actions, Azure Pipelines or GitLab.
 
-## What `--cockpit` Does
+## What `SendResults` Does
 
-It is the same in every runner: `dotnet test`, Test Explorer and `testfuzn`.
+It is for test runs: `dotnet test`, Test Explorer and the test exe.
 
-- A run takes one load test. It sends live data while it runs, and its result when it is done, so the live page shows if each scenario passed or failed. A second load test in the same run fails at once without running: "--cockpit runs one load test per run". Standard tests run as normal and send no live data.
-- To send several load tests, run `dotnet test` without `--cockpit`, then `cockpit upload`.
-- TestFuzn prints the live link, `Live: <link>`. The browser opens the live page when the load test starts (`OpenBrowser`, never in CI). This matters in Test Explorer, which shows the test output only at the end.
-- At the end of the run, TestFuzn sends the report with all tests to Cockpit (`/api/reports/import`, the same as `cockpit upload`), without log files. The exe and `testfuzn` print `Sent the report to Cockpit: <link>`; `dotnet test` and Test Explorer do not show that line. Cockpit links the report to the live data.
+- At the end of the run, TestFuzn sends the report to Cockpit (`/api/reports/import`, the same as `cockpit upload`), without log files. Nothing is live.
+- The report lists every test of the project. A test that did not run is Skipped, so a run of one test from Test Explorer removes no test in Cockpit.
+- A run can have any number of load tests. Each one gets its result and its charts in Cockpit after the run.
+- The test exe prints `Sent the report to Cockpit: <link>`; `dotnet test` and Test Explorer do not show that line.
 - If Cockpit refuses the report, the run fails with Cockpit's reason.
+- It works the same on every node. In a pipeline, use `cockpit upload` and leave `SendResults` off there, or Cockpit gets the same run from both. Cockpit imports a run once, so nothing breaks, but one way is enough.
+- A load run (`load <test name>`) ignores it. Its [mode](#modes) decides.
 
-## From the Terminal
-
-```bash
-# All tests, under MSTest
-dotnet test --cockpit
-
-# One test, with the live view in the terminal too
-dotnet run --project MyTests -- testfuzn MyTests.Checkout.Peak --cockpit
-```
-
-`dotnet test` gives the flags to every test project it runs (see [TestFuzn Settings](configuration.md#testfuzn-settings)).
+Put `SendResults` where it fits your team. In your node file, `appsettings.node-{node name}.json`, only your runs go to Cockpit. In `appsettings.json`, the runs of every node go there, also a pipeline's.
 
 ## From Visual Studio or Rider
 
-Put `Enabled` in your node file, next to the project's `appsettings.json`. It works only on your node:
+Test Explorer runs never go live. To get the results of your Test Explorer runs into Cockpit, set `SendResults` and your API key in your node file, next to the project's `appsettings.json`:
 
 ```json
 // appsettings.node-MYLAPTOP.json (your node name)
-{ "TestFuzn": { "Cockpit": { "Enabled": true, "ApiKey": "<your project API key>" } } }
+{ "TestFuzn": { "Cockpit": { "SendResults": true, "ApiKey": "<your project API key>" } } }
 ```
 
-Then right-click a load test in Test Explorer and click **Run** (or **Debug**). No launch profile and no flags are needed.
-
-- Url, Suite and Source can be in `appsettings.json`, for the whole team. Put `Enabled` in your node file, so only your node sends. Put Url, ApiKey, Suite or Source there too when you need your own.
-- Set `"Enabled": false`, or remove it, to turn it off.
-- `TESTFUZN_COCKPIT_ENABLED=true` does the same, e.g. from a runsettings file, but it wins over every project's files.
-
-A launch profile is optional. Use it only for the live view in the terminal with the debugger. Add it to `Properties/launchSettings.json`, pick the profile and press F5:
+To start a load run, add a launch profile to `Properties/launchSettings.json`, pick the profile and press F5. Each test project has its own file, and both Visual Studio and Rider read it:
 
 ```json
 {
   "profiles": {
-    "Checkout peak in Cockpit": { "commandName": "Project", "commandLineArgs": "testfuzn MyTests.Checkout.Peak --cockpit" }
+    "Checkout peak": { "commandName": "Project", "commandLineArgs": "load MyTests.Checkout.Peak" },
+    "Checkout peak live in Cockpit": { "commandName": "Project", "commandLineArgs": "load MyTests.Checkout.Peak --mode=local-cockpit" },
+    "Checkout peak on the cluster": { "commandName": "Project", "commandLineArgs": "load MyTests.Checkout.Peak --mode=cluster-save-detach" }
   }
 }
 ```
 
 ## From a Pipeline
 
-The default stays: run `dotnet test`, then a separate `cockpit upload` step. `--cockpit` is an alternative: `dotnet test --cockpit` sends the live charts of the load tests while they run, and the report at the end. The browser never opens in CI.
+Run `dotnet test`, then a separate `cockpit upload` step. A load test that must run on the workers is a load run: `load <test name> --mode=cluster-save` (see [Pipelines](pipelines.md)). Cockpit adds it to Test runs itself, so it needs no upload step.
 
 ## Keep a Run in Cockpit's History
 
-Cockpit makes the run from its report and links the live charts to it, matched by the test run id. With `--cockpit` the report arrives at the end of the run. When no report arrives, e.g. the process was killed, the live data stays on the [Live load tests page](#the-live-load-tests-page) for a day, then Cockpit deletes it.
+Test runs is Cockpit's history. A load run gets there in two ways:
 
-## What `--cockpit` Sends
+- A `-save` mode: Cockpit adds the run when it ends, and links the live charts to it.
+- **Add to Test runs** on the run's live page, for a run without `-save`. TestFuzn gives Cockpit the report at the end of every load run with Cockpit, so the button works for as long as the run is on the live page.
+
+When no report arrives, e.g. the process was killed, the run stays on the [Live load tests page](#the-live-load-tests-page) with no button, and Cockpit deletes it with the old live data.
+
+## What a Load Run Sends
+
+For the modes `local-cockpit` and `local-cockpit-save`:
 
 | When | What |
 |------|------|
-| Before the load test starts | Opens the run's live page (`POST /api/testfuzn/live`, type `start`) with the test run id, suite, source, branch, commit and environments. Cockpit answers with the link to the run on the project's Live load tests page. |
+| Before the load test starts | Opens the run's live page (`POST /api/testfuzn/live`, type `start`) with the test run id, suite, branch, commit and environments. Cockpit answers with the link to the run on the project's Live load tests page. |
 | Every sink write | One point per scenario and step for the interval since the previous write: ok and failed counts, mean, p50, p90, p95, p99. One row per worker: CPU, memory, start lag. The test has the same full name as in the report and in cluster runs. |
-| At the end of the run | The report with all tests (`POST /api/reports/import`), without log files. |
+| When the load test is done | The result of each scenario, so the live page shows if it passed or failed. |
+| At the end of the run | The report with all tests, without log files. With `local-cockpit-save` Cockpit adds it to Test runs (`POST /api/reports/import`). With `local-cockpit` Cockpit only keeps it for **Add to Test runs** (`POST /api/testfuzn/live/report`). |
 
 Live points are per interval, because a cumulative p95 flattens as a run goes on and hides spikes; TestFuzn computes them from its histograms. The report's end numbers are for the whole measurement.
 
 A failed live send is not retried and never fails the test; the live chart gets a gap and the end result still comes from the report. The API key goes in the `X-Api-Key` header.
 
-In a [cluster run](cluster-runs.md) the controller sends the live points itself, and the suite, source, branch, commit and build number go with the run. The API key stays on the node that started the run.
+In a [cluster run](cluster-runs.md) the controller sends the live points and the report itself, and the suite, branch, commit, build number and pull request go with the run. The API key stays on the node that started the run.
 
 ## The Live Load Tests Page
 
-Every project in Cockpit has a **Live load tests** page in its menu, after **Tests**. **All projects** has it too. It shows live data and cluster data only. The full results always come in through **Test runs**: from the report that TestFuzn sends at the end of a run, or from `cockpit upload` in CI.
+Every project in Cockpit has a **Live load tests** page in its menu, after **Tests**. **All projects** has it too. It shows the load runs: their live data and the cluster. Test runs come in through **Test runs**: from `SendResults`, from `cockpit upload` in CI, or from a load run that is added to Test runs.
 
-- One list of the runs from the last day, newest first: local runs (`--cockpit`) and [cluster runs](cluster-runs.md) together. Each row shows the test (its group and name, as in Tests), the suite, the type (Local or Cluster), the status (Queued, Starting, Running, Passed, Failed, Stopped, Lost, or No result when no report came in), how long it took, where it runs (the node, or the pool), the number of workers of a cluster run, who started a cluster run and when it started. The chips Local, Cluster, Running, Passed and Failed show the count of each and filter the list. The suite and source lists show the number of runs too.
-- Open a run for its details and its live charts (iterations per second, durations, CPU per worker); they start at the run's beginning even when you open the page late. When the report is in, the run links to its results in Test runs.
+- One list of the runs, newest first: local runs (the `local-cockpit` modes) and [cluster runs](cluster-runs.md) together. Each row shows the test (its group and name, as in Tests), the suite, the type (Local or Cluster), the status (Queued, Starting, Running, Passed, Failed, Stopped, Lost, or No result when the run sent no result), how long it took, where it runs (the node, or the pool), the number of workers of a cluster run, who started a cluster run and when it started. The chips Local, Cluster, Running, Passed and Failed show the count of each and filter the list. The suite and source lists show the number of runs too.
+- Open a run for its details and its live charts (iterations per second, durations, CPU per worker); they start at the run's beginning even when you open the page late. A run that is in Test runs links to its results there. A run that is not has the button **Add to Test runs**.
 - A cluster run also has a **Stop** button. The person who started the run sees who stopped it. On a queued run, Stop takes it out of the queue.
-- **Cluster workers**, above the list: the free workers, the cluster runs that run now, and the cluster runs that passed and failed in the last day. Open it for every pool with how many workers are free, and a warning when its workers run different TestFuzn versions; every worker, free or busy, with which run, test and person, and the runs it is the controller of. All projects share the workers.
+- **Cluster workers**, above the list: the free workers, the cluster runs that run now, and the cluster runs that passed and failed. Open it for every pool with how many workers are free, and a warning when its workers run different TestFuzn versions; every worker, free or busy, with which run, test and person, and the runs it is the controller of. All projects share the workers.
 
 Cluster runs go through Cockpit: it is the hub of a TestFuzn cluster. Clients, workers and controllers call it over HTTP(S), and it keeps the runs, the builds and the reports. Turn the cluster on in Cockpit's settings; until then **Cluster workers** shows how to turn it on, and local runs still show. **Cockpit settings → Integrations** (the gear icon at the top right) shows whether it is on:
 
@@ -131,7 +161,7 @@ Cluster runs go through Cockpit: it is the hub of a TestFuzn cluster. Clients, w
 | `Cockpit:TestFuzn:StorePath` | `COCKPIT_TESTFUZN_STORE` | Where builds and reports are kept. Default `data/testfuzn` under Cockpit's folder; in Docker, put it on a volume. |
 
 - Test projects and pipelines use a project API key; the run belongs to that project.
-- Runs and their reports are kept 7 days, live points a day, and a build a day after it was last used.
+- A cluster run and its report are kept 7 days. Live data is kept 7 days after the last data, and an Admin can change that in Cockpit under Data retention. A build is kept a day after it was last used.
 - Cockpit, the workers and the test projects must use the same TestFuzn version.
 
 ---

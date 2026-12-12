@@ -141,21 +141,21 @@ public class SyntaxTests : Test, IBeforeTest, IAfterTest
             // Supports both sync and async.
             .Load().Simulations((context, simulations) =>
             {
-                simulations.GradualLoadIncrease(1, 10, TimeSpan.FromSeconds(5));
+                simulations.GradualLoad(1, 10, TimeSpan.FromSeconds(5));
                 simulations.FixedLoad(10, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(100));
                 simulations.OneTimeLoad(100);
                 simulations.Pause(TimeSpan.FromSeconds(5));
                 simulations.FixedConcurrentLoad(1000, TimeSpan.FromSeconds(100));
-                simulations.RandomLoadPerSecond(10, 50, TimeSpan.FromSeconds(100));
+                simulations.RandomLoad(10, 50, TimeSpan.FromSeconds(100));
             })
             .Load().Simulations(async (context, simulations) =>
             {
-                simulations.GradualLoadIncrease(1, 10, TimeSpan.FromSeconds(5));
+                simulations.GradualLoad(1, 10, TimeSpan.FromSeconds(5));
                 simulations.FixedLoad(10, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(100));
                 simulations.OneTimeLoad(100);
                 simulations.Pause(TimeSpan.FromSeconds(5));
                 simulations.FixedConcurrentLoad(1000, TimeSpan.FromSeconds(100));
-                simulations.RandomLoadPerSecond(10, 50, TimeSpan.FromSeconds(100));
+                simulations.RandomLoad(10, 50, TimeSpan.FromSeconds(100));
                 await Task.CompletedTask;
             })
             .Load().AssertWhileRunning((context, stats) =>

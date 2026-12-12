@@ -13,7 +13,6 @@ internal class ClusterSessionInfo
 {
     public ClusterRole Role { get; set; } = ClusterRole.None;
 
-    // Set by --cluster on the machine that starts the run.
     public bool RunLoadTestsOnCluster { get; set; }
 
     public string? RemoteRunUrl { get; set; }

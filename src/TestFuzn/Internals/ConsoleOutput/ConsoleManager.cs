@@ -206,7 +206,8 @@ internal class ConsoleManager
         return new LoadViewHeader
         {
             ExecutionEnvironment = TextOrEmpty(configuration.ExecutionEnvironment),
-            TargetEnvironment = TextOrEmpty(configuration.TargetEnvironment)
+            TargetEnvironment = TextOrEmpty(configuration.TargetEnvironment),
+            LiveUrl = TextOrEmpty(_testExecutionState.TestSession.LiveSink?.LiveUrl)
         };
     }
 
@@ -293,7 +294,7 @@ internal class ConsoleManager
             return;
 
         _testExecutionState.TestFramework.WriteMarkup(
-            "[red]Live view failed: " + MarkupParser.Escape(_liveViewException.GetType().Name + ": " + _liveViewException.Message) + "[/]");
+            "[" + BrandColors.FailStyle + "]Live view failed: " + MarkupParser.Escape(_liveViewException.GetType().Name + ": " + _liveViewException.Message) + "[/]");
 
         if (_testExecutionState.FirstException == null && _testExecutionState.ExecutionStoppedReason == null)
             ExceptionDispatchInfo.Capture(_liveViewException).Throw();

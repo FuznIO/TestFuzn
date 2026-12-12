@@ -2,7 +2,7 @@ using Fuzn.TestFuzn.Internals.Cluster;
 
 namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 
-internal class GradualConcurrentLoadIncreaseConfiguration : ILoadConfiguration
+internal class GradualConcurrentLoadConfiguration : ILoadConfiguration
 {
     public bool IsWarmup { get; set; }
     public string? Stage { get; set; }
@@ -10,7 +10,7 @@ internal class GradualConcurrentLoadIncreaseConfiguration : ILoadConfiguration
     public int EndCount { get; }
     public TimeSpan Duration { get; }
 
-    public GradualConcurrentLoadIncreaseConfiguration(int startCount, int endCount, TimeSpan duration)
+    public GradualConcurrentLoadConfiguration(int startCount, int endCount, TimeSpan duration)
     {
         SimulationGuard.NotNegative(startCount, nameof(startCount));
         SimulationGuard.NotNegative(endCount, nameof(endCount));
@@ -36,7 +36,7 @@ internal class GradualConcurrentLoadIncreaseConfiguration : ILoadConfiguration
 
     public ILoadConfiguration Split(int workerIndex, int workerCount, int seed)
     {
-        return new GradualConcurrentLoadIncreaseConfiguration(
+        return new GradualConcurrentLoadConfiguration(
             LoadSplit.Part(StartCount, workerIndex, workerCount, IsWarmup),
             LoadSplit.Part(EndCount, workerIndex, workerCount, IsWarmup),
             Duration) { IsWarmup = IsWarmup, Stage = Stage };

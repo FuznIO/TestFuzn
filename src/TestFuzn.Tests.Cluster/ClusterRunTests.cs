@@ -22,7 +22,7 @@ public class ClusterRunTests : Test
         await Scenario()
             .Step("The test passes on three workers with the same total load as on one machine, and the client prints the live link", async context =>
             {
-                var run = await RunClient("testfuzn", TestClass + "Fixed_load_with_warmup", "--cluster");
+                var run = await RunClient("load", TestClass + "Fixed_load_with_warmup", "--mode=cluster-save");
                 Assert.AreEqual(0, run.ExitCode, run.Output);
                 Assert.Contains("Total Iterations 30", run.Output);
                 Assert.Contains("Live: http", run.Output);
@@ -30,27 +30,13 @@ public class ClusterRunTests : Test
             })
             .Step("Once data reaches both workers and feeds their input data", async context =>
             {
-                var run = await RunClient("testfuzn", TestClass + "Once_data_feeds_the_input_data", "--cluster");
+                var run = await RunClient("load", TestClass + "Once_data_feeds_the_input_data", "--mode=cluster-save");
                 Assert.AreEqual(0, run.ExitCode, run.Output);
             })
             .Step("The stage stats of the workers add up on the controller", async context =>
             {
-                var run = await RunClient("testfuzn", TestClass + "Stages_add_up_over_the_workers", "--cluster");
+                var run = await RunClient("load", TestClass + "Stages_add_up_over_the_workers", "--mode=cluster-save");
                 Assert.AreEqual(0, run.ExitCode, run.Output);
-            });
-    }
-
-    [Test]
-    public async Task Verify_a_run_without_a_source_is_refused()
-    {
-        await Scenario()
-            .Step("The client stops before it sends anything to Cockpit and says how to set the source", async context =>
-            {
-                var run = await RunClient(new Dictionary<string, string> { ["TESTFUZN_COCKPIT_SOURCE"] = "" },
-                    "testfuzn", TestClass + "Fixed_load_with_warmup", "--cluster");
-                Assert.AreNotEqual(0, run.ExitCode, run.Output);
-                Assert.Contains("--cluster sends to Cockpit, and these settings are missing", run.Output);
-                Assert.Contains("TESTFUZN_COCKPIT_SOURCE", run.Output);
             });
     }
 
@@ -62,7 +48,7 @@ public class ClusterRunTests : Test
         await Scenario()
             .Step("AssertWhileRunning runs on the merged stats and stops the run", async context =>
             {
-                var run = await RunClient("testfuzn", TestClass + "ShouldFail_in_cluster_assert_while_running", "--cluster");
+                var run = await RunClient("load", TestClass + "ShouldFail_in_cluster_assert_while_running", "--mode=cluster-save");
                 Assert.AreEqual(1, run.ExitCode, run.Output);
                 Assert.Contains("Too many iterations for this test.", run.Output);
             });
@@ -76,9 +62,9 @@ public class ClusterRunTests : Test
         await Scenario()
             .Step("A second run that needs the same workers waits in the queue, then runs and passes", async context =>
             {
-                var first = RunClient("testfuzn", TestClass + "Steady_load", "--cluster");
+                var first = RunClient("load", TestClass + "Steady_load", "--mode=cluster-save");
                 await Task.Delay(TimeSpan.FromSeconds(8));
-                var second = await RunClient("testfuzn", TestClass + "Fixed_load_with_warmup", "--cluster");
+                var second = await RunClient("load", TestClass + "Fixed_load_with_warmup", "--mode=cluster-save");
                 var firstRun = await first;
 
                 Assert.AreEqual(0, firstRun.ExitCode, firstRun.Output);
@@ -89,17 +75,20 @@ public class ClusterRunTests : Test
     }
 
     [Test]
-    public async Task Verify_cluster_runs_one_load_test_per_run()
+    public async Task Verify_a_cluster_run_needs_the_load_command()
     {
-        RequireCockpit();
-
         await Scenario()
-            .Step("With two load tests selected, the first runs on the cluster and the second fails without running", async context =>
+            .Step("--mode in an MSTest run stops the run with the usage", async context =>
             {
-                var filter = "FullyQualifiedName~" + TestClass + "Fixed_load_with_warmup|FullyQualifiedName~" + TestClass + "Gradual_load_adds_up_over_the_workers";
-                var run = await RunClient(new Dictionary<string, string> { ["TESTFUZN_CLUSTER_ENABLED"] = "true" }, "--filter", filter);
+                var run = await RunClient("--mode=cluster", "--filter", "FullyQualifiedName~" + TestClass + "Fixed_load_with_warmup");
                 Assert.AreNotEqual(0, run.ExitCode, run.Output);
-                Assert.Contains("--cluster runs one load test per run.", run.Output);
+                Assert.Contains("load <test name> --mode=<mode>", run.Output);
+            })
+            .Step("A variable or a file cannot start a cluster run: the test runs here as a normal MSTest run", async context =>
+            {
+                var run = await RunClient(new Dictionary<string, string> { ["TESTFUZN_CLUSTER_ENABLED"] = "true" }, "--filter", "FullyQualifiedName~" + TestClass + "Fixed_load_with_warmup");
+                Assert.AreEqual(0, run.ExitCode, run.Output);
+                Assert.DoesNotContain("started on pool", run.Output);
             });
     }
 
@@ -121,8 +110,6 @@ public class ClusterRunTests : Test
             startInfo.ArgumentList.Add(argument);
         // An automated run: no live page in the browser for each client this test starts.
         startInfo.Environment["CI"] = "true";
-        startInfo.Environment["TESTFUZN_COCKPIT_SOURCE"] = "e2e-cluster";
-        startInfo.Environment["TESTFUZN_COCKPIT_SUITE"] = "TestFuzn Cluster";
         foreach (var variable in environment)
             startInfo.Environment[variable.Key] = variable.Value;
 

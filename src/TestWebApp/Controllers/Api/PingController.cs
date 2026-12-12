@@ -23,6 +23,14 @@ public class PingController : ControllerBase
         return Ok("Pong");
     }
 
+    [HttpGet("status/{code:int}")]
+    public async Task<IActionResult> Status(int code, [FromQuery] int delayMs = 0)
+    {
+        if (delayMs > 0)
+            await Task.Delay(delayMs);
+        return StatusCode(code, $"Status {code}");
+    }
+
     [HttpGet("traceparent")]
     public ActionResult<string> Traceparent()
     {

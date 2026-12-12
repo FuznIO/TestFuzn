@@ -39,7 +39,7 @@ public class LoadTargetTests : Test
             })
             .Step("A gradual load rises over the run", context =>
             {
-                var simulations = new List<ILoadConfiguration> { new GradualLoadIncreaseConfiguration(10, 20, TimeSpan.FromSeconds(10)) };
+                var simulations = new List<ILoadConfiguration> { new GradualLoadConfiguration(10, 20, TimeSpan.FromSeconds(10)) };
 
                 var early = LoadTarget.PerSecond(simulations, 0, 1);
                 var late = LoadTarget.PerSecond(simulations, 9, 10);
@@ -49,7 +49,7 @@ public class LoadTargetTests : Test
             })
             .Step("A gradual load rises evenly, so the plan follows the line between its rates", context =>
             {
-                var simulations = new List<ILoadConfiguration> { new GradualLoadIncreaseConfiguration(10, 20, TimeSpan.FromSeconds(10)) };
+                var simulations = new List<ILoadConfiguration> { new GradualLoadConfiguration(10, 20, TimeSpan.FromSeconds(10)) };
 
                 Assert.AreEqual(15.0, LoadTarget.PerSecond(simulations, 0, 10));
                 Assert.AreEqual(10.5, LoadTarget.PerSecond(simulations, 0, 1));
@@ -57,7 +57,7 @@ public class LoadTargetTests : Test
             })
             .Step("A gradual load can ramp down", context =>
             {
-                var simulations = new List<ILoadConfiguration> { new GradualLoadIncreaseConfiguration(20, 10, TimeSpan.FromSeconds(10)) };
+                var simulations = new List<ILoadConfiguration> { new GradualLoadConfiguration(20, 10, TimeSpan.FromSeconds(10)) };
 
                 Assert.AreEqual(19.5, LoadTarget.PerSecond(simulations, 0, 1));
                 Assert.AreEqual(10.5, LoadTarget.PerSecond(simulations, 9, 10));
@@ -93,7 +93,7 @@ public class LoadTargetTests : Test
             {
                 Assert.IsNull(LoadTarget.PerSecond([new FixedConcurrentLoadConfiguration(10, TimeSpan.FromSeconds(10))], 0, 5));
                 Assert.IsNull(LoadTarget.PerSecond([new FixedConcurrentLoadConfiguration(10, 100)], 50, 60));
-                Assert.IsNull(LoadTarget.PerSecond([new RandomLoadPerSecondConfiguration(1, 10, TimeSpan.FromSeconds(10))], 0, 5));
+                Assert.IsNull(LoadTarget.PerSecond([new RandomLoadConfiguration(1, 10, TimeSpan.FromSeconds(10))], 0, 5));
                 Assert.IsNull(LoadTarget.PerSecond([new OneTimeLoadConfiguration(10)], 0, 1));
             })
             .Step("Without simulations or time there is no target", context =>
@@ -117,8 +117,8 @@ public class LoadTargetTests : Test
             })
             .Step("A gradual user load follows the line between its counts, also down", context =>
             {
-                var up = new List<ILoadConfiguration> { new GradualConcurrentLoadIncreaseConfiguration(500, 1500, TimeSpan.FromSeconds(100)) };
-                var down = new List<ILoadConfiguration> { new GradualConcurrentLoadIncreaseConfiguration(1500, 500, TimeSpan.FromSeconds(100)) };
+                var up = new List<ILoadConfiguration> { new GradualConcurrentLoadConfiguration(500, 1500, TimeSpan.FromSeconds(100)) };
+                var down = new List<ILoadConfiguration> { new GradualConcurrentLoadConfiguration(1500, 500, TimeSpan.FromSeconds(100)) };
 
                 Assert.AreEqual(1000.0, LoadTarget.Users(up, 0, 100));
                 Assert.AreEqual(505.0, LoadTarget.Users(up, 0, 1));
@@ -130,7 +130,7 @@ public class LoadTargetTests : Test
                 {
                     new FixedConcurrentLoadConfiguration(100, TimeSpan.FromSeconds(10)) { IsWarmup = true },
                     new FixedConcurrentLoadConfiguration(500, TimeSpan.FromSeconds(10)),
-                    new GradualConcurrentLoadIncreaseConfiguration(500, 1500, TimeSpan.FromSeconds(10)),
+                    new GradualConcurrentLoadConfiguration(500, 1500, TimeSpan.FromSeconds(10)),
                     new PauseLoadConfiguration(TimeSpan.FromSeconds(5)),
                     new FixedConcurrentLoadConfiguration(200, TimeSpan.FromSeconds(10))
                 };
@@ -156,8 +156,8 @@ public class LoadTargetTests : Test
             .Step("Loads without planned users have no target", context =>
             {
                 Assert.IsNull(LoadTarget.Users([new FixedLoadConfiguration(10, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(10))], 0, 5));
-                Assert.IsNull(LoadTarget.Users([new GradualLoadIncreaseConfiguration(10, 20, TimeSpan.FromSeconds(10))], 0, 5));
-                Assert.IsNull(LoadTarget.Users([new RandomLoadPerSecondConfiguration(1, 10, TimeSpan.FromSeconds(10))], 0, 5));
+                Assert.IsNull(LoadTarget.Users([new GradualLoadConfiguration(10, 20, TimeSpan.FromSeconds(10))], 0, 5));
+                Assert.IsNull(LoadTarget.Users([new RandomLoadConfiguration(1, 10, TimeSpan.FromSeconds(10))], 0, 5));
                 Assert.IsNull(LoadTarget.Users([new OneTimeLoadConfiguration(10)], 0, 1));
                 Assert.IsNull(LoadTarget.Users([new FixedConcurrentLoadConfiguration(1, 100)], 0, 1));
                 Assert.IsNull(LoadTarget.Users([new DescribedLoadConfiguration("Fixed Concurrent Load - Count: 10", false)], 0, 1));

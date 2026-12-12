@@ -2,16 +2,16 @@
 
 A load test can run on a cluster: one or more workers instead of your own node. Use it when your laptop is too slow, when one node cannot make enough load, or when a long test must keep running after you close the laptop.
 
-Nothing in your test code changes. The same test runs locally or on the cluster; `--cluster` decides.
+Nothing in your test code changes. The same test runs locally or on the cluster; `load <test name> --mode=cluster` decides.
 
 ---
 
 ## How It Works
 
 ```
- Laptop / CI / Test Explorer               Cockpit                  Workers (one pool)
+       Laptop / CI                         Cockpit                  Workers (one pool)
 +---------------------------+       +------------------+       +-------------------------------+
-| test exe --cluster        | ----> | runs, workers    | <---- | testfuzn-worker               |
+| load --mode=cluster       | ----> | runs, workers    | <---- | testfuzn-worker               |
 |  - uploads the build once |       | builds, reports  |       |  - controller child (1 a run) |
 |  - prints the live link   |       | live stats       |       |  - load child (1 a worker)    |
 |  - prints the result      |       +------------------+       +-------------------------------+
@@ -20,9 +20,9 @@ Nothing in your test code changes. The same test runs locally or on the cluster;
 
 - **[Cockpit](cockpit.md)** is the hub: every node calls it over HTTP(S), and nothing calls back. Workers open no ports. Cockpit keeps the runs, the builds and the reports, and shows the runs and the workers on each project's [Live load tests page](cockpit.md#the-live-load-tests-page).
 - **The worker app** (`testfuzn-worker`) runs on each worker and joins a pool. It asks Cockpit for work every 3 seconds (every second while it runs a load job).
-- **Your test exe** with `--cluster` sends the first load test of the run to the pool. It uploads the build (only when it changed), hands the run to the pool, prints the link to the live charts in Cockpit, waits and prints the result.
+- **Your test exe** with `load <test name> --mode=cluster` sends that load test to the pool. It uploads the build (only when it changed), hands the run to the pool, prints the link to the live charts in Cockpit, waits and prints the result.
 - **The controller** runs on one of the workers. It starts the load on N workers, merges their stats, runs your asserts and the run-once hooks, writes the report and sends it to Cockpit.
-- **One load test per run.** A cluster run runs exactly one load test. A second load test in the same run fails at once, and so does a standard test: "--cluster runs one load test. '<test>' is a standard test: run it without --cluster."
+- **One load test per run.** A cluster run runs exactly one load test, the one you name. A standard test stops with a message: "--mode=cluster runs one load test. '<test>' is a standard test: run it without --mode."
 - **The load children** run the iterations, each with its part of the load.
 
 ---
@@ -52,10 +52,10 @@ Cluster runs are part of TestFuzn: no package to add, nothing to call in `Startu
 ```
 
 ```bash
-dotnet run --project MyTests -- testfuzn MyTests.ProductLoadTests.Load_products --cluster
+dotnet run --project MyTests -- load MyTests.ProductLoadTests.Load_products --mode=cluster
 ```
 
-The workers start your test exe, with internal flags that you never use. Its entry point comes from `Fuzn.TestFuzn.Adapters.MSTest`; if you write your own `Main`, it must call `TestFuznHost.Run<Startup>(args)` (see [Test Runners](test-runners.md#your-own-main)).
+The workers start your test exe, with internal options that you never use. Its entry point comes from `Fuzn.TestFuzn.Adapters.MSTest`; if you write your own `Main`, it must call `TestFuznHost.Run<Startup>(args)` (see [Test Runners](test-runners.md#your-own-main)).
 
 ---
 
@@ -71,19 +71,20 @@ The workers start your test exe, with internal flags that you never use. Its ent
       "Workers": 3,
       "PackagePath": null
     },
-    "Cockpit": { "Url": "https://cockpit.example.com", "ApiKey": null, "OpenBrowser": true }
+    "Cockpit": { "Url": "https://cockpit.example.com", "ApiKey": null, "Suite": "Checkout" }
   }
 }
 ```
 
 | Setting | Default | Meaning |
 |---------|---------|---------|
-| `Enabled` | `false` | Sends the first load test of the run to the workers. The same as `--cluster` or `TESTFUZN_CLUSTER_ENABLED=true`. Put it in your node file, not in `appsettings.json` |
 | `Pool` | `default` | Which workers run the test |
 | `Workers` | `1` | How many workers share the load |
 | `PackagePath` | – | A folder to upload instead of your `bin` folder, e.g. a `dotnet publish -r linux-x64` output when native packages only copy files for your own OS |
 
-`Cockpit:OpenBrowser` (default `true`) opens the run's live page in your browser when the run is handed to the pool. Never on a CI server (`CI`, `TF_BUILD`, `GITHUB_ACTIONS` and the like are set). It is useful in Visual Studio, whose Test Explorer shows the output only when the test ends.
+These settings only say how the cluster runs. They start nothing, so they can be in `appsettings.json` for the whole team. Each one is also an option and a variable (`--cluster-workers`, `TESTFUZN_CLUSTER_WORKERS`; see [TestFuzn Settings](configuration.md#testfuzn-settings)), so one run can use another number: `load <test name> --mode=cluster --cluster-workers=5`.
+
+TestFuzn prints the link to the run's live page, `Live: <link>`, when the run is handed to the pool. It never opens a browser.
 
 **Cockpit connection** (`TestFuzn:Cockpit` above, or environment variables; a variable wins over the file):
 
@@ -94,21 +95,35 @@ The workers start your test exe, with internal flags that you never use. Its ent
 
 A key in `appsettings.json` is fine for a local Cockpit, so other developers can run without setting anything up. For a real Cockpit, keep the key in `TESTFUZN_COCKPIT_API_KEY`. Workers, and the controller on one of them, use the worker key (see [Set Up Workers](worker-setup.md)); the API key stays on your node.
 
-Every cluster run needs a suite (`Cockpit:Suite` or `TESTFUZN_COCKPIT_SUITE`) and a source (`Cockpit:Source` or `TESTFUZN_COCKPIT_SOURCE`, e.g. `local` or `nightly-load`): the suite in Cockpit that gets the run, and Cockpit's name for the kind of run, so it knows which runs to compare. Both must exist in Cockpit. Without them, the run stops before it starts, with a message that lists every missing setting. See [Cockpit](cockpit.md#settings). While the run goes on, it shows on the project's Live load tests page in Cockpit. When it ends, the controller sends the report, and the run goes into the project's test runs, with the branch, commit and build number of your node or pipeline. On your own node, the branch and commit come from git.
+Every cluster run needs a suite (`Cockpit:Suite` or `TESTFUZN_COCKPIT_SUITE`): the suite in Cockpit that gets the run. It must exist in Cockpit. Without it, the run stops before it starts, with a message that lists every missing setting. The run goes to the suite's source Default. See [Cockpit](cockpit.md#settings). While the run goes on, it shows on the project's Live load tests page in Cockpit. When it ends, the controller sends the report to Cockpit. With a `-save` mode, the run goes into the project's Test runs, with the branch, commit, build number and pull request of your node or pipeline. Without it, the run stays on the Live load tests page, and its **Add to Test runs** button keeps it later. On your own node, the branch and commit come from git.
 
 ---
 
 ## Running
 
 ```bash
-dotnet run --project MyTests -- testfuzn MyTests.ProductLoadTests.Load_products --cluster  # run, wait, print the result
+dotnet run --project MyTests -- load MyTests.ProductLoadTests.Load_products --mode=cluster              # run, wait, print the result
+dotnet run --project MyTests -- load MyTests.ProductLoadTests.Load_products --mode=cluster-save         # the same, and add the run to Test runs
+dotnet run --project MyTests -- load MyTests.ProductLoadTests.Load_products --mode=cluster-save-detach  # send the run and return at once
 ```
 
-- `--cluster` (or `TESTFUZN_CLUSTER_ENABLED=true`) prints the link to the live charts, a `Running…` line every 30 s, then the summary, the error and the link to the run in Cockpit, and exits with pass or fail.
-- `--cluster` is a switch: the bare flag or `--cluster=true` turns it on, `--cluster=false` turns it off. In a variable or appsettings, use `true` or `false`.
-- `--cluster` needs no `--cockpit`: the controller sends the load test's report. With `--cluster`, the session itself sends no report.
-- Outside CI, the live charts also open in your browser. Turn this off with `Cockpit:OpenBrowser: false`.
-- Ctrl+C or the quit key stops the run on all workers.
+`--mode` says where the load runs and what goes to Cockpit. The four `cluster` modes run on the workers:
+
+| Mode | The load runs | Live in | Added to Test runs in Cockpit | The terminal |
+|------|---------------|---------|-------------------------------|--------------|
+| `local` (default) | Here | Terminal | No | Waits |
+| `local-cockpit` | Here | Terminal and Cockpit | No | Waits |
+| `local-cockpit-save` | Here | Terminal and Cockpit | Yes | Waits |
+| `cluster` | On the workers | Terminal and Cockpit | No | Waits |
+| `cluster-save` | On the workers | Terminal and Cockpit | Yes | Waits |
+| `cluster-detach` | On the workers | Cockpit | No | Returns at once |
+| `cluster-save-detach` | On the workers | Cockpit | Yes | Returns at once |
+
+- `--mode` exists only on the command line, after `load <test name>`. It is not a setting: no file and no variable can start a cluster run. A wrong value prints the list of modes. See [Cockpit](cockpit.md#modes).
+- `cluster` and `cluster-save` print the link to the live charts (`Live: <link>`), a `Running…` line every 30 s, then the summary, the error and the link to the run in Cockpit, and exit with pass or fail.
+- A `-save` mode adds the run to Test runs in Cockpit when it ends. Without it, the run stays on the Live load tests page, and its **Add to Test runs** button keeps it later. `Cockpit:SendResults` does not matter here: a load run sends only what its mode says.
+- A `-detach` mode sends the run to the pool, prints the live link and exits with code 0 at once. The run goes on, on the workers, so you can close the terminal or your laptop. Follow or stop it on its live page in Cockpit. The exit code says nothing about the result, so a pipeline that must fail on a failed load test must not use a detach mode.
+- Without detach, Ctrl+C or the quit key stops the run on all workers.
 - Everything else is in Cockpit: the live charts, the list of runs, their results and a **Stop** button. See [The Live load tests page](cockpit.md#the-live-load-tests-page).
 - If your laptop loses Cockpit during a run, the run continues on the workers and the client prints the link to it.
 
@@ -121,11 +136,19 @@ When the pool's workers are busy, the run waits in the pool's queue and starts b
 - A run still waiting after 24 hours is removed from the queue.
 - A run fails at once when its pool has no connected workers, or fewer workers in total than the run needs.
 
-### Test Explorer and `dotnet test`
+### Visual Studio, Rider and `dotnet test`
 
-Put `"Cluster": { "Enabled": true }` under `TestFuzn` in your node file, as for [Cockpit](cockpit.md#from-visual-studio-or-rider), or set `TESTFUZN_CLUSTER_ENABLED=true` in a runsettings file. Then run a load test: it runs on the cluster and passes or fails with its run. Cancelling the test stops the run. From the terminal, `dotnet test --cluster` does the same.
+Test Explorer and `dotnet test` never start a cluster run. `dotnet test --mode=cluster` stops with the message `--mode is for a load run. It runs one load test: load <test name> --mode=<mode>.`
 
-`--cluster` runs one load test per run. The first load test of the run goes to the workers, with live charts in Cockpit. A second load test in the same run fails at once with the message `--cluster runs one load test per run`. The test runner does not tell TestFuzn which tests you selected, so TestFuzn checks while the tests run. A standard test fails at once too, because its result would reach Cockpit nowhere: run standard tests without `--cluster`. Under MSTest your suite and class hooks also run on this node.
+To start a cluster run from the IDE, add a launch profile to `Properties/launchSettings.json`, pick the profile and press F5 (see [Cockpit](cockpit.md#from-visual-studio-or-rider)):
+
+```json
+{
+  "profiles": {
+    "Load products on the cluster": { "commandName": "Project", "commandLineArgs": "load MyTests.ProductLoadTests.Load_products --mode=cluster" }
+  }
+}
+```
 
 ---
 
@@ -134,7 +157,7 @@ Put `"Cluster": { "Enabled": true }` under `TestFuzn` in your node file, as for 
 | Work | Your node | Controller | Load workers |
 |------|--------------|------------|--------------|
 | `IStartup.Configure` | ✔ | ✔ | ✔ |
-| `BeforeSuite` / `AfterSuite`, `BeforeClass` / `AfterClass`, context plugins | – (✔ under MSTest) | – | ✔ |
+| `BeforeSuite` / `AfterSuite`, `BeforeClass` / `AfterClass`, context plugins | – | – | ✔ |
 | `BeforeTest` / `AfterTest`, `BeforeScenario` / `AfterScenario`, input data, iteration hooks, steps | – | – | ✔ |
 | `.Load().BeforeScenarioOnce` / `.Load().AfterScenarioOnce` | – | ✔ (once) | – |
 | `AssertWhileWarmingUp`, `AssertWhileRunning`, `AssertWhenDone` | – | ✔ (merged stats) | – |
@@ -142,7 +165,7 @@ Put `"Cluster": { "Enabled": true }` under `TestFuzn` in your node file, as for 
 | Live charts | – (in Cockpit) | – | – |
 | Report | – | written, sent to Cockpit | – |
 
-With `testfuzn <test name> --cluster` your node runs no suite or class hooks, so a build agent never starts browsers or other tools. Under MSTest (`dotnet test`, Test Explorer) your suite and class hooks also run on your node. Asserts and run-once hooks run on the controller: set breakpoints in a local run.
+With `load <test name> --mode=cluster` your node runs no suite or class hooks, so a build agent never starts browsers or other tools. Asserts and run-once hooks run on the controller: set breakpoints in a local run.
 
 ---
 
@@ -153,9 +176,9 @@ The test states the **total** load. Each of N workers runs its part; the leftove
 | Simulation | Split |
 |------------|-------|
 | `FixedLoad`, `FixedConcurrentLoad`, `OneTimeLoad` | Rate or count |
-| `GradualLoadIncrease` | Start and end rate |
-| `GradualConcurrentLoadIncrease` | Start and end count |
-| `RandomLoadPerSecond` | Every worker draws the same rate from the same seed and runs its part |
+| `GradualLoad` | Start and end rate |
+| `GradualConcurrentLoad` | Start and end count |
+| `RandomLoad` | Every worker draws the same rate from the same seed and runs its part |
 | `Pause` | Unchanged |
 
 In warmup every worker gets at least one iteration, so each warms its own connections. Measurement starts on all workers when all have finished warmup; that is the only sync point.

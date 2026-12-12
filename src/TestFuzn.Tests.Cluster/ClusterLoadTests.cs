@@ -68,7 +68,7 @@ public class ClusterLoadTests : Test
     {
         await Scenario()
             .Step("Work", async context => await Task.Delay(5))
-            .Load().Simulations((context, simulations) => simulations.GradualLoadIncrease(4, 9, TimeSpan.FromSeconds(3)))
+            .Load().Simulations((context, simulations) => simulations.GradualLoad(4, 9, TimeSpan.FromSeconds(3)))
             .Load().AssertWhenDone((context, stats) =>
             {
                 Assert.IsGreaterThan(18, stats.Count);
@@ -81,7 +81,7 @@ public class ClusterLoadTests : Test
     {
         await Scenario()
             .Step("Work", async context => await Task.Delay(5))
-            .Load().Simulations((context, simulations) => simulations.RandomLoadPerSecond(6, 6, TimeSpan.FromSeconds(2)))
+            .Load().Simulations((context, simulations) => simulations.RandomLoad(6, 6, TimeSpan.FromSeconds(2)))
             .Load().AssertWhenDone((context, stats) => Assert.AreEqual(12, stats.Count));
     }
 
@@ -141,7 +141,7 @@ public class ClusterLoadTests : Test
             })
             .Step("Send receipt", async context => await Pause(5, 10))
             .Load().Simulations((context, simulations) => simulations
-                .Stage("Ramp up", stage => stage.GradualConcurrentLoadIncrease(3, 20, TimeSpan.FromSeconds(20)))
+                .Stage("Ramp up", stage => stage.GradualConcurrentLoad(3, 20, TimeSpan.FromSeconds(20)))
                 .Stage("Peak", stage => stage.FixedConcurrentLoad(20, TimeSpan.FromSeconds(40)))
                 .Stage("Spike", stage => stage.FixedConcurrentLoad(45, TimeSpan.FromSeconds(10)))
                 .Stage("Recovery", stage => stage.FixedConcurrentLoad(10, TimeSpan.FromSeconds(20))))
@@ -158,7 +158,7 @@ public class ClusterLoadTests : Test
             .Step("Open result", async context => await Pause(10, 25))
             .Load().Simulations((context, simulations) => simulations
                 .Stage("Quiet", stage => stage.FixedLoad(15, TimeSpan.FromSeconds(30)))
-                .Stage("Busy", stage => stage.RandomLoadPerSecond(30, 60, TimeSpan.FromSeconds(60))))
+                .Stage("Busy", stage => stage.RandomLoad(30, 60, TimeSpan.FromSeconds(60))))
             .Load().AssertWhenDone((context, stats) => AssertStagesAddUp(stats, "Quiet", "Busy"));
 
         await Scenario("Browse products")
@@ -167,9 +167,9 @@ public class ClusterLoadTests : Test
             .Step("Open product", async context => await Pause(10, 30))
             .Step("Read reviews", async context => await Pause(10, 25))
             .Load().Simulations((context, simulations) => simulations
-                .Stage("Ramp up", stage => stage.GradualLoadIncrease(6, 60, TimeSpan.FromSeconds(20)))
+                .Stage("Ramp up", stage => stage.GradualLoad(6, 60, TimeSpan.FromSeconds(20)))
                 .Stage("Steady", stage => stage.FixedLoad(60, TimeSpan.FromSeconds(50)))
-                .Stage("Ramp down", stage => stage.GradualLoadIncrease(60, 6, TimeSpan.FromSeconds(20))))
+                .Stage("Ramp down", stage => stage.GradualLoad(60, 6, TimeSpan.FromSeconds(20))))
             .Load().AssertWhenDone((context, stats) => AssertStagesAddUp(stats, "Ramp up", "Steady", "Ramp down"))
             .Load().IncludeScenario(checkout)
             .Load().IncludeScenario(search);

@@ -134,9 +134,9 @@ public class ExceptionRendererTests : Test
                 var lines = ExceptionRenderer.Render(exception, ColorMode.TrueColor);
 
                 Assert.HasCount(2, lines);
-                Assert.AreEqual("\u001b[1;38;5;9mException:\u001b[0m \u001b[38;5;9mStep failed\u001b[0m", lines[0].Text);
+                Assert.AreEqual("\u001b[1;38;2;220;38;38mException:\u001b[0m \u001b[38;2;220;38;38mStep failed\u001b[0m", lines[0].Text);
                 Assert.AreEqual("Exception: Step failed".Length, lines[0].Width);
-                Assert.AreEqual("  \u001b[38;5;11mCaused by:\u001b[0m \u001b[1;38;5;9mInvalidOperationException:\u001b[0m \u001b[38;5;9mConnection refused [localhost:7058]\u001b[0m", lines[1].Text);
+                Assert.AreEqual("  \u001b[38;2;245;124;0mCaused by:\u001b[0m \u001b[1;38;2;220;38;38mInvalidOperationException:\u001b[0m \u001b[38;2;220;38;38mConnection refused [localhost:7058]\u001b[0m", lines[1].Text);
             })
             .Step("Frames are dimmed whole", context =>
             {

@@ -20,29 +20,45 @@ public class TestFuznCommandLineOptionsTests : Test
                 var names = options.Select(option => option.Name).ToList();
 
                 CollectionAssert.Contains(names, "target-environment");
-                CollectionAssert.Contains(names, "cockpit");
-                CollectionAssert.Contains(names, "cluster");
+                CollectionAssert.Contains(names, "mode");
+                CollectionAssert.DoesNotContain(names, "cockpit");
+                CollectionAssert.DoesNotContain(names, "cluster");
                 CollectionAssert.Contains(names, "cockpit-suite");
+                CollectionAssert.Contains(names, "cockpit-send-results");
                 CollectionAssert.DoesNotContain(names, "results-directory");
-                Assert.AreEqual(Settings.All.Length - 1, names.Count);
+                Assert.AreEqual(Settings.All.Length, names.Count);
             })
             .Step("A switch takes no value or one; any other setting takes exactly one", context =>
             {
                 var options = new TestFuznCommandLineOptions().GetCommandLineOptions().ToDictionary(option => option.Name);
 
-                Assert.AreEqual(ArgumentArity.ZeroOrOne, options["cockpit"].Arity);
-                Assert.AreEqual(ArgumentArity.ZeroOrOne, options["cluster"].Arity);
-                Assert.AreEqual(ArgumentArity.ZeroOrOne, options["cockpit-open-browser"].Arity);
+                Assert.AreEqual(ArgumentArity.ZeroOrOne, options["mode"].Arity);
+                Assert.AreEqual(ArgumentArity.ZeroOrOne, options["cockpit-send-results"].Arity);
                 Assert.AreEqual(ArgumentArity.ExactlyOne, options["target-environment"].Arity);
             })
-            .Step("Read passes the given flags on by name, and a bare switch is on", context =>
+            .Step("Read passes the given options on by name, and a bare switch is on", context =>
             {
-                var flags = TestFuznCommandLineOptions.Read(new FakeCommandLineOptions(("target-environment", "staging"), ("cockpit", null), ("cluster", "false")));
+                var values = TestFuznCommandLineOptions.Read(new FakeCommandLineOptions(("target-environment", "staging"), ("cockpit-send-results", null)));
 
-                Assert.AreEqual(3, flags.Count);
-                Assert.AreEqual("staging", flags["target-environment"]);
-                Assert.AreEqual("true", flags["cockpit"]);
-                Assert.AreEqual("false", flags["cluster"]);
+                Assert.AreEqual(2, values.Count);
+                Assert.AreEqual("staging", values["target-environment"]);
+                Assert.AreEqual("true", values["cockpit-send-results"]);
+            })
+            .Step("--mode stops an MSTest run with the usage, and Read never passes it on", async context =>
+            {
+                foreach (var value in new[] { "cluster", null })
+                {
+                    var given = new FakeCommandLineOptions(("mode", value));
+
+                    var result = await new TestFuznCommandLineOptions().ValidateCommandLineOptionsAsync(given);
+
+                    Assert.IsFalse(result.IsValid);
+                    Assert.AreEqual(Settings.ModeUsage, result.ErrorMessage);
+                    Assert.AreEqual(0, TestFuznCommandLineOptions.Read(given).Count);
+                }
+
+                var valid = await new TestFuznCommandLineOptions().ValidateCommandLineOptionsAsync(new FakeCommandLineOptions(("target-environment", "staging")));
+                Assert.IsTrue(valid.IsValid);
             });
     }
 

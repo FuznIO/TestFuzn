@@ -5,9 +5,6 @@ using Fuzn.TestFuzn.Internals.State;
 
 namespace Fuzn.TestFuzn.Internals.Cluster.Remote;
 
-// An attached client: waits for the run to end and keeps the controller's latest merged stats for the
-// summary. Used by --cluster. It asks Cockpit every second;
-// the stats are cumulative, so only the latest one matters.
 internal sealed class RunAttachment
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);

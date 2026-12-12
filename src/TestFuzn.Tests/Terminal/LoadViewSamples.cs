@@ -84,7 +84,7 @@ internal static class LoadViewSamples
             Timestamp = Start.AddSeconds(42),
             PhaseTimes = new TestPhasesLayout.PhaseTimes { InitStart = Start, InitEnd = Start.AddSeconds(2), WarmupStart = Start.AddSeconds(2) },
             PerSecond = 48,
-            Simulations = new[] { new SimulationInfo { Description = "Gradual Load Increase - From: 10, To: 50, Duration: 0:02:00", IsWarmup = false } },
+            Simulations = new[] { new SimulationInfo { Description = "Gradual Load - From: 10, To: 50, Duration: 0:02:00", IsWarmup = false } },
             Ok = Stats(2000, 48, 5, 12, 4, 11, 15, 22, 30, 90),
             Failed = Stats(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
         };

@@ -2,14 +2,14 @@
 
 namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 
-internal class GradualLoadIncreaseHandler : ILoadHandler
+internal class GradualLoadHandler : ILoadHandler
 {
-    private readonly GradualLoadIncreaseConfiguration _configuration;
+    private readonly GradualLoadConfiguration _configuration;
     private readonly Scenario _scenario;
     private readonly TestExecutionState _testExecutionState;
 
-    public GradualLoadIncreaseHandler(
-        GradualLoadIncreaseConfiguration configuration,
+    public GradualLoadHandler(
+        GradualLoadConfiguration configuration,
         Scenario scenario,
         TestExecutionState testExecutionState)
     {

@@ -8,7 +8,7 @@ internal class ConfigurationLoader : IConfigurationLoader
 
     public IConfigurationRoot LoadConfigRoot(string executionEnvironment, string targetEnvironment, string nodeName)
     {
-        return LoadConfigRoot(Directory.GetCurrentDirectory(), executionEnvironment, targetEnvironment, nodeName);
+        return LoadConfigRoot(AppContext.BaseDirectory, executionEnvironment, targetEnvironment, nodeName);
     }
 
     internal IConfigurationRoot LoadConfigRoot(string basePath, string executionEnvironment, string targetEnvironment, string nodeName)
@@ -40,7 +40,7 @@ internal class ConfigurationLoader : IConfigurationLoader
 
     public IConfigurationRoot LoadBaseAndNode(string nodeName)
     {
-        return LoadConfigRoot(Directory.GetCurrentDirectory(), "", "", nodeName);
+        return LoadConfigRoot(AppContext.BaseDirectory, "", "", nodeName);
     }
 
     // --target-environment=Staging must find appsettings.target-staging.json on Linux too, where file

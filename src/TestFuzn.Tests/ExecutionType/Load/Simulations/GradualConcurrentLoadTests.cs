@@ -7,7 +7,7 @@ namespace Fuzn.TestFuzn.Tests.ExecutionType.Load.Simulations;
 
 [TestClass]
 [Tags("integration", "load")]
-public class GradualConcurrentLoadIncreaseTests : Test
+public class GradualConcurrentLoadTests : Test
 {
     [Test]
     public async Task Raises_the_count_running_at_the_same_time()
@@ -34,7 +34,7 @@ public class GradualConcurrentLoadIncreaseTests : Test
                 stopwatch.Restart();
                 return 0;
             })
-            .Load().Simulations((context, simulations) => simulations.GradualConcurrentLoadIncrease(2, 20, TimeSpan.FromSeconds(2)));
+            .Load().Simulations((context, simulations) => simulations.GradualConcurrentLoad(2, 20, TimeSpan.FromSeconds(2)));
 
         Assert.IsLessThan(11, mostRunningEarly);
         Assert.IsGreaterThan(15, mostRunning);
@@ -61,7 +61,7 @@ public class GradualConcurrentLoadIncreaseTests : Test
             .Load().Simulations((context, simulations) =>
             {
                 simulations.FixedConcurrentLoad(10, TimeSpan.FromSeconds(1));
-                simulations.GradualConcurrentLoadIncrease(10, 0, TimeSpan.FromSeconds(1));
+                simulations.GradualConcurrentLoad(10, 0, TimeSpan.FromSeconds(1));
             });
 
         Assert.AreEqual(10, mostRunning);
@@ -75,21 +75,21 @@ public class GradualConcurrentLoadIncreaseTests : Test
         await Scenario()
             .Step("The count changes evenly from the start count to the end count", context =>
             {
-                var up = new GradualConcurrentLoadIncreaseConfiguration(0, 100, TimeSpan.FromSeconds(10));
+                var up = new GradualConcurrentLoadConfiguration(0, 100, TimeSpan.FromSeconds(10));
                 Assert.AreEqual(0, up.CountAt(TimeSpan.Zero));
                 Assert.AreEqual(25, up.CountAt(TimeSpan.FromSeconds(2.5)));
                 Assert.AreEqual(50, up.CountAt(TimeSpan.FromSeconds(5)));
                 Assert.AreEqual(100, up.CountAt(TimeSpan.FromSeconds(10)));
                 Assert.AreEqual(100, up.CountAt(TimeSpan.FromSeconds(11)));
 
-                var down = new GradualConcurrentLoadIncreaseConfiguration(40, 10, TimeSpan.FromSeconds(6));
+                var down = new GradualConcurrentLoadConfiguration(40, 10, TimeSpan.FromSeconds(6));
                 Assert.AreEqual(40, down.CountAt(TimeSpan.Zero));
                 Assert.AreEqual(25, down.CountAt(TimeSpan.FromSeconds(3)));
                 Assert.AreEqual(10, down.CountAt(TimeSpan.FromSeconds(6)));
             })
             .Step("Workers split both counts and keep the duration", context =>
             {
-                var part = (GradualConcurrentLoadIncreaseConfiguration) new GradualConcurrentLoadIncreaseConfiguration(5, 21, TimeSpan.FromMinutes(1)).Split(0, 2, 0);
+                var part = (GradualConcurrentLoadConfiguration) new GradualConcurrentLoadConfiguration(5, 21, TimeSpan.FromMinutes(1)).Split(0, 2, 0);
                 Assert.AreEqual(3, part.StartCount);
                 Assert.AreEqual(11, part.EndCount);
                 Assert.AreEqual(TimeSpan.FromMinutes(1), part.Duration);
@@ -97,15 +97,15 @@ public class GradualConcurrentLoadIncreaseTests : Test
             .Step("Invalid values throw", context =>
             {
                 var second = TimeSpan.FromSeconds(1);
-                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new GradualConcurrentLoadIncreaseConfiguration(-1, 5, second));
-                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new GradualConcurrentLoadIncreaseConfiguration(5, -1, second));
-                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new GradualConcurrentLoadIncreaseConfiguration(1, 5, TimeSpan.Zero));
+                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new GradualConcurrentLoadConfiguration(-1, 5, second));
+                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new GradualConcurrentLoadConfiguration(5, -1, second));
+                Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new GradualConcurrentLoadConfiguration(1, 5, TimeSpan.Zero));
             })
             .Step("It sets no rate, and the simulations after it keep their place in time", context =>
             {
                 var simulations = new List<ILoadConfiguration>
                 {
-                    new GradualConcurrentLoadIncreaseConfiguration(1, 10, TimeSpan.FromSeconds(10)),
+                    new GradualConcurrentLoadConfiguration(1, 10, TimeSpan.FromSeconds(10)),
                     new FixedLoadConfiguration(50, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(10))
                 };
                 Assert.IsNull(LoadTarget.PerSecond(simulations, 0, 5));

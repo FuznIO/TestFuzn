@@ -200,7 +200,7 @@ public class StatsMergeTests : Test
             .Step("A live point has the planned users of its interval next to the users that ran", context =>
             {
                 var second = TimeSpan.TicksPerSecond;
-                var simulations = new List<ILoadConfiguration> { new GradualConcurrentLoadIncreaseConfiguration(500, 1500, TimeSpan.FromSeconds(100)) };
+                var simulations = new List<ILoadConfiguration> { new GradualConcurrentLoadConfiguration(500, 1500, TimeSpan.FromSeconds(100)) };
                 var previous = new ScenarioStatsState { Name = "S", MeasurementDurationTicks = 10 * second, RunningTicks = 150 * 10 * second };
                 var current = new ScenarioStatsState { Name = "S", MeasurementDurationTicks = 20 * second, RunningTicks = 150 * 20 * second };
 

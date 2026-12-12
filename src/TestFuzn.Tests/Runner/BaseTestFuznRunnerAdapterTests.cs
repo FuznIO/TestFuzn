@@ -166,7 +166,7 @@ public class BaseTestFuznRunnerAdapterTests : Test
                     },
                     host.Writer.Writes.ToList());
             })
-            .Step("A table wider than the terminal narrows to the terminal's width", context =>
+            .Step("A table wider than the terminal narrows to one column less than the terminal's width", context =>
             {
                 var host = AnsiHost(50);
                 using var adapter = new FakeTestFuznRunnerAdapter(host);
@@ -178,7 +178,7 @@ public class BaseTestFuznRunnerAdapterTests : Test
 
                 Assert.HasCount(4, host.Writer.Writes);
                 foreach (var write in host.Writer.Writes)
-                    Assert.AreEqual(50 + Environment.NewLine.Length, write.Length);
+                    Assert.AreEqual(49 + Environment.NewLine.Length, write.Length);
 
                 Assert.AreEqual(1, host.Writer.WindowWidthReadCount);
             })
@@ -196,7 +196,7 @@ public class BaseTestFuznRunnerAdapterTests : Test
     public async Task Verify_summary_and_advanced_table_use_the_terminal_width_only_on_a_wide_enough_ansi_terminal()
     {
         await Scenario()
-            .Step("On an ANSI terminal the summary is laid out at the terminal's width, read once for the write", context =>
+            .Step("On an ANSI terminal the summary is laid out one column narrower than the terminal, so the last column never wraps, read once for the write", context =>
             {
                 var host = AnsiHost(100);
                 using var adapter = new FakeTestFuznRunnerAdapter(host);
@@ -204,7 +204,7 @@ public class BaseTestFuznRunnerAdapterTests : Test
 
                 adapter.WriteSummary(DateTime.UtcNow, TimeSpan.FromSeconds(5), results, ReportPath, ExecutionEnvironment, TargetEnvironment);
 
-                CollectionAssert.AreEqual(ExpectedWrites(LoadSummaryLayout.Render(results, 100, ColorMode.TrueColor, ReportPath, Header())), host.Writer.Writes.ToList());
+                CollectionAssert.AreEqual(ExpectedWrites(LoadSummaryLayout.Render(results, 99, ColorMode.TrueColor, ReportPath, Header())), host.Writer.Writes.ToList());
                 Assert.AreEqual(1, host.Writer.WindowWidthReadCount);
                 Assert.AreEqual(0, host.Writer.WindowHeightReadCount);
             })
@@ -263,9 +263,9 @@ public class BaseTestFuznRunnerAdapterTests : Test
 
                 adapter.WriteAdvancedTable(table);
 
-                CollectionAssert.AreEqual(ExpectedWrites(AdvancedTableLayout.Render(table, 60, ColorMode.TrueColor)), host.Writer.Writes.ToList());
+                CollectionAssert.AreEqual(ExpectedWrites(AdvancedTableLayout.Render(table, 59, ColorMode.TrueColor)), host.Writer.Writes.ToList());
                 foreach (var write in host.Writer.Writes)
-                    Assert.AreEqual(60 + Environment.NewLine.Length, write.Length);
+                    Assert.AreEqual(59 + Environment.NewLine.Length, write.Length);
             });
     }
 }

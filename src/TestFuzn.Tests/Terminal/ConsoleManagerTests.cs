@@ -237,7 +237,7 @@ public class ConsoleManagerTests : Test
                 harness.AssertEnteredAndRestoredOnce();
                 harness.AssertSummaryFollowsRestore();
                 var failureLine = Assert.ContainsSingle(harness.MarkupEvents());
-                Assert.AreEqual("[red]Live view failed: IOException: Handle [[stdout]] is invalid[/]", failureLine);
+                Assert.AreEqual("[#dc2626]Live view failed: IOException: Handle [[stdout]] is invalid[/]", failureLine);
                 Assert.IsGreaterThan(harness.Events.IndexOf(SummaryEvent), harness.Events.IndexOf(MarkupEventPrefix + failureLine));
             })
             .Step("With a step failure on the run, Complete prints the live view failure but does not throw it", async context =>
@@ -256,7 +256,7 @@ public class ConsoleManagerTests : Test
                 harness.AssertEnteredAndRestoredOnce();
                 harness.AssertSummaryFollowsRestore();
                 var failureLine = Assert.ContainsSingle(harness.MarkupEvents());
-                Assert.AreEqual("[red]Live view failed: IOException: The handle is invalid.[/]", failureLine);
+                Assert.AreEqual("[#dc2626]Live view failed: IOException: The handle is invalid.[/]", failureLine);
             })
             .Step("With a controlled stop on the run, Complete prints the live view failure but does not throw it", async context =>
             {
@@ -529,7 +529,7 @@ public class ConsoleManagerTests : Test
                 Assert.AreEqual(TimeSpan.FromSeconds(1), harness.ConsoleManager.LiveSnapshots[0].Duration);
                 Assert.AreEqual(1, harness.Events.Count(eventName => eventName == SummaryEvent));
                 var failureLine = Assert.ContainsSingle(harness.MarkupEvents());
-                Assert.AreEqual("[red]Live view failed: IOException: Broken pipe[/]", failureLine);
+                Assert.AreEqual("[#dc2626]Live view failed: IOException: Broken pipe[/]", failureLine);
                 Assert.IsGreaterThan(harness.Events.IndexOf(SummaryEvent), harness.Events.IndexOf(MarkupEventPrefix + failureLine));
             });
     }
@@ -682,7 +682,7 @@ public class ConsoleManagerTests : Test
                 harness.AssertEnteredAndRestoredOnce();
                 harness.AssertSummaryFollowsRestore();
                 var failureLine = Assert.ContainsSingle(harness.MarkupEvents());
-                Assert.AreEqual("[red]Live view failed: InvalidOperationException: Cannot read keys when input is redirected.[/]", failureLine);
+                Assert.AreEqual("[#dc2626]Live view failed: InvalidOperationException: Cannot read keys when input is redirected.[/]", failureLine);
             });
     }
 
@@ -719,7 +719,7 @@ public class ConsoleManagerTests : Test
                 harness.AssertEnteredAndRestoredOnce();
                 harness.AssertSummaryFollowsRestore();
                 var failureLine = Assert.ContainsSingle(harness.MarkupEvents());
-                Assert.StartsWith("[red]Live view failed: AggregateException: ", failureLine);
+                Assert.StartsWith("[#dc2626]Live view failed: AggregateException: ", failureLine);
                 Assert.Contains("Producer callback failed", failureLine);
             })
             .Step("A host that hands out no terminal reader fails loud at start, before the alternate screen is entered; a later Complete still writes the summary", async context =>

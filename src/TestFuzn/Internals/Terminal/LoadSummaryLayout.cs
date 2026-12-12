@@ -8,7 +8,6 @@ internal static class LoadSummaryLayout
     internal const string SimulationsLabel = "Simulations";
 
     internal const string ReportLabel = "Report";
-    private const char BookendRuleGlyph = '═';
     private const string ErrorIndent = "  ";
     private const string ErrorContinuationIndent = "    ";
 
@@ -41,13 +40,13 @@ internal static class LoadSummaryLayout
             lines.Add(MarkupText.RenderTruncated(MarkupParser.Escape(reportPath), int.MaxValue, colorMode));
         }
 
-        return Bookend(LiveDashboardLayout.Indent(lines, contentWidth), contentWidth);
+        return Bookend(LiveDashboardLayout.Indent(lines, contentWidth), contentWidth, colorMode);
     }
 
-    private static IReadOnlyList<RenderedLine> Bookend(IReadOnlyList<RenderedLine> lines, int contentWidth)
+    private static IReadOnlyList<RenderedLine> Bookend(IReadOnlyList<RenderedLine> lines, int contentWidth, ColorMode colorMode)
     {
         var ruleWidth = contentWidth + LiveDashboardLayout.Gutter.Length;
-        var rule = new RenderedLine(new string(BookendRuleGlyph, ruleWidth), ruleWidth);
+        var rule = LiveDashboardLayout.RuleLine(ruleWidth, colorMode);
 
         var bookended = new List<RenderedLine>(lines.Count + 4);
         bookended.Add(BlankLine);
