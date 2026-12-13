@@ -200,7 +200,7 @@ public class TestSelectionMenuTests : Test
     public async Task Verify_cancellation_ends_the_menu_with_null_and_the_terminal_restored()
     {
         await Scenario()
-            .Step("A token cancelled while the menu waits — the Ctrl+C path — ends it on that tick with null", async context =>
+            .Step("A token cancelled while the menu waits - the Ctrl+C path - ends it on that tick with null", async context =>
             {
                 var host = LiveHost();
                 using var cancellation = new CancellationTokenSource();

@@ -1,4 +1,6 @@
-﻿namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
+using Fuzn.TestFuzn.Internals.Cluster;
+
+namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 
 internal class PauseLoadConfiguration : ILoadConfiguration
 {
@@ -12,7 +14,7 @@ internal class PauseLoadConfiguration : ILoadConfiguration
         Duration = duration;
     }
 
-    public string GetDescription() => $"Pause Load - Duration: {Duration:g} {DescriptionHelper.AddWarmupIfWarmup(IsWarmup)}";
+    public SimulationState Describe() => new() { Type = SimulationState.Pause, Duration = Duration, IsWarmup = IsWarmup, Stage = Stage };
 
     public ILoadConfiguration Split(int workerIndex, int workerCount, int seed)
     {

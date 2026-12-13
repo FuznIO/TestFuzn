@@ -44,7 +44,6 @@ internal sealed class ControllerRun
     private bool _isStopRequested;
     private string? _failure;
     private bool _isStarted;
-    private bool _isMeasurementStarted;
     private string _liveState = "Preparing";
 
     public ControllerRun(TestExecutionState state, IServiceProvider serviceProvider)
@@ -330,11 +329,6 @@ internal sealed class ControllerRun
     private void StartMeasurement(Scenario scenario, DateTime now)
     {
         _state.LoadCollectors[scenario.Name].MarkPhaseAsStarted(LoadTestPhase.Measurement, now);
-        if (!_isMeasurementStarted)
-        {
-            _isMeasurementStarted = true;
-            _state.TestResult.MarkPhaseAsStarted(StandardTestPhase.Execute, now);
-        }
     }
 
     private static bool HasWarmup(Scenario scenario) => scenario.SimulationsInternal.Any(simulation => simulation.IsWarmup);
@@ -351,15 +345,16 @@ internal sealed class ControllerRun
             if (scenario.SimulationsInternal.Count == 0 && scenarioStats != null)
             {
                 foreach (var simulation in scenarioStats.Simulations)
-                    scenario.SimulationsInternal.Add(new DescribedLoadConfiguration(simulation.Description, simulation.IsWarmup, simulation.Stage));
+                    scenario.SimulationsInternal.Add(new DescribedLoadConfiguration(simulation));
             }
 
             var collector = _state.LoadCollectors[scenario.Name];
-            collector.CacheSimulationDescriptions(scenario);
+            collector.CacheSimulations(scenario);
             collector.MarkPhaseAsCompleted(LoadTestPhase.Init, now);
         }
 
         _state.TestResult.MarkPhaseAsCompleted(StandardTestPhase.Init, now);
+        _state.TestResult.MarkPhaseAsStarted(StandardTestPhase.Execute, now);
     }
 
     // A tick counts only when every worker sent a status since the last one; otherwise one stale worker
@@ -566,7 +561,7 @@ internal sealed class ControllerRun
                 collector.MarkPhaseAsCompleted(LoadTestPhase.Measurement, now);
         }
 
-        if (_isMeasurementStarted)
+        if (_state.TestResult.ExecuteStartTime != default)
             _state.TestResult.MarkPhaseAsCompleted(StandardTestPhase.Execute, now);
 
         if (_failure == null && !_isStopRequested && _isStarted)

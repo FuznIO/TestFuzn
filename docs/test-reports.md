@@ -28,7 +28,7 @@ Each load test generates its own dedicated report files:
 | `LoadTestReport-{GroupName}-{TestName}.xml` | Machine-readable XML report with detailed statistics |
 
 The load test reports include:
-- Phase timings (Init, Warmup, Execution, Cleanup)
+- Phase timings (Init, Warmup, Measurement, Cleanup), with the simulations under the phase and stage they ran in
 - Performance metrics for ok and failed iterations: count, iterations per second, mean, median, P75, P90, P95, P99, min, max and standard deviation
 - Charts over the run: iterations per second, duration (P95, mean, P50, P90, P99) and virtual users
 - Response time against load: P95 next to iterations per second, when the load changed enough during the run
@@ -36,6 +36,28 @@ The load test reports include:
 - Per-step breakdown and error summary
 - Snapshot details with the totals at each snapshot
 - Workers: CPU, memory and iteration start lag of each worker that made the load. A run without a cluster shows one row, named after the node; above 80 % CPU the row is marked, because a busy worker makes durations look slow.
+
+---
+
+## XML Report Shape
+
+Each test, each iteration of a standard test, and each scenario of a load test has its phases in `<Phases>`. Every phase has `StartTime`, `EndTime` and `Duration`.
+
+- A test and an iteration have `Init`, `Execution` and `Cleanup`. In a load test, the `Execution` of the test goes from the end of `Init` to the start of `Cleanup`, so it holds the warmup and the measurement of all scenarios.
+- A load scenario has `Init`, `Warmup` (only with warmup simulations), `Measurement` and `Cleanup`. Only iterations in `Measurement` count in the results.
+- `Warmup` has `OkCount`, `FailedCount` and its `Simulations`.
+- `Measurement` has `Stages`. Each stage has its `Simulations` and its own results. A scenario without stages has one stage without a `Name`, with the same times and results as `Measurement` and the scenario.
+
+A simulation is data, not text. `Type` is the name of the method, and the values have the names of its parameters. Times use `hh:mm:ss.fff`:
+
+```xml
+<Simulation>
+  <Type>FixedLoad</Type>
+  <Rate>40</Rate>
+  <Interval>00:00:00.500</Interval>
+  <Duration>00:00:03.000</Duration>
+</Simulation>
+```
 
 ---
 
@@ -57,7 +79,7 @@ You can override the location with:
 - Environment variable: `TESTFUZN_RESULTS_DIRECTORY`
 - appsettings: `TestFuzn:ResultsDirectory`
 
-When a custom results directory is supplied, the extra `TestFuznResults` segment is **not** appended — TestFuzn writes directly into the directory you specified:
+When a custom results directory is supplied, the extra `TestFuznResults` segment is **not** appended - TestFuzn writes directly into the directory you specified:
 
 ```
 {custom-results-directory}/{assembly-name}/{run-id}/

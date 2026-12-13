@@ -4,6 +4,21 @@ Breaking changes and the steps to move across them. Newest first.
 
 ---
 
+## 0.9.0 - phases and simulations in the XML reports
+
+The XML reports changed shape. Only tools that read the XML files need a change.
+
+| Before | Now |
+|--------|-----|
+| `InitStartTime`, `ExecuteStartTime`, `CleanupEndTime` and the other flat phase elements on a test and an iteration | `<Phases>` with `<Init>`, `<Execution>` and `<Cleanup>`, each with `StartTime`, `EndTime` and `Duration` |
+| `WarmupStartTime`, `MeasurementStartTime` and the other flat phase elements on a load scenario | `<Phases>` with `<Init>`, `<Warmup>`, `<Measurement>` and `<Cleanup>` |
+| `<Simulations>` on a load scenario, with one line of text for each simulation | The simulations of the warmup in `<Warmup>`, the others in their stage in `<Measurement><Stages>`. Each simulation has `Type` and its values, such as `Rate` and `Duration` |
+| `<Stages>` on a load scenario | `<Stages>` in `<Measurement>`. A scenario without stages has one stage without a `Name` |
+
+The warmup now has `OkCount` and `FailedCount`. In a load test, the `Execution` phase of the test starts when `Init` ends, so it also holds the warmup. The console calls the measured phase of a load scenario `Measurement`, not `Execution`. See [Test Reports](docs/test-reports.md#xml-report-shape).
+
+---
+
 ## 0.9.0 - three load simulations have new names
 
 Three load simulations had a name that did not say what they do. `GradualLoadIncrease` can also ramp the load down, and `RandomLoadPerSecond` was the only name with "PerSecond". Rename the calls in your tests:
@@ -96,7 +111,7 @@ In `TestReport` load XML, a `<Step>` can now have an `<Http>` element, and a tim
 
 ---
 
-## 0.9.0 — `PerSecond` has decimals
+## 0.9.0 - `PerSecond` has decimals
 
 `PerSecond` on the load stats (`stats.Ok.PerSecond`, `stats.GetStep("...").Ok.PerSecond`) is now a `double`, not an `int`.
 A slow rate such as 0.4 per second no longer shows as 0 or 1. Change `int rate = stats.Ok.PerSecond;` to `double` (or `var`).
@@ -104,7 +119,7 @@ In `TestReport` load XML, `<PerSecond>` can now have decimals.
 
 ---
 
-## 0.9.0 — load tests save no attachments
+## 0.9.0 - load tests save no attachments
 
 Nothing to change in your tests. What is new:
 
@@ -113,7 +128,7 @@ Nothing to change in your tests. What is new:
 
 ---
 
-## 0.9.0 — each test has a short log; log lines name their test
+## 0.9.0 - each test has a short log; log lines name their test
 
 Nothing to change in your tests. What is new:
 
@@ -122,7 +137,7 @@ Nothing to change in your tests. What is new:
 
 ---
 
-## 0.9.0 — `ScenarioContext` and `GroupInfo` are internal
+## 0.9.0 - `ScenarioContext` and `GroupInfo` are internal
 
 Most tests need no change. `ScenarioContext`, `GroupInfo` and the `StepInfo` constructor are now internal.
 Hooks and load callbacks get a `Context`, so use `Context` where you wrote `ScenarioContext`.
@@ -131,7 +146,7 @@ are hidden from IntelliSense. MSTest still calls them.
 
 ---
 
-## 0.9.0 — `[Group]` is removed; `configuration.Suite` is now `configuration.SuiteName`
+## 0.9.0 - `[Group]` is removed; `configuration.Suite` is now `configuration.SuiteName`
 
 **1. `[Group]` is removed.** Reports group tests by namespace and class. Delete `[Group(...)]` from your
 test classes. To regroup tests, move them to another namespace. For more ways to slice tests, use `[Tags]`.
@@ -148,14 +163,14 @@ The XML reports no longer write `Suite/Id` or `Suite/Metadata`.
 
 ---
 
-## 0.9.0 — `context.ServicesProvider` is now `context.ServiceProvider`
+## 0.9.0 - `context.ServicesProvider` is now `context.ServiceProvider`
 
 The name now matches `GlobalState.ServiceProvider`. Replace `context.ServicesProvider` with
 `context.ServiceProvider` in your tests and plugins.
 
 ---
 
-## 0.9.0 — `--cockpit` and `--cluster` send to Cockpit; `testfuzn <test name>` picks TestFuzn's runner
+## 0.9.0 - `--cockpit` and `--cluster` send to Cockpit; `testfuzn <test name>` picks TestFuzn's runner
 
 TestFuzn now sends to Cockpit only with `--cockpit` or `--cluster`. Cluster runs use protocol 3: update Cockpit, the worker
 app and your test projects together.
@@ -249,7 +264,7 @@ to your node file. See [TestFuzn Settings](docs/configuration.md#testfuzn-settin
 
 ---
 
-## 0.9.0 — load simulations do what their docs say
+## 0.9.0 - load simulations do what their docs say
 
 A **rate** is now iterations started per second, unless you give an interval, and starts are spread
 evenly instead of sent in bursts. Every simulation ends when its duration ends. The amount of load
@@ -262,7 +277,7 @@ changes for these calls:
 | `GradualLoad(5, 50, 5s)` | bursts of 5, 6, … 50 every 0.11 s: about 45/s to 450/s, 1,265 in total | 5/s rising evenly to 50/s: about 138 in total |
 | `GradualLoad(50, 5, 10s)` | nothing ran | ramps down from 50/s to 5/s |
 | `RandomLoad(10, 50, 1min)` | each second's iterations started at once | spread over the second |
-| `FixedConcurrentLoad(10, 1min)` | a free slot was refilled every 10–15 ms, so fast iterations ran well below 10 at once | the next iteration starts as soon as one finishes |
+| `FixedConcurrentLoad(10, 1min)` | a free slot was refilled every 10-15 ms, so fast iterations ran well below 10 at once | the next iteration starts as soon as one finishes |
 
 **1. Check the load your tests ask for.** To keep the old `FixedLoad(rate, duration)` behaviour of
 `rate` iterations in total, give the duration as the interval:
@@ -282,7 +297,7 @@ the run.
 
 ---
 
-## 0.9.0 — load stats count iterations
+## 0.9.0 - load stats count iterations
 
 One pass through a scenario is an iteration. The load stats called it a request, which reads like one HTTP
 call. They now use one shape everywhere: the object tells you what is counted. Durations are named
@@ -320,7 +335,7 @@ Assert.IsTrue(stats.Ok.DurationPercentile95 < TimeSpan.FromSeconds(1));
 
 ---
 
-## 0.9.0 — no setup code in the test project
+## 0.9.0 - no setup code in the test project
 
 The MSTest adapter now starts TestFuzn before the first test and writes the reports after the last test.
 It also adds the test project's entry point. `TestFuznIntegration` is gone.
@@ -371,7 +386,7 @@ The MSTest runner used to write them to `bin/TestFuznResults`.
 
 ---
 
-## 0.9.0 — `.Run()` is removed
+## 0.9.0 - `.Run()` is removed
 
 A scenario now runs when you `await` it, so `.Run()` is gone.
 
@@ -402,7 +417,7 @@ A test that builds a scenario but never awaits it now fails, unless the scenario
 
 ---
 
-## 0.9.0 — the scenario name can name a standard test
+## 0.9.0 - the scenario name can name a standard test
 
 The name in `Scenario("...")` and `.Description()` were not used in a standard test. Now the test name is
 the first one that is set: `[Test(Name = ...)]`, then the scenario name, then the method name. The
@@ -416,7 +431,7 @@ to `Load().IncludeScenario(...)` must have a name.
 
 ---
 
-## 0.9.0 — the InfluxDB sink is removed
+## 0.9.0 - the InfluxDB sink is removed
 
 Load tests can now run on a cluster of workers (see [Cluster Runs](docs/cluster-runs.md)).
 Live graphs of a run come from the TestFuzn runner's live view, or from Cockpit through the Cockpit sink
@@ -438,7 +453,7 @@ or send the data to Cockpit with `--cockpit`. There is no package to add and not
 
 ---
 
-## 0.7.6 — one test project, no separate runner project
+## 0.7.6 - one test project, no separate runner project
 
 Live console output used to need a second project. Your test project now does both jobs, so the
 runner project goes away.

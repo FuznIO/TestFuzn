@@ -10,17 +10,17 @@ TestFuzn is built on top of **MSTest v4** and reuses several MSTest concepts. Th
 |--------|----------|--------|-------|
 | `[TestClass]` | `[TestClass]` | ✅ **Same** | Used as-is. Test classes must also inherit from `Test`. |
 | `[TestMethod]` | `[Test]` | 🔄 **Replaced** | Use `[Test]` instead. Supports optional `Name`, `Id`, and `Description` properties. |
-| `[DataRow]` | — | ❌ **Not supported** | Use [Input Data](input-data.md) (`InputData()`, `InputDataFromList()`) instead. |
-| `[DynamicData]` | — | ❌ **Not supported** | Use [Input Data](input-data.md) (`InputDataFromList()`) instead. |
-| `[DataTestMethod]` | — | ❌ **Not supported** | Use `[Test]` with [Input Data](input-data.md) instead. |
+| `[DataRow]` | - | ❌ **Not supported** | Use [Input Data](input-data.md) (`InputData()`, `InputDataFromList()`) instead. |
+| `[DynamicData]` | - | ❌ **Not supported** | Use [Input Data](input-data.md) (`InputDataFromList()`) instead. |
+| `[DataTestMethod]` | - | ❌ **Not supported** | Use `[Test]` with [Input Data](input-data.md) instead. |
 | `[TestCategory]` | `[Tags]` | 🔄 **Replaced** | Use `[Tags("API", "Critical")]` for categorization and filtering. See [Filtering](filtering.md). |
 | `[Ignore]` | `[Skip]` | 🔄 **Replaced** | Use `[Skip("reason")]` or `[Skip]`. Can be applied to methods and classes. See [Filtering](filtering.md). |
 | `[Timeout]` | `[Timeout]` | ✅ **Same** | MSTest's `[Timeout]` can be used to set a maximum execution time (in milliseconds) for a test method. |
 | `[Description]` | `[Test(Description = "...")]` | 🔄 **Replaced** | Description is a property on the `[Test]` attribute. |
 | `[Priority]` | `[Metadata("Priority", "High")]` | 🔄 **Replaced** | Use `[Metadata]` key-value pairs. See [Test Reports](test-reports.md). |
 | `[Owner]` | `[Metadata("Owner", "Team")]` | 🔄 **Replaced** | Use `[Metadata]` key-value pairs. See [Test Reports](test-reports.md). |
-| — | `[Metadata]` | 🆕 **New** | Key-value pairs shown in reports. See [Test Reports](test-reports.md). |
-| — | `[TargetEnvironments]` | 🆕 **New** | Restricts tests to specific environments. See [Environments](environments.md). |
+| - | `[Metadata]` | 🆕 **New** | Key-value pairs shown in reports. See [Test Reports](test-reports.md). |
+| - | `[TargetEnvironments]` | 🆕 **New** | Restricts tests to specific environments. See [Environments](environments.md). |
 
 ---
 

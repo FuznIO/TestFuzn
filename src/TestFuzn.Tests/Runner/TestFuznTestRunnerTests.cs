@@ -80,7 +80,7 @@ public class TestFuznTestRunnerTests : Test
                 Assert.AreEqual(0, host.Writer.WindowHeightReadCount);
                 Assert.IsEmpty(events);
             })
-            .Step("A dumb terminal — interactive but non-ANSI — gets the plain banner too", async context =>
+            .Step("A dumb terminal - interactive but non-ANSI - gets the plain banner too", async context =>
             {
                 var host = new FakeLiveViewHost(TerminalCapabilities.Resolve(isOutputRedirected: false, isInputRedirected: false, isVirtualTerminalEnabled: true, term: "dumb", colorTerm: "truecolor", noColor: null));
                 Assert.IsTrue(host.Capabilities.IsInteractive);

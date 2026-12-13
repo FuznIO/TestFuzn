@@ -87,7 +87,8 @@ public class StatsMergeTests : Test
                 var state = RecordedCollector(okCount: 1, failedCount: 0).GetState();
                 Assert.AreEqual(ScenarioPhase.Measurement, state.Phase);
                 Assert.HasCount(1, state.Simulations);
-                Assert.AreEqual("One Time Load - Count: 5 ", state.Simulations[0].Description);
+                Assert.AreEqual(SimulationState.OneTimeLoad, state.Simulations[0].Type);
+                Assert.AreEqual(5, state.Simulations[0].Count);
             });
     }
 
@@ -292,7 +293,7 @@ public class StatsMergeTests : Test
     {
         var scenario = StagedScenario();
         var collector = new ScenarioLoadCollector(scenario);
-        collector.CacheSimulationDescriptions(scenario);
+        collector.CacheSimulations(scenario);
         var measurementStart = DateTime.UtcNow.AddMinutes(-1);
         collector.MarkPhaseAsStarted(LoadTestPhase.Measurement, measurementStart);
         collector.MarkStageStarted("Peak", measurementStart + startOffset);
@@ -324,7 +325,7 @@ public class StatsMergeTests : Test
     {
         var scenario = ScenarioWithStep();
         var collector = new ScenarioLoadCollector(scenario);
-        collector.CacheSimulationDescriptions(scenario);
+        collector.CacheSimulations(scenario);
         collector.MarkPhaseAsStarted(LoadTestPhase.Measurement, DateTime.UtcNow);
 
         for (var index = 0; index < okCount + failedCount; index++)

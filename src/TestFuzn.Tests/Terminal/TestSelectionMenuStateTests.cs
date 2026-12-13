@@ -289,7 +289,7 @@ public class TestSelectionMenuStateTests : Test
                 fifth.AppendToFilter('5');
                 Assert.AreEqual(4, fifth.HighlightedTest);
             })
-            .Step("A number naming no test — zero or past the count — is searched for as text", context =>
+            .Step("A number naming no test - zero or past the count - is searched for as text", context =>
             {
                 var state = NewState();
                 Type(state, "13");

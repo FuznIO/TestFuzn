@@ -1,3 +1,4 @@
+using Fuzn.TestFuzn.Internals.Cluster;
 using Fuzn.TestFuzn.Internals.Execution;
 
 namespace Fuzn.TestFuzn.Internals.Terminal;
@@ -18,7 +19,7 @@ internal sealed class LiveMetricsSnapshot
 
     public bool HasWarmup { get; init; }
 
-    public IReadOnlyList<SimulationInfo> Simulations { get; init; } = Array.Empty<SimulationInfo>();
+    public IReadOnlyList<SimulationState> Simulations { get; init; } = Array.Empty<SimulationState>();
 
     public bool IsCompleted { get; init; }
 

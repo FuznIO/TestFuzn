@@ -46,7 +46,7 @@ public async Task Single_scenario_load_test()
 Multiple-scenario load tests let you run several scenarios concurrently to simulate different user behaviors happening at the same time (for example, some users browsing products while others creating new products).
 
 Each scenario runs **independently** with its own load simulations and statistics.
-TestFuzn does **not** merge or aggregate load, timing, or metrics across scenarios—results are reported **per scenario only**.
+TestFuzn does **not** merge or aggregate load, timing, or metrics across scenarios-results are reported **per scenario only**.
 
 When a test has more than one scenario, give every scenario a name with `Scenario("...")`, the main scenario too. A test that misses one stops with an error. A test with one scenario can leave the name out: the scenario then gets the test name.
 
@@ -102,7 +102,7 @@ public async Task Multiple_scenarios_load_test()
 
 Before a load test starts, warmup simulations can be executed to stabilize performance.
 This is important because .NET performs runtime optimizations (JIT compilation, caching, thread pool ramp-up) during initial execution.
-No metrics or statistics are collected during the warmup phase, only the actual load test is measured.
+No metrics or statistics are collected during the warmup phase. Only iterations in the Measurement phase count in the results. The reports show how many warmup iterations ran and failed, and the warmup simulations under the Warmup phase.
 
 ```csharp
 .Load().Warmup((context, simulations) =>
@@ -304,11 +304,12 @@ Give parts of the load a name with `Stage(name, ...)`. Each stage gets its own s
 ```
 
 - An iteration counts in the stage that started it, also when it ends after that stage ended.
-- If a scenario uses stages, every simulation must be in a stage. Only a `Pause` can be outside a stage. So the stage counts add up to the count of the whole run.
+- If a scenario uses stages, every simulation must be in a stage, also a `Pause`. So the stage counts add up to the count of the whole run. To wait between two stages, give the pause a stage of its own, such as `.Stage("Cool off", stage => stage.Pause(TimeSpan.FromSeconds(30)))`. It shows in the reports with 0 iterations.
 - A stage has one or more simulations. Its name must be unique in the scenario.
 - Warmup cannot have stages, and a stage cannot be inside another stage.
 - Before a stage starts, its stats are 0, so `AssertWhileRunning` can read every stage at any time.
 - The report and Cockpit show a table of the stages, and a band for each stage on the charts.
+- A scenario without stages has one stage without a name in the XML report. It holds all simulations and covers the whole Measurement phase. Asserts cannot read it: use the stats of the scenario.
 
 ---
 

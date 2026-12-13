@@ -168,7 +168,7 @@ internal static class BrandHtml
 
     public static void DetailItem(StringBuilder b, string icon, string label, string? value)
     {
-        var shown = string.IsNullOrEmpty(value) ? "—" : value;
+        var shown = string.IsNullOrEmpty(value) ? "-" : value;
         b.AppendLine($@"<div class=""detail"" title=""{E(shown)}""><span class=""detail-icon"">{Icon(icon, 15)}</span>"
             + $@"<span class=""detail-text""><span class=""detail-label"">{E(label)}</span><span class=""detail-value{(string.IsNullOrEmpty(value) ? " none" : "")}"">{E(shown)}</span></span></div>");
     }

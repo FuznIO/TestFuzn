@@ -65,7 +65,7 @@ public class AdvancedTableLayoutTests : Test
                     lines,
                     20);
             })
-            .Step("Below the minimum widths the table renders at its minimum — three columns of three — rather than degrading further", context =>
+            .Step("Below the minimum widths the table renders at its minimum - three columns of three - rather than degrading further", context =>
             {
                 var lines = AdvancedTableLayout.Render(ThreeColumnTable(), 5, ColorMode.None);
 

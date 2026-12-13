@@ -42,13 +42,6 @@ internal class StepStatsState
     public List<StepStatsState> Steps { get; set; } = new();
 }
 
-internal class SimulationState
-{
-    public string Description { get; set; } = "";
-    public bool IsWarmup { get; set; }
-    public string? Stage { get; set; }
-}
-
 internal class StageStatsState : IterationStatsState
 {
     public string Name { get; set; } = "";

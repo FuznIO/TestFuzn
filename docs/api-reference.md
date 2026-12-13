@@ -105,12 +105,12 @@
 | Method | Description |
 |--------|-------------|
 | `OneTimeLoad(count)` | Starts `count` iterations all at once |
-| `GradualLoad(start, end, duration)` | Changes the rate per second evenly from `start` to `end`; a lower `end` ramps down |
+| `GradualLoad(startRate, endRate, duration)` | Changes the rate per second evenly from `startRate` to `endRate`; a lower `endRate` ramps down |
 | `FixedLoad(rate, duration)` | Starts `rate` iterations per second |
 | `FixedLoad(rate, interval, duration)` | Starts `rate` iterations per interval |
 | `FixedConcurrentLoad(count, duration)` | Keeps `count` iterations running at the same time (virtual users) |
-| `GradualConcurrentLoad(start, end, duration)` | Changes the number running at the same time evenly from `start` to `end`; a lower `end` ramps down |
-| `RandomLoad(min, max, duration)` | Starts a random number per second, between `min` and `max` |
+| `GradualConcurrentLoad(startCount, endCount, duration)` | Changes the number running at the same time evenly from `startCount` to `endCount`; a lower `endCount` ramps down |
+| `RandomLoad(minRate, maxRate, duration)` | Starts a random number per second, between `minRate` and `maxRate` |
 | `Pause(duration)` | Starts nothing |
 
 ---

@@ -51,7 +51,7 @@ public class CancellationTests : Test
         Assert.AreEqual(ExecutionStatus.Stopped, capturedStatus,
             "ExecutionStatus should be Stopped to confirm the controlled stop path was taken");
         Assert.IsFalse(capturedToken.IsCancellationRequested,
-            "Controlled stop should not cancel the token — only framework cancellation should");
+            "Controlled stop should not cancel the token - only framework cancellation should");
     }
 
     [Test]

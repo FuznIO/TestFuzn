@@ -31,11 +31,11 @@
 
     function fmtMs(v) {
         var p = msParts(v);
-        return p ? p[0] + ' ' + p[1] : '—';
+        return p ? p[0] + ' ' + p[1] : '-';
     }
 
     function fmtCount(v, digits) {
-        return v == null ? '—' : num(v, digits || 0);
+        return v == null ? '-' : num(v, digits || 0);
     }
 
     function fmt(v) {
@@ -190,7 +190,7 @@
                     var best = null;
                     s.points.forEach(function (p) { if (!best || Math.abs(p[0] - hoverT) < Math.abs(best[0] - hoverT)) best = p; });
                     var v = best ? best[1] : null;
-                    rows.push(s.label + ': ' + (v == null ? '—' : data.unit === 'ms' ? fmtMs(v) : fmt(v) + ' ' + data.unit));
+                    rows.push(s.label + ': ' + (v == null ? '-' : data.unit === 'ms' ? fmtMs(v) : fmt(v) + ' ' + data.unit));
                 });
                 tip(plot, rows, Math.min(Math.max(x(hoverT), 80), width - 80), 4);
             };
@@ -339,7 +339,7 @@
                 bars.forEach(function (parts, i) { parts.forEach(function (part) { part.classList.toggle('on', i === index); }); });
                 if (index < 0) { tip(plot, null); return; }
                 var b = buckets[index];
-                var rows = [fmtMs(b[0]) + ' – ' + fmtMs(b[1]), 'Ok: ' + fmtCount(b[2])];
+                var rows = [fmtMs(b[0]) + ' - ' + fmtMs(b[1]), 'Ok: ' + fmtCount(b[2])];
                 if (anyFailed) rows.push('Failed: ' + fmtCount(b[3]));
                 if (total) rows.push(fmtCount((100 * (b[2] + b[3])) / total, 1) + '% of iterations');
                 tip(plot, rows, Math.min(Math.max(x((b[0] + b[1]) / 2), 90), width - 90), 0);

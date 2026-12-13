@@ -1,3 +1,4 @@
+using Fuzn.TestFuzn.Internals.Cluster;
 using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 using Fuzn.TestFuzn.Internals.Terminal;
@@ -65,7 +66,7 @@ public class StageViewTests : Test
                 var text = LiveDashboardLayout.Render(new[] { Staged(LoadViewSamples.RunningSnapshot()), LoadViewSamples.SecondSnapshot() }, 140, 30, ColorMode.None)
                     .Select(line => line.Text).ToList();
 
-                Assert.Contains(line => line.Contains("Checkout flow") && line.Contains("Execution - Peak"), text);
+                Assert.Contains(line => line.Contains("Checkout flow") && line.Contains("Measurement - Peak"), text);
             });
     }
 
@@ -103,7 +104,7 @@ public class StageViewTests : Test
             PhaseTimes = snapshot.PhaseTimes,
             HasWarmup = snapshot.HasWarmup,
             Simulations = snapshot.Simulations
-                .Select(simulation => new SimulationInfo { Description = simulation.Description, IsWarmup = simulation.IsWarmup, Stage = simulation.IsWarmup ? null : "Ramp up" })
+                .Select(simulation => new SimulationState { Type = simulation.Type, Rate = simulation.Rate, StartRate = simulation.StartRate, EndRate = simulation.EndRate, Interval = simulation.Interval, Duration = simulation.Duration, IsWarmup = simulation.IsWarmup, Stage = simulation.IsWarmup ? null : "Ramp up" })
                 .ToList(),
             PerSecond = snapshot.PerSecond,
             Ok = snapshot.Ok,

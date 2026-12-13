@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Internals.Cluster;
+using Fuzn.TestFuzn.Internals.Cluster;
 
 namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 
@@ -20,7 +20,7 @@ internal class FixedLoadConfiguration : ILoadConfiguration
         Duration = duration;
     }
 
-    public string GetDescription() => $"Fixed Load - Rate: {Rate}, Interval: {Interval:g}, Duration: {Duration:g} {DescriptionHelper.AddWarmupIfWarmup(IsWarmup)}";
+    public SimulationState Describe() => new() { Type = SimulationState.FixedLoad, Rate = Rate, Interval = Interval, Duration = Duration, IsWarmup = IsWarmup, Stage = Stage };
 
     public ILoadConfiguration Split(int workerIndex, int workerCount, int seed)
     {

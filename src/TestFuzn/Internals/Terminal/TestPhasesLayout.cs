@@ -1,3 +1,4 @@
+using Fuzn.TestFuzn.Internals.Cluster;
 using System.Globalization;
 using Fuzn.TestFuzn.Internals.Utils;
 
@@ -8,10 +9,10 @@ internal static class TestPhasesLayout
     internal const string Header = "Test Phases";
     internal const string InitPhase = "Init";
     internal const string WarmupPhase = "Warmup";
-    internal const string ExecutionPhase = "Execution";
+    internal const string MeasurementPhase = "Measurement";
     internal const string CleanupPhase = "Cleanup";
     internal const string TotalPhase = "Total Test Run";
-    internal const string UnsetValueText = "—";
+    internal const string UnsetValueText = "-";
 
     private const string TimeFormat = "HH:mm:ss";
     private const string SimulationIndent = "  ";
@@ -25,7 +26,7 @@ internal static class TestPhasesLayout
     };
 
     public static IReadOnlyList<RenderedLine> Render(IReadOnlyList<IReadOnlyList<string?>> rows, int innerWidth, ColorMode colorMode,
-        IReadOnlyList<SimulationInfo>? simulations = null)
+        IReadOnlyList<SimulationState>? simulations = null)
     {
         if (rows == null)
             throw new ArgumentNullException(nameof(rows), "Rows cannot be null.");
@@ -47,7 +48,7 @@ internal static class TestPhasesLayout
                 if (PhaseOf(simulation) != phase)
                     continue;
 
-                var text = simulation.Stage != null ? simulation.Stage + ": " + simulation.Description : simulation.Description;
+                var text = simulation.Stage != null ? simulation.Stage + ": " + simulation.ToText() : simulation.ToText();
                 foreach (var wrapped in LoadSummaryLayout.WrapText(MarkupText.SanitizeControlCharacters(text).TrimEnd(), innerWidth - SimulationIndent.Length))
                     lines.Add(MarkupText.RenderTruncated("[" + LiveDashboardLayout.SecondaryStyle + "]" + SimulationIndent + MarkupParser.Escape(wrapped) + "[/]", innerWidth, colorMode));
             }
@@ -56,9 +57,9 @@ internal static class TestPhasesLayout
         return lines;
     }
 
-    private static string PhaseOf(SimulationInfo simulation)
+    private static string PhaseOf(SimulationState simulation)
     {
-        return simulation.IsWarmup ? WarmupPhase : ExecutionPhase;
+        return simulation.IsWarmup ? WarmupPhase : MeasurementPhase;
     }
 
     public static int MeasureNaturalWidth(IReadOnlyList<IReadOnlyList<string?>> rows)
@@ -73,7 +74,7 @@ internal static class TestPhasesLayout
         if (hasWarmup)
             rows.Add(Row(WarmupPhase, times.WarmupStart, times.WarmupEnd, now));
 
-        rows.Add(Row(ExecutionPhase, times.MeasurementStart, times.MeasurementEnd, now));
+        rows.Add(Row(MeasurementPhase, times.MeasurementStart, times.MeasurementEnd, now));
         rows.Add(Row(CleanupPhase, times.CleanupStart, times.CleanupEnd, now));
         rows.Add(Row(TotalPhase, times.InitStart, times.CleanupEnd, now));
         return rows;

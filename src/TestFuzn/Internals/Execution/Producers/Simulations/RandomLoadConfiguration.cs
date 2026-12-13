@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Internals.Cluster;
+using Fuzn.TestFuzn.Internals.Cluster;
 
 namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 
@@ -27,7 +27,7 @@ internal class RandomLoadConfiguration : ILoadConfiguration
         Duration = duration;
     }
 
-    public string GetDescription() => $"Random Load - Min rate: {MinRate}, Max rate: {MaxRate}, Duration: {Duration:g} {DescriptionHelper.AddWarmupIfWarmup(IsWarmup)}";
+    public SimulationState Describe() => new() { Type = SimulationState.RandomLoad, MinRate = MinRate, MaxRate = MaxRate, Duration = Duration, IsWarmup = IsWarmup, Stage = Stage };
 
     public ILoadConfiguration Split(int workerIndex, int workerCount, int seed)
     {

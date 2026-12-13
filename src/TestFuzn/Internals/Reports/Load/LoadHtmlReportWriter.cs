@@ -234,8 +234,8 @@ internal class LoadHtmlReportWriter : ILoadReport
         var timeline = Timeline(loadReportData, scenarioResult);
 
         var title = loadReportData.ScenarioResults.Count == 1
-            ? $"Scenario – {E(DisplayText.Readable(scenarioResult.ScenarioName))}"
-            : $"Scenario {scenarioIndex} – {E(DisplayText.Readable(scenarioResult.ScenarioName))}";
+            ? $"Scenario - {E(DisplayText.Readable(scenarioResult.ScenarioName))}"
+            : $"Scenario {scenarioIndex} - {E(DisplayText.Readable(scenarioResult.ScenarioName))}";
         b.AppendLine($@"<h2 class=""lr-scenario-heading"">{title} {BrandHtml.StatusPill(scenarioResult.Status)}</h2>");
 
         WriteVerdicts(scenarioResult, timeline, b);
@@ -432,7 +432,7 @@ internal class LoadHtmlReportWriter : ILoadReport
         [
             new StatBox("Iterations", Count(stats.Count)),
             tooShort
-                ? new StatBox("Iterations/s", "—", Hint: "Run under a second", Title: "The run was under a second, too short to measure")
+                ? new StatBox("Iterations/s", "-", Hint: "Run under a second", Title: "The run was under a second, too short to measure")
                 : new StatBox("Iterations/s", Rate(stats.PerSecond), "/s"),
             Ms("Mean", stats.DurationMean),
             Ms("Median", stats.DurationMedian),
@@ -546,11 +546,11 @@ internal class LoadHtmlReportWriter : ILoadReport
         {
             var started = stage.StartTime != default && scenario.MeasurementStartTime != default
                 ? (stage.StartTime - scenario.MeasurementStartTime).ToTestFuznReadableString()
-                : "—";
+                : "-";
             var duration = stage.EndTime > stage.StartTime && stage.StartTime != default
                 ? (stage.EndTime - stage.StartTime).ToTestFuznReadableString()
-                : "—";
-            var p95 = stage.Ok.Count > 0 ? Ms(stage.Ok.DurationPercentile95) : "—";
+                : "-";
+            var p95 = stage.Ok.Count > 0 ? Ms(stage.Ok.DurationPercentile95) : "-";
             b.AppendLine($@"<tr><td>{E(stage.Name)}</td><td>{E(started)}</td><td>{E(duration)}</td><td class=""lr-num"">{Count(stage.Count)}</td><td class=""lr-num"">{Rate(stage.PerSecond)}</td><td class=""lr-num"">{p95}</td><td class=""lr-num"">{Count(stage.Failed.Count)}</td></tr>");
         }
         b.AppendLine("</tbody></table></div>");
@@ -714,7 +714,7 @@ internal class LoadHtmlReportWriter : ILoadReport
             b.AppendLine("</td>");
             b.AppendLine($"<td>{E(step)}</td>");
             b.AppendLine($@"<td class=""lr-num"">{Count(error.Count)}</td>");
-            b.AppendLine($@"<td class=""lr-num"">{(failed > 0 ? Percent(100.0 * error.Count / failed) : "–")}</td>");
+            b.AppendLine($@"<td class=""lr-num"">{(failed > 0 ? Percent(100.0 * error.Count / failed) : "-")}</td>");
             b.AppendLine("</tr>");
         }
         b.AppendLine("</tbody>");
@@ -732,23 +732,16 @@ internal class LoadHtmlReportWriter : ILoadReport
         if (!string.IsNullOrEmpty(scenario.Description))
             b.AppendLine($@"<div class=""lr-setup-row"">{E(scenario.Description)}</div>");
 
-        if (scenario.SimulationStates.Count > 0)
-        {
-            b.AppendLine(@"<div class=""lr-setup-row""><div class=""info-item""><span class=""detail-label"">Simulations</span><div class=""lr-chips"">");
-            foreach (var simulation in scenario.SimulationStates)
-            {
-                var stage = simulation.Stage != null ? $"<strong>{E(simulation.Stage)}:</strong> " : "";
-                b.AppendLine($@"<span class=""lr-chip"">{stage}{E(simulation.Description)}</span>");
-            }
-            b.AppendLine("</div></div></div>");
-        }
-
         b.AppendLine(@"<div class=""lr-scroll""><table class=""lr-steps"">");
         b.AppendLine(@"<thead><tr><th>Phase</th><th>Started</th><th>Ended</th><th>Duration</th></tr></thead><tbody>");
         WritePhaseRow(b, "Init", scenario.InitStartTime, scenario.InitEndTime, scenario.InitTotalDuration());
-        if (scenario.HasWarmupStep())
+        if (scenario.HasWarmup())
+        {
             WritePhaseRow(b, "Warmup", scenario.WarmupStartTime, scenario.WarmupEndTime, scenario.WarmupTotalDuration());
-        WritePhaseRow(b, "Execution", scenario.MeasurementStartTime, scenario.MeasurementEndTime, scenario.MeasurementTotalDuration());
+            WriteSimulationRow(b, scenario.WarmupSimulations());
+        }
+        WritePhaseRow(b, "Measurement", scenario.MeasurementStartTime, scenario.MeasurementEndTime, scenario.MeasurementTotalDuration());
+        WriteSimulationRow(b, scenario.Simulations.Where(simulation => !simulation.IsWarmup).ToList());
         WritePhaseRow(b, "Cleanup", scenario.CleanupStartTime, scenario.CleanupEndTime, scenario.CleanupTotalDuration());
         WritePhaseRow(b, "Total", scenario.StartTime(), scenario.EndTime(), scenario.TestRunTotalDuration());
         b.AppendLine("</tbody></table></div>");
@@ -761,9 +754,23 @@ internal class LoadHtmlReportWriter : ILoadReport
         b.AppendLine($@"<tr><td>{E(phase)}</td><td>{Stamp(start)}</td><td>{Stamp(end)}</td><td>{E(duration.ToTestFuznReadableString())}</td></tr>");
     }
 
+    private static void WriteSimulationRow(StringBuilder b, List<SimulationState> simulations)
+    {
+        if (simulations.Count == 0)
+            return;
+
+        b.AppendLine(@"<tr><td colspan=""4""><div class=""lr-chips"">");
+        foreach (var simulation in simulations)
+        {
+            var stage = simulation.Stage != null ? $"<strong>{E(simulation.Stage)}:</strong> " : "";
+            b.AppendLine($@"<span class=""lr-chip"">{stage}{E(simulation.ToText())}</span>");
+        }
+        b.AppendLine("</div></td></tr>");
+    }
+
     private static string Stamp(DateTime time)
     {
-        return time == default ? "—" : time.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
+        return time == default ? "-" : time.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private static void WriteStatsHeader(StringBuilder b)
@@ -1005,7 +1012,7 @@ internal class LoadHtmlReportWriter : ILoadReport
 
         var cssClass = isOkRow ? "ok" : "failed";
         var hasAny = stats.Count > 0;
-        string Time(TimeSpan value) => hasAny ? E(Ms(value)) : "–";
+        string Time(TimeSpan value) => hasAny ? E(Ms(value)) : "-";
 
         b.AppendLine($"<td{padding}>{prefix} {E(stepName)}</td>");
         b.AppendLine(@$"<td>{(isOkRow ? BrandHtml.Pill("ok", "Ok") : BrandHtml.Pill("bad", "Failed"))}</td>");

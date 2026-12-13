@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Internals.Cluster;
+using Fuzn.TestFuzn.Internals.Cluster;
 
 namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 
@@ -20,7 +20,7 @@ internal class GradualLoadConfiguration : ILoadConfiguration
         Duration = duration;
     }
 
-    public string GetDescription() => $"Gradual Load - Start rate: {StartRate}, End rate: {EndRate}, Duration: {Duration:g} {DescriptionHelper.AddWarmupIfWarmup(IsWarmup)}";
+    public SimulationState Describe() => new() { Type = SimulationState.GradualLoad, StartRate = StartRate, EndRate = EndRate, Duration = Duration, IsWarmup = IsWarmup, Stage = Stage };
 
     public ILoadConfiguration Split(int workerIndex, int workerCount, int seed)
     {

@@ -10,25 +10,25 @@
 
 ## ✨ Key Features
 - 🧪 **One framework for all test types**  
-  Write and run unit, end-to-end, and load tests using the same framework — no need to mix and match tools.
+  Write and run unit, end-to-end, and load tests using the same framework - no need to mix and match tools.
 - 📊 **Readable and useful reports**  
   Get clear test results that are easy to understand for both developers and testers.
 - 🧼 **Slim and clean by design**  
-  Built to be lightweight and focused — includes just the right features to stay easy to use and maintain.
+  Built to be lightweight and focused - includes just the right features to stay easy to use and maintain.
 - 💬 **Test any system over HTTP**  
   End-to-end and load tests support HTTP-based systems, regardless of the underlying technology stack.
 - 🌐 **Web UI testing with Microsoft Playwright**  
-  Automate and validate browser-based applications using Playwright — works with any web app, no matter what language or framework it’s built in.
+  Automate and validate browser-based applications using Playwright - works with any web app, no matter what language or framework it’s built in.
 - 💻 **C# / .NET first**  
   Write all your tests in C#. Leverages the power of .NET to keep things fast and flexible.
 - ✅ **MSTest compatible**  
-  Built-in support for the widely used MSTest framework — reuse what you already know and love.
+  Built-in support for the widely used MSTest framework - reuse what you already know and love.
 - 🖥️ **Live load test view**  
   Run a load test from the terminal (`dotnet run --project <test project> -- load <full test name>`) and watch the phases, per-step stats and errors live in the terminal, with the same sections and names as the HTML report.
 
 ## 🚀 A Quick Look
 
-A standard test — a scenario made of named steps:
+A standard test - a scenario made of named steps:
 
 ```csharp
 [TestClass]
@@ -62,7 +62,7 @@ public class ProductTests : Test
 }
 ```
 
-Now make it a load test — same scenario, same steps, two extra lines:
+Now make it a load test - same scenario, same steps, two extra lines:
 
 ```csharp
         await Scenario<Product>()
@@ -95,7 +95,7 @@ Now make it a load test — same scenario, same steps, two extra lines:
 
 ```
 
-That's the whole idea: the test you already wrote becomes the load test. No second tool, no rewriting your scenario in another DSL — and you get response-time percentiles, throughput and an HTML report out of it.
+That's the whole idea: the test you already wrote becomes the load test. No second tool, no rewriting your scenario in another DSL - and you get response-time percentiles, throughput and an HTML report out of it.
 
 Other simulations include `OneTimeLoad`, `GradualLoad`, `FixedConcurrentLoad`, `GradualConcurrentLoad` and `RandomLoad`. Name parts of the load with `Stage(...)`, such as "Peak" or "Recovery", to get stats and asserts for each part. See [Load Testing](docs/load-testing.md) for the full set.
 
@@ -111,4 +111,4 @@ Other simulations include `OneTimeLoad`, `GradualLoad`, `FixedConcurrentLoad`, `
 | [Fuzn.TestFuzn.Worker](https://www.nuget.org/packages/Fuzn.TestFuzn.Worker) | Worker app (`testfuzn-worker`) for cluster runs |
 
 ## 💸 License & Usage
-- 100% **free** — for personal, organizational, and commercial use.
+- 100% **free** - for personal, organizational, and commercial use.

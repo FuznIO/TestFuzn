@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Contracts;
+using Fuzn.TestFuzn.Contracts;
 using Fuzn.TestFuzn.Internals.Cluster;
 using Fuzn.TestFuzn.Internals.Execution;
 using Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
@@ -56,7 +56,7 @@ internal class InitManager
 
         // The descriptions keep the total load; the split below only changes what this worker runs.
         foreach (var scenario in _testExecutionState.Scenarios)
-            _testExecutionState.LoadCollectors[scenario.Name].CacheSimulationDescriptions(scenario);
+            _testExecutionState.LoadCollectors[scenario.Name].CacheSimulations(scenario);
 
         if (cluster.WorkerCount > 1 && _testExecutionState.TestType == TestType.Load)
             SplitSimulations(cluster);
@@ -67,6 +67,7 @@ internal class InitManager
             _testExecutionState.LoadCollectors[scenario.Name].MarkPhaseAsCompleted(LoadTestPhase.Init, timestamp);
 
         _testExecutionState.TestResult.MarkPhaseAsCompleted(StandardTestPhase.Init, timestamp);
+        _testExecutionState.TestResult.MarkPhaseAsStarted(StandardTestPhase.Execute, timestamp);
     }
 
     private async Task ExecuteBeforeTestMethod()
@@ -111,14 +112,19 @@ internal class InitManager
     private static void CheckStages(Scenario scenario)
     {
         var measured = scenario.SimulationsInternal
-            .Where(simulation => !simulation.IsWarmup && simulation is not PauseLoadConfiguration)
+            .Where(simulation => !simulation.IsWarmup)
             .ToList();
         if (!measured.Any(simulation => simulation.Stage != null))
             return;
 
         var outside = measured.FirstOrDefault(simulation => simulation.Stage == null);
-        if (outside != null)
-            throw new InvalidOperationException($"Scenario '{scenario.Name}' uses stages, so every simulation must be in a stage. '{outside.GetDescription().Trim()}' is not in a stage.");
+        if (outside == null)
+            return;
+
+        var message = $"Scenario '{scenario.Name}' uses stages, so every simulation must be in a stage. '{outside.Describe().ToText()}' is not in a stage.";
+        if (outside is PauseLoadConfiguration)
+            message += " To wait between two stages, put the pause in a stage of its own.";
+        throw new InvalidOperationException(message);
     }
 
     private void SplitSimulations(ClusterSessionInfo cluster)

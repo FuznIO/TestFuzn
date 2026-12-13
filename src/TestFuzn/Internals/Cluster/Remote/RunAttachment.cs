@@ -128,7 +128,7 @@ internal sealed class RunAttachment
             if (scenario.SimulationsInternal.Count == 0 && live.Stats.Simulations.Count > 0)
             {
                 foreach (var simulation in live.Stats.Simulations)
-                    scenario.SimulationsInternal.Add(new DescribedLoadConfiguration(simulation.Description, simulation.IsWarmup, simulation.Stage));
+                    scenario.SimulationsInternal.Add(new DescribedLoadConfiguration(simulation));
             }
 
             collector.LoadMerged([live.Stats], TimeSpan.FromTicks(live.Stats.MeasurementDurationTicks));

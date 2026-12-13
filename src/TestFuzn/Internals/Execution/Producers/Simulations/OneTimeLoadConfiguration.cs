@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Internals.Cluster;
+using Fuzn.TestFuzn.Internals.Cluster;
 
 namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 
@@ -14,7 +14,7 @@ internal class OneTimeLoadConfiguration : ILoadConfiguration
         Count = count;
     }
 
-    public string GetDescription() => $"One Time Load - Count: {Count} {DescriptionHelper.AddWarmupIfWarmup(IsWarmup)}";
+    public SimulationState Describe() => new() { Type = SimulationState.OneTimeLoad, Count = Count, IsWarmup = IsWarmup, Stage = Stage };
 
     public ILoadConfiguration Split(int workerIndex, int workerCount, int seed)
     {

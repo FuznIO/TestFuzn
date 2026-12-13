@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Internals.Cluster;
+using Fuzn.TestFuzn.Internals.Cluster;
 
 namespace Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
 
@@ -40,7 +40,7 @@ internal class FixedConcurrentLoadConfiguration : ILoadConfiguration
             LoadSplit.Part(TotalCount, workerIndex, workerCount, IsWarmup)) { IsWarmup = IsWarmup, Stage = Stage };
     }
 
-    public string GetDescription() => TotalCount > 0
-        ? $"Fixed Concurrent Load - Count: {FixedCount}, Total count: {TotalCount} {DescriptionHelper.AddWarmupIfWarmup(IsWarmup)}"
-        : $"Fixed Concurrent Load - Count: {FixedCount}, Duration: {Duration:g} {DescriptionHelper.AddWarmupIfWarmup(IsWarmup)}";
+    public SimulationState Describe() => TotalCount > 0
+        ? new() { Type = SimulationState.FixedConcurrentLoad, Count = FixedCount, TotalCount = TotalCount, IsWarmup = IsWarmup, Stage = Stage }
+        : new() { Type = SimulationState.FixedConcurrentLoad, Count = FixedCount, Duration = Duration, IsWarmup = IsWarmup, Stage = Stage };
 }

@@ -32,7 +32,7 @@ internal class GradualConcurrentLoadConfiguration : ILoadConfiguration
         return (int) Math.Round(StartCount + (EndCount - StartCount) * share);
     }
 
-    public string GetDescription() => $"Gradual Concurrent Load - Start count: {StartCount}, End count: {EndCount}, Duration: {Duration:g} {DescriptionHelper.AddWarmupIfWarmup(IsWarmup)}";
+    public SimulationState Describe() => new() { Type = SimulationState.GradualConcurrentLoad, StartCount = StartCount, EndCount = EndCount, Duration = Duration, IsWarmup = IsWarmup, Stage = Stage };
 
     public ILoadConfiguration Split(int workerIndex, int workerCount, int seed)
     {

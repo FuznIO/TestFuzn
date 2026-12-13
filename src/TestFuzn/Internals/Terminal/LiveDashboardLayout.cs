@@ -440,7 +440,7 @@ internal static class LiveDashboardLayout
                     return TestPhasesLayout.TotalPhase;
                 return TestPhasesLayout.CleanupPhase;
             case LoadTestPhase.Measurement:
-                return TestPhasesLayout.ExecutionPhase;
+                return TestPhasesLayout.MeasurementPhase;
             case LoadTestPhase.Warmup:
                 return TestPhasesLayout.WarmupPhase;
             default:

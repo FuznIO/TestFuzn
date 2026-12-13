@@ -8,19 +8,19 @@ Built on top of **MSTest v4**, TestFuzn provides a fluent, scenario-based approa
 
 ### ✨ Key Features
 
-- 🧪 **One framework for all test types** — Write and run unit, end-to-end, and load tests using the same framework — no need to mix and match tools.
-- 📊 **Readable and useful reports** — Get clear HTML and XML test results that are easy to understand for both developers and testers.
-- 🧼 **Slim and clean by design** — Built to be lightweight and focused — includes just the right features to stay easy to use and maintain.
-- 💬 **Test any system over HTTP** — End-to-end and load tests support HTTP-based systems, regardless of the underlying technology stack.
-- 🌐 **Web UI testing with Microsoft Playwright** — Automate and validate browser-based applications using Playwright — works with any web app, no matter what language or framework it's built in.
-- 💻 **C# / .NET first** — Write all your tests in C#. Leverages the power of .NET to keep things fast and flexible.
-- ✅ **MSTest compatible** — Built-in support for the widely used MSTest framework — reuse what you already know and love.
-- 🖥️ **Live load test view** — Run a load test from the terminal with `dotnet run --project <test project> -- load <full test name>` and watch the phases, per-step stats and errors live in the terminal. See [Test Runners](test-runners.md).
-- 🌍 **Cluster runs** — Run a load test on one or many workers with `--mode=cluster`, and watch it live in Cockpit. See [Cluster Runs](cluster-runs.md).
+- 🧪 **One framework for all test types** - Write and run unit, end-to-end, and load tests using the same framework - no need to mix and match tools.
+- 📊 **Readable and useful reports** - Get clear HTML and XML test results that are easy to understand for both developers and testers.
+- 🧼 **Slim and clean by design** - Built to be lightweight and focused - includes just the right features to stay easy to use and maintain.
+- 💬 **Test any system over HTTP** - End-to-end and load tests support HTTP-based systems, regardless of the underlying technology stack.
+- 🌐 **Web UI testing with Microsoft Playwright** - Automate and validate browser-based applications using Playwright - works with any web app, no matter what language or framework it's built in.
+- 💻 **C# / .NET first** - Write all your tests in C#. Leverages the power of .NET to keep things fast and flexible.
+- ✅ **MSTest compatible** - Built-in support for the widely used MSTest framework - reuse what you already know and love.
+- 🖥️ **Live load test view** - Run a load test from the terminal with `dotnet run --project <test project> -- load <full test name>` and watch the phases, per-step stats and errors live in the terminal. See [Test Runners](test-runners.md).
+- 🌍 **Cluster runs** - Run a load test on one or many workers with `--mode=cluster`, and watch it live in Cockpit. See [Cluster Runs](cluster-runs.md).
 
 ### 💸 License & Usage
 
-TestFuzn is **100% free** — for personal, organizational, and commercial use.
+TestFuzn is **100% free** - for personal, organizational, and commercial use.
 
 ---
 
@@ -77,7 +77,7 @@ Your test project should use `MSTest.Sdk`:
 
 ### Microsoft.Testing.Platform
 
-`MSTest.Sdk` runs your tests on [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro), Microsoft's lightweight, portable alternative to VSTest and the runner MSTest v4 is built around. It's embedded directly in your test project — no `vstest.console`, no external runner. Your test project simply compiles to an executable you can run anywhere, including CI.
+`MSTest.Sdk` runs your tests on [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro), Microsoft's lightweight, portable alternative to VSTest and the runner MSTest v4 is built around. It's embedded directly in your test project - no `vstest.console`, no external runner. Your test project simply compiles to an executable you can run anywhere, including CI.
 
 `Fuzn.TestFuzn.Adapters.MSTest` adds the entry point of that executable. It starts TestFuzn before the first test and writes the reports after the last test, so you need no `Program.cs` and no setup code. To write your own `Main`, see [Test Runners](test-runners.md#your-own-main).
 

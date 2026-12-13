@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Contracts.Results.Load;
+using Fuzn.TestFuzn.Contracts.Results.Load;
 
 namespace Fuzn.TestFuzn;
 
@@ -12,7 +12,10 @@ public class AssertScenarioStats : AssertIterationStats
     internal AssertScenarioStats(ScenarioLoadResult scenarioResult) : base(scenarioResult)
     {
         foreach (var stage in scenarioResult.Stages)
-            _stages.Add(stage.Name, new AssertStageStats(stage));
+        {
+            if (stage.Name != null)
+                _stages.Add(stage.Name, new AssertStageStats(stage.Name, stage));
+        }
     }
 
     /// <summary>

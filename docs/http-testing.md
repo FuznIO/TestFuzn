@@ -143,7 +143,7 @@ configuration.UseHttp(httpConfig =>
         client.BaseAddress = new Uri("https://external-api.example.com");
     });
 
-    // Set one as the default (optional — if not set, the built-in TestFuznHttpClient is used)
+    // Set one as the default (optional - if not set, the built-in TestFuznHttpClient is used)
     httpConfig.DefaultHttpClient<InternalApiClient>();
 });
 ```

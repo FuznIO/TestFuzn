@@ -84,10 +84,10 @@ public class LoadTargetTests : Test
                 Assert.IsNull(LoadTarget.PerSecond([new OneTimeLoadConfiguration(10)], 5, 6));
                 Assert.IsNull(LoadTarget.PerSecond([new PauseLoadConfiguration(TimeSpan.FromSeconds(5))], 0, 5));
             })
-            .Step("A cluster controller only knows the descriptions, so it has no target", context =>
+            .Step("A cluster controller only knows what the simulations were, so it has no target", context =>
             {
-                Assert.IsNull(LoadTarget.PerSecond([new DescribedLoadConfiguration("Fixed Load - Rate: 10", false)], 0, 1));
-                Assert.IsNull(LoadTarget.PerSecond([new DescribedLoadConfiguration("Fixed Load - Rate: 10", false)], 5, 6));
+                Assert.IsNull(LoadTarget.PerSecond([new DescribedLoadConfiguration(new SimulationState { Type = SimulationState.FixedLoad, Rate = 10 })], 0, 1));
+                Assert.IsNull(LoadTarget.PerSecond([new DescribedLoadConfiguration(new SimulationState { Type = SimulationState.FixedLoad, Rate = 10 })], 5, 6));
             })
             .Step("Loads without a rate have no target", context =>
             {
@@ -160,7 +160,7 @@ public class LoadTargetTests : Test
                 Assert.IsNull(LoadTarget.Users([new RandomLoadConfiguration(1, 10, TimeSpan.FromSeconds(10))], 0, 5));
                 Assert.IsNull(LoadTarget.Users([new OneTimeLoadConfiguration(10)], 0, 1));
                 Assert.IsNull(LoadTarget.Users([new FixedConcurrentLoadConfiguration(1, 100)], 0, 1));
-                Assert.IsNull(LoadTarget.Users([new DescribedLoadConfiguration("Fixed Concurrent Load - Count: 10", false)], 0, 1));
+                Assert.IsNull(LoadTarget.Users([new DescribedLoadConfiguration(new SimulationState { Type = SimulationState.FixedConcurrentLoad, Count = 10 })], 0, 1));
                 Assert.IsNull(LoadTarget.Users(null, 0, 5));
             });
     }

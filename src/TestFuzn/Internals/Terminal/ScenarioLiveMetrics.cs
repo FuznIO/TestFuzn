@@ -1,3 +1,4 @@
+using Fuzn.TestFuzn.Internals.Cluster;
 using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Internals.Execution;
 
@@ -10,7 +11,7 @@ internal sealed class ScenarioLiveMetrics
     public const int ErrorCapacity = 20;
 
     private readonly object _gate = new object();
-    private readonly IReadOnlyList<SimulationInfo> _simulations;
+    private readonly IReadOnlyList<SimulationState> _simulations;
     private readonly LiveMetricsSample[] _samples = new LiveMetricsSample[SampleCapacity];
     private readonly Dictionary<string, ErrorTrackerEntry> _errorTracker = new();
     private readonly Dictionary<string, (long Ok, long Failed)> _stepBaselines = new();
@@ -26,13 +27,13 @@ internal sealed class ScenarioLiveMetrics
 
     public string ScenarioName { get; }
 
-    public ScenarioLiveMetrics(string scenarioName, IReadOnlyList<SimulationInfo>? simulations = null)
+    public ScenarioLiveMetrics(string scenarioName, IReadOnlyList<SimulationState>? simulations = null)
     {
         if (scenarioName == null)
             throw new ArgumentNullException(nameof(scenarioName), "Scenario name cannot be null.");
 
         ScenarioName = scenarioName;
-        _simulations = simulations ?? Array.Empty<SimulationInfo>();
+        _simulations = simulations ?? Array.Empty<SimulationState>();
         _current = new LiveMetricsSnapshot
         {
             ScenarioName = scenarioName,

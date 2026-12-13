@@ -288,7 +288,7 @@ internal class ConsoleWriter
             table.Rows.Add(new AdvancedTableRow { IsDivider = true });
             // A cluster run that failed before the workers sent their simulations has none.
             var simulationDescriptions = scenario.SimulationsInternal.Count > 0
-                ? scenario.SimulationsInternal.Select(s => s.Stage != null ? s.Stage + ": " + s.GetDescription() : s.GetDescription()).ToList()
+                ? scenario.SimulationsInternal.Select(s => s.Stage != null ? s.Stage + ": " + s.Describe().ToText() : s.Describe().ToText()).ToList()
                 : ["-"];
             for (var index = 0; index < simulationDescriptions.Count; index++)
             {

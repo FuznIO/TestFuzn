@@ -80,7 +80,7 @@ The workers start your test exe, with internal options that you never use. Its e
 |---------|---------|---------|
 | `Pool` | `default` | Which workers run the test |
 | `Workers` | `1` | How many workers share the load |
-| `PackagePath` | – | A folder to upload instead of your `bin` folder, e.g. a `dotnet publish -r linux-x64` output when native packages only copy files for your own OS |
+| `PackagePath` | - | A folder to upload instead of your `bin` folder, e.g. a `dotnet publish -r linux-x64` output when native packages only copy files for your own OS |
 
 These settings only say how the cluster runs. They start nothing, so they can be in `appsettings.json` for the whole team. Each one is also an option and a variable (`--cluster-workers`, `TESTFUZN_CLUSTER_WORKERS`; see [TestFuzn Settings](configuration.md#testfuzn-settings)), so one run can use another number: `load <test name> --mode=cluster --cluster-workers=5`.
 
@@ -157,13 +157,13 @@ To start a cluster run from the IDE, add a launch profile to `Properties/launchS
 | Work | Your node | Controller | Load workers |
 |------|--------------|------------|--------------|
 | `IStartup.Configure` | ✔ | ✔ | ✔ |
-| `BeforeSuite` / `AfterSuite`, `BeforeClass` / `AfterClass`, context plugins | – | – | ✔ |
-| `BeforeTest` / `AfterTest`, `BeforeScenario` / `AfterScenario`, input data, iteration hooks, steps | – | – | ✔ |
-| `.Load().BeforeScenarioOnce` / `.Load().AfterScenarioOnce` | – | ✔ (once) | – |
-| `AssertWhileWarmingUp`, `AssertWhileRunning`, `AssertWhenDone` | – | ✔ (merged stats) | – |
-| Sinks | – | ✔ (merged stats) | – |
-| Live charts | – (in Cockpit) | – | – |
-| Report | – | written, sent to Cockpit | – |
+| `BeforeSuite` / `AfterSuite`, `BeforeClass` / `AfterClass`, context plugins | - | - | ✔ |
+| `BeforeTest` / `AfterTest`, `BeforeScenario` / `AfterScenario`, input data, iteration hooks, steps | - | - | ✔ |
+| `.Load().BeforeScenarioOnce` / `.Load().AfterScenarioOnce` | - | ✔ (once) | - |
+| `AssertWhileWarmingUp`, `AssertWhileRunning`, `AssertWhenDone` | - | ✔ (merged stats) | - |
+| Sinks | - | ✔ (merged stats) | - |
+| Live charts | - (in Cockpit) | - | - |
+| Report | - | written, sent to Cockpit | - |
 
 With `load <test name> --mode=cluster` your node runs no suite or class hooks, so a build agent never starts browsers or other tools. Asserts and run-once hooks run on the controller: set breakpoints in a local run.
 

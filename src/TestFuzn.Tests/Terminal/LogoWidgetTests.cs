@@ -79,26 +79,15 @@ public class LogoWidgetTests : Test
     public async Task Verify_logo_compact_golden_frames_per_color_mode()
     {
         await Scenario()
-            .Step("TrueColor colors the hexagon in brand green with the wordmark bold", context =>
+            .Step("TrueColor, Colors16 and Monochrome show the hexagon and wordmark bold in the text color, so the hexagon never reads as a status", context =>
             {
-                var line = Assert.ContainsSingle(LogoWidget.Render(LogoWidget.CompactWidth, LogoWidget.CompactHeight, ColorMode.TrueColor));
+                foreach (var colorMode in new[] { ColorMode.TrueColor, ColorMode.Colors16, ColorMode.Monochrome })
+                {
+                    var line = Assert.ContainsSingle(LogoWidget.Render(LogoWidget.CompactWidth, LogoWidget.CompactHeight, colorMode));
 
-                Assert.AreEqual(AnsiCodes.ForegroundTrueColor(0x3F, 0xE5, 0x83) + "⬢" + AnsiCodes.Reset + " " + AnsiCodes.Bold + "TestFuzn" + AnsiCodes.Reset, line.Text);
-                Assert.AreEqual(LogoWidget.CompactWidth, line.Width);
-            })
-            .Step("Colors16 colors the hexagon cyan with the wordmark bold", context =>
-            {
-                var line = Assert.ContainsSingle(LogoWidget.Render(LogoWidget.CompactWidth, LogoWidget.CompactHeight, ColorMode.Colors16));
-
-                Assert.AreEqual(AnsiCodes.Foreground(ConsoleColor.Cyan) + "⬢" + AnsiCodes.Reset + " " + AnsiCodes.Bold + "TestFuzn" + AnsiCodes.Reset, line.Text);
-                Assert.AreEqual(LogoWidget.CompactWidth, line.Width);
-            })
-            .Step("Monochrome keeps the bold wordmark but drops the hexagon's color", context =>
-            {
-                var line = Assert.ContainsSingle(LogoWidget.Render(LogoWidget.CompactWidth, LogoWidget.CompactHeight, ColorMode.Monochrome));
-
-                Assert.AreEqual("⬢ " + AnsiCodes.Bold + "TestFuzn" + AnsiCodes.Reset, line.Text);
-                Assert.AreEqual(LogoWidget.CompactWidth, line.Width);
+                    Assert.AreEqual(AnsiCodes.Bold + "⬢ TestFuzn" + AnsiCodes.Reset, line.Text);
+                    Assert.AreEqual(LogoWidget.CompactWidth, line.Width);
+                }
             })
             .Step("Color mode None renders plain text with the hexagon one column wide", context =>
             {

@@ -115,9 +115,9 @@ public async Task Verify_custom_viewport()
 
 When multiple option sources are used, they are applied in this order (later overrides earlier):
 
-1. **Device defaults** — if `device` is specified, its descriptor provides the base options
-2. **Global `ConfigureBrowserContextOptions`** — from `PluginConfiguration`, applied to all pages
-3. **Per-call `configureBrowserContext`** — the callback passed to `CreateBrowserPage`
+1. **Device defaults** - if `device` is specified, its descriptor provides the base options
+2. **Global `ConfigureBrowserContextOptions`** - from `PluginConfiguration`, applied to all pages
+3. **Per-call `configureBrowserContext`** - the callback passed to `CreateBrowserPage`
 
 ---
 

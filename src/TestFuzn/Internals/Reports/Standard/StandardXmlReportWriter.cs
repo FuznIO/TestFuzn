@@ -144,17 +144,8 @@ internal class StandardXmlReportWriter : IStandardReport
         writer.WriteElementString("EndTime", testResult.EndTime().ToString("o"));
         writer.WriteElementString("Duration", testResult.TestRunDuration().ToString(@"hh\:mm\:ss\.fff"));
 
-        writer.WriteElementString("InitStartTime", testResult.InitStartTime.ToString("o"));
-        writer.WriteElementString("InitEndTime", testResult.InitEndTime.ToString("o"));
-        writer.WriteElementString("InitDuration", testResult.InitDuration().ToString(@"hh\:mm\:ss\.fff"));
-
-        writer.WriteElementString("ExecuteStartTime", testResult.ExecuteStartTime.ToString("o"));
-        writer.WriteElementString("ExecuteEndTime", testResult.ExecuteEndTime.ToString("o"));
-        writer.WriteElementString("ExecuteDuration", testResult.ExecuteDuration().ToString(@"hh\:mm\:ss\.fff"));
-
-        writer.WriteElementString("CleanupStartTime", testResult.CleanupStartTime.ToString("o"));
-        writer.WriteElementString("CleanupEndTime", testResult.CleanupEndTime.ToString("o"));
-        writer.WriteElementString("CleanupDuration", testResult.CleanupDuration().ToString(@"hh\:mm\:ss\.fff"));
+        ReportXml.WriteStandardPhases(writer, testResult.InitStartTime, testResult.InitEndTime,
+            testResult.ExecuteStartTime, testResult.ExecuteEndTime, testResult.CleanupStartTime, testResult.CleanupEndTime);
 
         if (testResult.Log != null)
             writer.WriteElementString("Log", testResult.Log);
@@ -220,17 +211,8 @@ internal class StandardXmlReportWriter : IStandardReport
             }
         }
 
-        writer.WriteElementString("InitStartTime", iterationResult.InitStartTime.ToString("o"));
-        writer.WriteElementString("InitEndTime", iterationResult.InitEndTime.ToString("o"));
-        writer.WriteElementString("InitDuration", iterationResult.InitDuration().ToString(@"hh\:mm\:ss\.fff"));
-
-        writer.WriteElementString("ExecuteStartTime", iterationResult.ExecuteStartTime.ToString("o"));
-        writer.WriteElementString("ExecuteEndTime", iterationResult.ExecuteEndTime.ToString("o"));
-        writer.WriteElementString("ExecuteDuration", iterationResult.ExecuteDuration().ToString(@"hh\:mm\:ss\.fff"));
-
-        writer.WriteElementString("CleanupStartTime", iterationResult.CleanupStartTime.ToString("o"));
-        writer.WriteElementString("CleanupEndTime", iterationResult.CleanupEndTime.ToString("o"));
-        writer.WriteElementString("CleanupDuration", iterationResult.CleanupDuration().ToString(@"hh\:mm\:ss\.fff"));
+        ReportXml.WriteStandardPhases(writer, iterationResult.InitStartTime, iterationResult.InitEndTime,
+            iterationResult.ExecuteStartTime, iterationResult.ExecuteEndTime, iterationResult.CleanupStartTime, iterationResult.CleanupEndTime);
 
         WriteSteps(writer, iterationResult.StepResults.Values.ToList());
 

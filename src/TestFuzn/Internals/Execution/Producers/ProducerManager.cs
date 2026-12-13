@@ -76,8 +76,7 @@ internal class ProducerManager
             {
                 measurementPhaseStarted = true;
                 var timestamp = DateTime.UtcNow;
-                _testExecutionState.TestResult.MarkPhaseAsStarted(StandardTestPhase.Execute, timestamp);
-                
+
                 if (testType == Contracts.TestType.Load)
                     loadCollector!.MarkPhaseAsStarted(LoadTestPhase.Measurement, timestamp);
             }

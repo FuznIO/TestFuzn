@@ -97,7 +97,7 @@ public class ScenarioLiveMetricsTests : Test
     public async Task Verify_counter_reset_clamps_and_rebaselines()
     {
         await Scenario()
-            .Step("A backwards-moving counter clamps its delta to zero and re-baselines (synthetic — real collector counters never decrease)", context =>
+            .Step("A backwards-moving counter clamps its delta to zero and re-baselines (synthetic - real collector counters never decrease)", context =>
             {
                 var metrics = CreateMetrics();
                 metrics.Record(SyntheticLoadSnapshots.Snapshot(), SyntheticLoadSnapshots.At(0));
@@ -312,7 +312,7 @@ public class ScenarioLiveMetricsTests : Test
                 Assert.AreEqual(0.0, view.Steps[0].PerSecond);
                 Assert.AreEqual(0.0, view.Steps[0].AveragePerSecond);
             })
-            .Step("A step first seen mid-run gets an interval rate counted from zero (synthetic — real top-level steps exist from the start)", context =>
+            .Step("A step first seen mid-run gets an interval rate counted from zero (synthetic - real top-level steps exist from the start)", context =>
             {
                 var metrics = CreateMetrics();
                 metrics.Record(SyntheticLoadSnapshots.Snapshot(), SyntheticLoadSnapshots.At(0));

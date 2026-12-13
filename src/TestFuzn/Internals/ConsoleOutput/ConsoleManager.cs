@@ -1,3 +1,4 @@
+using Fuzn.TestFuzn.Internals.Cluster;
 using System.Runtime.ExceptionServices;
 using Fuzn.TestFuzn.Contracts;
 using Fuzn.TestFuzn.Internals.ConsoleOutput;
@@ -219,13 +220,9 @@ internal class ConsoleManager
         return value;
     }
 
-    private static IReadOnlyList<SimulationInfo> SimulationsOf(Scenario scenario)
+    private static IReadOnlyList<SimulationState> SimulationsOf(Scenario scenario)
     {
-        var simulations = new List<SimulationInfo>();
-        foreach (var simulation in scenario.SimulationsInternal)
-            simulations.Add(new SimulationInfo { Description = simulation.GetDescription(), IsWarmup = simulation.IsWarmup, Stage = simulation.Stage });
-
-        return simulations;
+        return scenario.SimulationsInternal.Select(simulation => simulation.Describe()).ToList();
     }
 
     private static LiveMetricsSnapshot CreateInitSnapshot(string scenarioName, TimeSpan elapsed)

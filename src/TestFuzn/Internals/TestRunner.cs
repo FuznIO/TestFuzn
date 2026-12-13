@@ -190,7 +190,7 @@ internal class TestRunner
         }
         catch (OperationCanceledException) when (_testExecutionState.CancellationToken.IsCancellationRequested)
         {
-            // Cancellation was requested — fall through to run cleanup
+            // Cancellation was requested - fall through to run cleanup
         }
 
         await _cleanupManager.Run();

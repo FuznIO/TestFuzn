@@ -224,6 +224,18 @@ internal sealed class RemoteClient
         }
     }
 
+    private static DateTime First(IEnumerable<DateTime> times, DateTime fallback)
+    {
+        var set = times.Where(time => time != default).ToList();
+        return set.Count > 0 ? set.Min() : fallback;
+    }
+
+    private static DateTime Last(IEnumerable<DateTime> times, DateTime fallback)
+    {
+        var set = times.Where(time => time != default).ToList();
+        return set.Count > 0 ? set.Max() : fallback;
+    }
+
     private static string QueuePlace(int position)
     {
         if (position == 1)
@@ -239,11 +251,22 @@ internal sealed class RemoteClient
         session.Cluster.RemoteRunUrl = entry.RunUrl;
 
         var now = DateTime.UtcNow;
-        state.TestResult.MarkPhaseAsCompleted(StandardTestPhase.Init, now);
-        state.TestResult.MarkPhaseAsStarted(StandardTestPhase.Execute, now);
-        state.TestResult.MarkPhaseAsCompleted(StandardTestPhase.Execute, now);
-        state.TestResult.MarkPhaseAsStarted(StandardTestPhase.Cleanup, now);
-        state.TestResult.MarkPhaseAsCompleted(StandardTestPhase.Cleanup, now);
+        var times = state.LoadCollectors.Values.Select(collector => collector.GetTimes()).ToList();
+        var initStart = First(times.Select(t => t.InitStartTime), state.TestResult.InitStartTime);
+        var initEnd = Last(times.Select(t => t.InitEndTime), now);
+        var cleanupStart = First(times.Select(t => t.CleanupStartTime), now);
+        var cleanupEnd = Last(times.Select(t => t.CleanupEndTime), now);
+        if (cleanupStart < initEnd)
+            cleanupStart = initEnd;
+        if (cleanupEnd < cleanupStart)
+            cleanupEnd = cleanupStart;
+
+        state.TestResult.MarkPhaseAsStarted(StandardTestPhase.Init, initStart);
+        state.TestResult.MarkPhaseAsCompleted(StandardTestPhase.Init, initEnd);
+        state.TestResult.MarkPhaseAsStarted(StandardTestPhase.Execute, initEnd);
+        state.TestResult.MarkPhaseAsCompleted(StandardTestPhase.Execute, cleanupStart);
+        state.TestResult.MarkPhaseAsStarted(StandardTestPhase.Cleanup, cleanupStart);
+        state.TestResult.MarkPhaseAsCompleted(StandardTestPhase.Cleanup, cleanupEnd);
 
         if (entry.Result == RunResults.Passed)
         {

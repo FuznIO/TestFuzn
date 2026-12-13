@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Fuzn.TestFuzn.ConsoleOutput;
 using Fuzn.TestFuzn.Contracts.Adapters;
 using Fuzn.TestFuzn.Contracts.Results.Load;
@@ -307,7 +307,7 @@ public class ConsoleManagerTests : Test
     public async Task Verify_redirected_output_gets_plain_stats_lines_without_escape_sequences()
     {
         await Scenario()
-            .Step("Redirected output: a phase line at every phase change and one stats line per sample with the collector's numbers, nothing between samples, the final line then the summary — no escape byte, no key read, no size read", async context =>
+            .Step("Redirected output: a phase line at every phase change and one stats line per sample with the collector's numbers, nothing between samples, the final line then the summary - no escape byte, no key read, no size read", async context =>
             {
                 var harness = new Harness(isOutputRedirected: true, ScenarioName);
                 harness.Host.Reader.Press('q');
@@ -338,7 +338,7 @@ public class ConsoleManagerTests : Test
 
                 CollectionAssert.AreEqual(new[]
                 {
-                    "[Checkout flow] phase: Execution",
+                    "[Checkout flow] phase: Measurement",
                     "[Checkout flow] elapsed 00:00:02  iterations 3  successful 3  failed 0  iterations/s N/A  p95 10 ms",
                     "[Checkout flow] elapsed 00:00:03  iterations 8  successful 8  failed 0  iterations/s 5.0  p95 10 ms",
                     "[Checkout flow] phase: Total Test Run",
@@ -406,7 +406,7 @@ public class ConsoleManagerTests : Test
                 harness.AssertSummaryFollowsLastTerminalWrite();
                 Assert.IsEmpty(harness.MarkupEvents());
             })
-            .Step("A scenario failed by an assert logs the reason once when it appears and ends with the failed line carrying it — failed wins over the stop the assert caused", async context =>
+            .Step("A scenario failed by an assert logs the reason once when it appears and ends with the failed line carrying it - failed wins over the stop the assert caused", async context =>
             {
                 var harness = new Harness(isOutputRedirected: true, ScenarioName);
                 harness.ConsoleManager.StartRealtimeConsoleOutputIfEnabled();
@@ -423,7 +423,7 @@ public class ConsoleManagerTests : Test
 
                 CollectionAssert.AreEqual(new[]
                 {
-                    "[Checkout flow] phase: Execution",
+                    "[Checkout flow] phase: Measurement",
                     "[Checkout flow] elapsed 00:00:02  iterations 2  successful 2  failed 0  iterations/s N/A  p95 10 ms",
                     "[Checkout flow] failed: Assert while running failed: p95 above 5 ms",
                     "[Checkout flow] elapsed 00:00:03  iterations 2  successful 2  failed 0  iterations/s 0.0  p95 10 ms",
@@ -473,9 +473,9 @@ public class ConsoleManagerTests : Test
 
                 CollectionAssert.AreEqual(new[]
                 {
-                    "[Checkout flow] phase: Execution",
+                    "[Checkout flow] phase: Measurement",
                     "[Checkout flow] elapsed 00:00:02  iterations 3  successful 3  failed 0  iterations/s N/A  p95 10 ms",
-                    "[Search flow] phase: Execution",
+                    "[Search flow] phase: Measurement",
                     "[Search flow] elapsed 00:00:02  iterations 1  successful 1  failed 0  iterations/s N/A  p95 10 ms",
                     "[Checkout flow] elapsed 00:00:03  iterations 3  successful 3  failed 0  iterations/s 0.0  p95 10 ms",
                     "[Search flow] elapsed 00:00:03  iterations 3  successful 3  failed 0  iterations/s 2.0  p95 10 ms"
@@ -625,7 +625,7 @@ public class ConsoleManagerTests : Test
 
                 await harness.ConsoleManager.StopRealtimeConsoleOutput();
             })
-            .Step("A repeated q — twice on one tick, again on a later one — leaves the stop as it is, and a key pressed once the live view has stopped is never read", async context =>
+            .Step("A repeated q - twice on one tick, again on a later one - leaves the stop as it is, and a key pressed once the live view has stopped is never read", async context =>
             {
                 var harness = new Harness();
                 harness.ConsoleManager.StartRealtimeConsoleOutputIfEnabled();

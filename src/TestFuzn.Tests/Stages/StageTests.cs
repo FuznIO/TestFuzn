@@ -57,7 +57,7 @@ public class StageTests : Test
             .Step("Call", context => { })
             .Load().Simulations((context, simulations) => simulations
                 .Stage("Peak", stage => stage.OneTimeLoad(1))
-                .Pause(TimeSpan.FromMilliseconds(500))
+                .Stage("Gap", stage => stage.Pause(TimeSpan.FromMilliseconds(500)))
                 .Stage("Recovery", stage => stage.OneTimeLoad(1)))
             .Load().AssertWhileRunning((context, stats) =>
             {
@@ -146,17 +146,48 @@ public class StageTests : Test
     }
 
     [Test]
-    public async Task Verify_warmup_and_a_pause_need_no_stage()
+    public async Task Verify_warmup_needs_no_stage()
     {
         await Scenario()
             .Step("Call", context => { })
             .Load().Warmup((context, simulations) => simulations.OneTimeLoad(1))
             .Load().Simulations((context, simulations) => simulations
-                .Pause(TimeSpan.FromMilliseconds(50))
                 .Stage("Peak", stage => stage.OneTimeLoad(2)))
             .Load().AssertWhenDone((context, stats) =>
             {
                 Assert.AreEqual(2, stats.GetStage("Peak").Count);
+            });
+    }
+
+    [Test]
+    public async Task ShouldFail_Verify_a_pause_outside_a_stage_is_refused()
+    {
+        var exception = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () =>
+            await Scenario()
+                .Step("Call", context => { })
+                .Load().Simulations((context, simulations) => simulations
+                    .Stage("Peak", stage => stage.OneTimeLoad(1))
+                    .Pause(TimeSpan.FromMilliseconds(50))
+                    .Stage("Recovery", stage => stage.OneTimeLoad(1))));
+
+        Assert.Contains("'Pause - Duration: 50ms' is not in a stage", exception.Message);
+        Assert.Contains("put the pause in a stage of its own", exception.Message);
+    }
+
+    [Test]
+    public async Task Verify_a_stage_with_only_a_pause_counts_no_iterations()
+    {
+        await Scenario()
+            .Step("Call", context => { })
+            .Load().Simulations((context, simulations) => simulations
+                .Stage("Peak", stage => stage.OneTimeLoad(2))
+                .Stage("Gap", stage => stage.Pause(TimeSpan.FromMilliseconds(50)))
+                .Stage("Recovery", stage => stage.OneTimeLoad(1)))
+            .Load().AssertWhenDone((context, stats) =>
+            {
+                Assert.AreEqual(2, stats.GetStage("Peak").Count);
+                Assert.AreEqual(0, stats.GetStage("Gap").Count);
+                Assert.AreEqual(1, stats.GetStage("Recovery").Count);
             });
     }
 

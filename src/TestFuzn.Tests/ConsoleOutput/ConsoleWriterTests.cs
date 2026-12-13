@@ -61,7 +61,7 @@ public class ConsoleWriterTests : Test
     public async Task Verify_a_stopped_run_without_a_reason_prints_Stopped_on_the_MSTest_path()
     {
         await Scenario()
-            .Step("Stopped by Ctrl+C or the quit key — no reason — the status line reads Stopped alone", context =>
+            .Step("Stopped by Ctrl+C or the quit key - no reason - the status line reads Stopped alone", context =>
             {
                 var events = new List<string>();
                 var adapter = new FakeTestFrameworkAdapter(events) { SupportsRealTimeConsoleOutput = false };
@@ -75,7 +75,7 @@ public class ConsoleWriterTests : Test
                 Assert.AreEqual("[#dc2626]Status: Stopped[/]\r\n", markup[1]);
                 Assert.Contains("advanced-table", events);
             })
-            .Step("Stopped by an assert — a reason — the status line names it, as before", context =>
+            .Step("Stopped by an assert - a reason - the status line names it, as before", context =>
             {
                 var events = new List<string>();
                 var adapter = new FakeTestFrameworkAdapter(events) { SupportsRealTimeConsoleOutput = false };
@@ -105,7 +105,7 @@ public class ConsoleWriterTests : Test
     public async Task Verify_the_testfuzn_runner_path_hands_the_collectors_results_to_the_adapter_summary()
     {
         await Scenario()
-            .Step("A stopped run without a reason gets the same summary as a completed one — the collectors' results, rendered by the adapter, nothing else written", context =>
+            .Step("A stopped run without a reason gets the same summary as a completed one - the collectors' results, rendered by the adapter, nothing else written", context =>
             {
                 var host = new FakeLiveViewHost(TerminalCapabilities.Resolve(isOutputRedirected: true, isInputRedirected: true, isVirtualTerminalEnabled: true, term: "xterm-256color", colorTerm: null, noColor: null));
                 using var adapter = new FakeTestFuznRunnerAdapter(host);

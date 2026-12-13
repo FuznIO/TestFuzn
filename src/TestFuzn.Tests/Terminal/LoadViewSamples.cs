@@ -1,3 +1,4 @@
+using Fuzn.TestFuzn.Internals.Cluster;
 using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Internals.Execution;
 using Fuzn.TestFuzn.Internals.Execution.Producers.Simulations;
@@ -28,8 +29,8 @@ internal static class LoadViewSamples
             HasWarmup = true,
             Simulations = new[]
             {
-                new SimulationInfo { Description = "Fixed Load - Rate: 10, Interval: 0:00:01, Duration: 0:00:30 (Warmup)", IsWarmup = true },
-                new SimulationInfo { Description = "Fixed Load - Rate: 400, Interval: 0:00:01, Duration: 0:05:00", IsWarmup = false }
+                new SimulationState { Type = SimulationState.FixedLoad, Rate = 10, Interval = TimeSpan.FromSeconds(1), Duration = TimeSpan.FromSeconds(30), IsWarmup = true },
+                new SimulationState { Type = SimulationState.FixedLoad, Rate = 400, Interval = TimeSpan.FromSeconds(1), Duration = TimeSpan.FromMinutes(5) }
             },
             OkCount = 12480,
             FailedCount = 32,
@@ -84,7 +85,7 @@ internal static class LoadViewSamples
             Timestamp = Start.AddSeconds(42),
             PhaseTimes = new TestPhasesLayout.PhaseTimes { InitStart = Start, InitEnd = Start.AddSeconds(2), WarmupStart = Start.AddSeconds(2) },
             PerSecond = 48,
-            Simulations = new[] { new SimulationInfo { Description = "Gradual Load - From: 10, To: 50, Duration: 0:02:00", IsWarmup = false } },
+            Simulations = new[] { new SimulationState { Type = SimulationState.GradualLoad, StartRate = 10, EndRate = 50, Duration = TimeSpan.FromMinutes(2) } },
             Ok = Stats(2000, 48, 5, 12, 4, 11, 15, 22, 30, 90),
             Failed = Stats(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
         };
@@ -99,7 +100,7 @@ internal static class LoadViewSamples
         {
             ScenarioName = "Checkout flow",
             Description = "Buys a product and checks out",
-            Simulations = new List<string> { "Fixed Load - Rate: 400, Interval: 0:00:01, Duration: 0:05:00" },
+            Simulations = new List<SimulationState> { new() { Type = SimulationState.FixedLoad, Rate = 400, Interval = TimeSpan.FromSeconds(1), Duration = TimeSpan.FromMinutes(5) } },
             InitStartTime = Start,
             InitEndTime = Start.AddSeconds(2),
             WarmupStartTime = Start.AddSeconds(2),

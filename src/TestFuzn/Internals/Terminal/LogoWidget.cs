@@ -221,14 +221,9 @@ internal static class LogoWidget
             case ColorMode.None:
                 return new RenderedLine(Mark + " " + Wordmark, CompactWidth);
             case ColorMode.Monochrome:
-                return new RenderedLine(Mark + " " + AnsiCodes.Bold + Wordmark + AnsiCodes.Reset, CompactWidth);
             case ColorMode.Colors16:
-                return new RenderedLine(AnsiCodes.Foreground(BrandColors.Colors16Symbol) + Mark + AnsiCodes.Reset + " " + AnsiCodes.Bold + Wordmark + AnsiCodes.Reset, CompactWidth);
             case ColorMode.TrueColor:
-                return new RenderedLine(
-                    AnsiCodes.ForegroundTrueColor(BrandColors.SymbolGreen.Red, BrandColors.SymbolGreen.Green, BrandColors.SymbolGreen.Blue) + Mark + AnsiCodes.Reset
-                        + " " + AnsiCodes.Bold + Wordmark + AnsiCodes.Reset,
-                    CompactWidth);
+                return new RenderedLine(AnsiCodes.Bold + Mark + " " + Wordmark + AnsiCodes.Reset, CompactWidth);
             default:
                 throw new ArgumentOutOfRangeException(nameof(colorMode), colorMode, "Unknown color mode.");
         }

@@ -54,7 +54,7 @@ internal class ExecutionManager
         }
         catch (OperationCanceledException)
         {
-            // Consumer was cancelled — expected during test cancellation
+            // Consumer was cancelled - expected during test cancellation
         }
 
         await idleWrites.CancelAsync();

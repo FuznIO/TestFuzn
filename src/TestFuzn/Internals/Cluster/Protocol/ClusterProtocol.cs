@@ -4,7 +4,7 @@ namespace Fuzn.TestFuzn.Internals.Cluster.Protocol;
 internal static class ClusterProtocol
 {
     // Bump when a message changes in a way older parts cannot read. Workers with another version are not selected.
-    public const int Version = 3;
+    public const int Version = 4;
 
     // A free worker asks Cockpit for work this often; a worker with a load job asks more often, so a start
     // command reaches it well before the moment it takes effect.

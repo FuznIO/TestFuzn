@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Contracts.Results.Load;
+using Fuzn.TestFuzn.Contracts.Results.Load;
 
 namespace Fuzn.TestFuzn;
 
@@ -12,8 +12,8 @@ public class AssertStageStats : AssertIterationStats
     /// </summary>
     public string Name { get; }
 
-    internal AssertStageStats(StageLoadResult stageResult) : base(stageResult)
+    internal AssertStageStats(string name, StageLoadResult stageResult) : base(stageResult)
     {
-        Name = stageResult.Name;
+        Name = name;
     }
 }

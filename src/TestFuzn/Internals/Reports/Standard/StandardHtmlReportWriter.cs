@@ -47,8 +47,6 @@ internal class StandardHtmlReportWriter : IStandardReport
         var testsPassed = reportData.GroupResults.Sum(f => f.Value.TestResults.Count(s => s.Value.Status == TestStatus.Passed));
         var testsSkipped = reportData.GroupResults.Sum(f => f.Value.TestResults.Count(s => s.Value.Status == TestStatus.Skipped));
         var testsFailed = reportData.GroupResults.Sum(f => f.Value.TestResults.Count(s => s.Value.Status == TestStatus.Failed));
-        var testsExecuted = testsPassed + testsFailed + testsSkipped;
-        var passRate = testsExecuted > 0 ? Math.Round((double) (testsPassed + testsSkipped) / testsExecuted * 100, 1) : 0;
 
         b.AppendLine("<!DOCTYPE html>");
         b.AppendLine("<html lang='en'>");
@@ -65,7 +63,7 @@ internal class StandardHtmlReportWriter : IStandardReport
 
         BrandHtml.WritePageTitle(b, "tests", reportData.SuiteName, "Test report");
 
-        WriteDashboard(b, testsTotal, testsPassed, testsFailed, testsSkipped, passRate);
+        WriteDashboard(b, testsTotal, testsPassed, testsFailed, testsSkipped);
 
         b.AppendLine(@"<div class=""overview"">");
         WriteResultDonut(b, testsPassed, testsFailed, testsSkipped);
@@ -85,15 +83,16 @@ internal class StandardHtmlReportWriter : IStandardReport
         return b.ToString();
     }
 
-    private static void WriteDashboard(StringBuilder b,
-        int testsTotal, int testsPassed, int testsFailed, int testsSkipped, double passRate)
+    internal static void WriteDashboard(StringBuilder b,
+        int testsTotal, int testsPassed, int testsFailed, int testsSkipped)
     {
-        if (testsTotal == 0)
+        var testsRan = testsPassed + testsFailed;
+        if (testsRan == 0)
         {
             b.AppendLine(@"<div class=""overall-status no-tests"">");
             b.AppendLine($@"<div class=""icon"">{BrandHtml.InfoIconLarge()}</div>");
             b.AppendLine(@"<div class=""message"">");
-            b.AppendLine(@"<div class=""title"">No tests executed</div>");
+            b.AppendLine(@"<div class=""title"">No tests ran</div>");
             b.AppendLine("</div></div>");
             return;
         }
@@ -116,20 +115,20 @@ internal class StandardHtmlReportWriter : IStandardReport
         }
 
         var inv = System.Globalization.CultureInfo.InvariantCulture;
-        string Share(int n) => $"{(testsTotal > 0 ? Math.Round((double)n / testsTotal * 100, 1) : 0).ToString(inv)}%";
+        string Share(int n) => $"{Math.Round((double)n / testsRan * 100, 1).ToString(inv)}%";
 
         b.AppendLine(@"<div class=""tiles"">");
         BrandHtml.Tile(b, "info", "doc", "Total tests", testsTotal.ToString("N0", inv));
         BrandHtml.Tile(b, "ok", "check", "Passed", testsPassed.ToString("N0", inv), Share(testsPassed));
         BrandHtml.Tile(b, "bad", "x", "Failed", testsFailed.ToString("N0", inv), Share(testsFailed));
-        BrandHtml.Tile(b, "neu", "circle", "Skipped", testsSkipped.ToString("N0", inv), Share(testsSkipped));
-        BrandHtml.Tile(b, "info", "percent", "Pass rate", $"{passRate.ToString(inv)}%");
+        BrandHtml.Tile(b, "neu", "circle", "Skipped", testsSkipped.ToString("N0", inv));
+        BrandHtml.Tile(b, "info", "percent", "Pass rate", Share(testsPassed));
         b.AppendLine("</div>");
     }
 
-    private static void WriteResultDonut(StringBuilder b, int passed, int failed, int skipped)
+    internal static void WriteResultDonut(StringBuilder b, int passed, int failed, int skipped)
     {
-        var total = passed + failed + skipped;
+        var total = passed + failed;
         if (total == 0)
             return;
 
@@ -142,8 +141,7 @@ internal class StandardHtmlReportWriter : IStandardReport
         var slices = new (string Label, int Count, string Tone)[]
         {
             ("Passed", passed, "ok"),
-            ("Failed", failed, "bad"),
-            ("Skipped", skipped, "neu")
+            ("Failed", failed, "bad")
         };
         var shown = slices.Where(slice => slice.Count > 0).ToList();
         var gap = shown.Count > 1 ? 2.0 : 0.0;
@@ -156,7 +154,7 @@ internal class StandardHtmlReportWriter : IStandardReport
             return $"{Math.Round(p).ToString(inv)}%";
         }
 
-        BrandHtml.CardStart(b, "check", "Test results", "The result of every test in this run.");
+        BrandHtml.CardStart(b, "check", "Test results", "The result of every test that ran. Skipped tests are not in the ring.");
         b.AppendLine(@"<div class=""donut"">");
         b.AppendLine(@"<div class=""ring"">");
         b.AppendLine($@"<svg width=""{size}"" height=""{size}"" viewBox=""0 0 {size} {size}"" role=""img"" aria-label=""{passed} passed, {failed} failed, {skipped} skipped"">");
@@ -171,11 +169,12 @@ internal class StandardHtmlReportWriter : IStandardReport
         }
         b.AppendLine("</g>");
         b.AppendLine("</svg>");
-        b.AppendLine($@"<span class=""donut-center""><b>{total.ToString("N0", inv)}</b><span>tests</span></span>");
+        b.AppendLine($@"<span class=""donut-center""><b>{total.ToString("N0", inv)}</b><span>ran</span></span>");
         b.AppendLine("</div>");
         b.AppendLine(@"<ul class=""legend"">");
         foreach (var slice in slices)
             b.AppendLine($@"<li><span class=""mark {slice.Tone}""></span><span class=""legend-label"">{slice.Label}</span><span class=""legend-count"">{slice.Count.ToString("N0", inv)}</span><span class=""legend-pct"">{Pct(slice.Count)}</span></li>");
+        b.AppendLine($@"<li><span class=""mark neu""></span><span class=""legend-label"">Skipped</span><span class=""legend-count"">{skipped.ToString("N0", inv)}</span><span class=""legend-pct""></span></li>");
         b.AppendLine("</ul>");
         b.AppendLine("</div>");
         BrandHtml.CardEnd(b);

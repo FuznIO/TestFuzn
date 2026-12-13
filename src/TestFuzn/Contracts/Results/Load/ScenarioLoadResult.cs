@@ -7,9 +7,7 @@ internal class ScenarioLoadResult : IterationStatsResult
     public string ScenarioName { get; internal set; }
     public string Id { get; internal set; }
     public string Description { get; internal set; }
-    public List<string> Simulations { get; internal set; }
-    // The same simulations, with the stage of each.
-    public List<SimulationState> SimulationStates { get; internal set; } = new();
+    public List<SimulationState> Simulations { get; internal set; } = new();
     public DateTime InitStartTime { get; internal set; }
     public DateTime InitEndTime { get; internal set; }
     public DateTime WarmupStartTime { get; internal set; }
@@ -35,6 +33,37 @@ internal class ScenarioLoadResult : IterationStatsResult
             return true;
 
         return false;
+    }
+
+    internal List<SimulationState> WarmupSimulations()
+    {
+        return Simulations.Where(simulation => simulation.IsWarmup).ToList();
+    }
+
+    internal bool HasWarmup()
+    {
+        return WarmupStartTime != default || Simulations.Any(simulation => simulation.IsWarmup);
+    }
+
+    internal List<StageLoadResult> StagesWithDefault()
+    {
+        if (Stages.Count > 0)
+            return Stages;
+
+        return
+        [
+            new StageLoadResult
+            {
+                Name = null,
+                StartTime = MeasurementStartTime,
+                EndTime = MeasurementEndTime,
+                PerSecond = PerSecond,
+                Ok = Ok,
+                Failed = Failed,
+                Steps = Steps,
+                Simulations = Simulations.Where(simulation => !simulation.IsWarmup).ToList()
+            }
+        ];
     }
 
     internal TimeSpan InitTotalDuration()

@@ -1,4 +1,4 @@
-﻿using Fuzn.TestFuzn.Internals.Execution;
+using Fuzn.TestFuzn.Internals.Execution;
 using Fuzn.TestFuzn.Internals.Terminal;
 
 namespace Fuzn.TestFuzn.Tests.Terminal;
@@ -45,7 +45,7 @@ public class LiveStatsWriterTests : Test
     public async Task Verify_stats_line_carries_every_field_in_the_dashboard_formats()
     {
         await Scenario()
-            .Step("Before any data: elapsed only, zero totals, and N/A for the rate and the p95 — never a fake zero", context =>
+            .Step("Before any data: elapsed only, zero totals, and N/A for the rate and the p95 - never a fake zero", context =>
             {
                 Assert.AreEqual("[Checkout flow] elapsed 00:00:00  iterations 0  successful 0  failed 0  iterations/s N/A  p95 N/A", LiveStatsWriter.FormatStatsLine(Snapshot()));
             })
@@ -107,7 +107,7 @@ public class LiveStatsWriterTests : Test
                 var writer = new FakeTerminalWriter();
                 var log = new LiveStatsWriter(writer, 1);
                 log.WriteSample(new[] { Snapshot(phase: LoadTestPhase.Measurement) });
-                Assert.AreEqual("[Checkout flow] phase: Execution", Lines(writer)[0]);
+                Assert.AreEqual("[Checkout flow] phase: Measurement", Lines(writer)[0]);
 
                 writer.ClearWrites();
                 log.WriteSample(new[] { Snapshot(phase: LoadTestPhase.Cleanup, elapsedSeconds: 1, isCompleted: true) });
@@ -146,12 +146,12 @@ public class LiveStatsWriterTests : Test
     public async Task Verify_final_line_reads_the_outcome_in_the_writers_own_vocabulary()
     {
         await Scenario()
-            .Step("A completed run: completed, the frozen duration, the totals and the cumulative p95 — no rate", context =>
+            .Step("A completed run: completed, the frozen duration, the totals and the cumulative p95 - no rate", context =>
             {
                 var snapshot = Snapshot(phase: LoadTestPhase.Cleanup, elapsedSeconds: 12, ok: 8, currentRate: 0, percentile95Ms: 10, isCompleted: true);
                 Assert.AreEqual("[Checkout flow] completed  elapsed 00:00:12  iterations 8  successful 8  failed 0  p95 10 ms", LiveStatsWriter.FormatFinalLine(snapshot, isStopped: false));
             })
-            .Step("A stopped run reads stopped, and so does a scenario whose measurement never completed — the run ended before it", context =>
+            .Step("A stopped run reads stopped, and so does a scenario whose measurement never completed - the run ended before it", context =>
             {
                 var completed = Snapshot(phase: LoadTestPhase.Cleanup, elapsedSeconds: 3, isCompleted: true);
                 Assert.AreEqual("[Checkout flow] stopped  elapsed 00:00:03  iterations 0  successful 0  failed 0  p95 N/A", LiveStatsWriter.FormatFinalLine(completed, isStopped: true));

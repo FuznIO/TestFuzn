@@ -1,3 +1,4 @@
+using Fuzn.TestFuzn.Internals.Cluster;
 using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Internals.Utils;
 
@@ -140,9 +141,9 @@ internal static class LoadSummaryLayout
         return LiveDashboardLayout.DescriptionLines(result.Description, width, colorMode);
     }
 
-    private static IReadOnlyList<SimulationInfo> SimulationsOf(Scenario scenario)
+    private static IReadOnlyList<SimulationState> SimulationsOf(Scenario scenario)
     {
-        var simulations = new List<SimulationInfo>();
+        var simulations = new List<SimulationState>();
         if (scenario.SimulationsInternal == null)
             return simulations;
 
@@ -151,7 +152,7 @@ internal static class LoadSummaryLayout
             if (simulation == null)
                 continue;
 
-            simulations.Add(new SimulationInfo { Description = simulation.GetDescription(), IsWarmup = simulation.IsWarmup, Stage = simulation.Stage });
+            simulations.Add(simulation.Describe());
         }
 
         return simulations;

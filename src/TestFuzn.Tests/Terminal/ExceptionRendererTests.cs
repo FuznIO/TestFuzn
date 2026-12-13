@@ -69,7 +69,7 @@ public class ExceptionRendererTests : Test
     public async Task Verify_frames_of_a_thrown_exception_follow_the_headline_kept_whole()
     {
         await Scenario()
-            .Step("Every frame of the stack trace is one line after the headline, its text kept whole — the file and line when the trace carries them", context =>
+            .Step("Every frame of the stack trace is one line after the headline, its text kept whole - the file and line when the trace carries them", context =>
             {
                 var thrown = Throw("Thrown for the trace");
                 var expectedFrames = thrown.StackTrace!.Split('\n').Select(frame => frame.TrimEnd()).Where(frame => frame.Length > 0).ToList();

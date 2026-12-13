@@ -146,17 +146,8 @@ internal class LoadXmlReportWriter : ILoadReport
         writer.WriteElementString("EndTime", test.EndTime().ToString("o"));
         writer.WriteElementString("Duration", test.TestRunDuration().ToString(@"hh\:mm\:ss\.fff"));
 
-        writer.WriteElementString("InitStartTime", test.InitStartTime.ToString("o"));
-        writer.WriteElementString("InitEndTime", test.InitEndTime.ToString("o"));
-        writer.WriteElementString("InitDuration", test.InitDuration().ToString(@"hh\:mm\:ss\.fff"));
-
-        writer.WriteElementString("ExecuteStartTime", test.ExecuteStartTime.ToString("o"));
-        writer.WriteElementString("ExecuteEndTime", test.ExecuteEndTime.ToString("o"));
-        writer.WriteElementString("ExecuteDuration", test.ExecuteDuration().ToString(@"hh\:mm\:ss\.fff"));
-
-        writer.WriteElementString("CleanupStartTime", test.CleanupStartTime.ToString("o"));
-        writer.WriteElementString("CleanupEndTime", test.CleanupEndTime.ToString("o"));
-        writer.WriteElementString("CleanupDuration", test.CleanupDuration().ToString(@"hh\:mm\:ss\.fff"));
+        ReportXml.WriteStandardPhases(writer, test.InitStartTime, test.InitEndTime,
+            test.ExecuteStartTime, test.ExecuteEndTime, test.CleanupStartTime, test.CleanupEndTime);
 
         writer.WriteEndElement();
     }
@@ -174,32 +165,7 @@ internal class LoadXmlReportWriter : ILoadReport
         writer.WriteElementString("Duration", scenarioResult.TestRunTotalDuration().ToString(@"hh\:mm\:ss\.fff"));
         writer.WriteElementString("TotalExecutionDuration", scenarioResult.TotalExecutionDuration.ToString());
 
-        writer.WriteElementString("InitStartTime", scenarioResult.InitStartTime.ToString("o"));
-        writer.WriteElementString("InitEndTime", scenarioResult.InitEndTime.ToString("o"));
-        writer.WriteElementString("InitDuration", scenarioResult.InitTotalDuration().ToString(@"hh\:mm\:ss\.fff"));
-
-        writer.WriteElementString("WarmupStartTime", scenarioResult.WarmupStartTime.ToString("o"));
-        writer.WriteElementString("WarmupEndTime", scenarioResult.WarmupEndTime.ToString("o"));
-        writer.WriteElementString("WarmupDuration", scenarioResult.WarmupTotalDuration().ToString(@"hh\:mm\:ss\.fff"));
-
-        writer.WriteElementString("MeasurementStartTime", scenarioResult.MeasurementStartTime.ToString("o"));
-        writer.WriteElementString("MeasurementEndTime", scenarioResult.MeasurementEndTime.ToString("o"));
-        writer.WriteElementString("MeasurementDuration", scenarioResult.MeasurementTotalDuration().ToString(@"hh\:mm\:ss\.fff"));
-
-        writer.WriteElementString("CleanupStartTime", scenarioResult.CleanupStartTime.ToString("o"));
-        writer.WriteElementString("CleanupEndTime", scenarioResult.CleanupEndTime.ToString("o"));
-        writer.WriteElementString("CleanupDuration", scenarioResult.CleanupTotalDuration().ToString(@"hh\:mm\:ss\.fff"));
-
-        writer.WriteStartElement("Simulations");
-        foreach (var simulation in scenarioResult.SimulationStates)
-        {
-            writer.WriteStartElement("Simulation");
-            if (simulation.Stage != null)
-                writer.WriteAttributeString("Stage", simulation.Stage);
-            writer.WriteString(simulation.Description);
-            writer.WriteEndElement();
-        }
-        writer.WriteEndElement();
+        WritePhases(writer, scenarioResult);
 
         WriteStats(writer, scenarioResult.Ok, scenarioResult.Failed);
 
@@ -234,7 +200,6 @@ internal class LoadXmlReportWriter : ILoadReport
             writer.WriteEndElement();
         }
 
-        WriteStages(writer, scenarioResult.Stages);
         WriteSnapshots(writer, data, scenarioResult.ScenarioName);
         WriteTimeline(writer, data, scenarioResult.ScenarioName);
         WriteDistribution(writer, data, scenarioResult.ScenarioName);
@@ -242,19 +207,40 @@ internal class LoadXmlReportWriter : ILoadReport
         writer.WriteEndElement();
     }
 
+    private void WritePhases(XmlWriter writer, ScenarioLoadResult scenarioResult)
+    {
+        writer.WriteStartElement("Phases");
+        ReportXml.WritePhase(writer, "Init", scenarioResult.InitStartTime, scenarioResult.InitEndTime);
+
+        if (scenarioResult.HasWarmup())
+        {
+            writer.WriteStartElement("Warmup");
+            ReportXml.WriteTimes(writer, scenarioResult.WarmupStartTime, scenarioResult.WarmupEndTime);
+            writer.WriteElementString("OkCount", scenarioResult.WarmupOkCount.ToString(CultureInfo.InvariantCulture));
+            writer.WriteElementString("FailedCount", scenarioResult.WarmupFailedCount.ToString(CultureInfo.InvariantCulture));
+            ReportXml.WriteSimulations(writer, scenarioResult.WarmupSimulations());
+            writer.WriteEndElement();
+        }
+
+        writer.WriteStartElement("Measurement");
+        ReportXml.WriteTimes(writer, scenarioResult.MeasurementStartTime, scenarioResult.MeasurementEndTime);
+        WriteStages(writer, scenarioResult.StagesWithDefault());
+        writer.WriteEndElement();
+
+        ReportXml.WritePhase(writer, "Cleanup", scenarioResult.CleanupStartTime, scenarioResult.CleanupEndTime);
+        writer.WriteEndElement();
+    }
+
     private void WriteStages(XmlWriter writer, List<StageLoadResult> stages)
     {
-        if (stages.Count == 0)
-            return;
-
         writer.WriteStartElement("Stages");
         foreach (var stage in stages)
         {
             writer.WriteStartElement("Stage");
-            writer.WriteElementString("Name", stage.Name);
-            writer.WriteElementString("StartTime", stage.StartTime.ToString("o"));
-            writer.WriteElementString("EndTime", stage.EndTime.ToString("o"));
-            writer.WriteElementString("Duration", (stage.EndTime > stage.StartTime ? stage.EndTime - stage.StartTime : TimeSpan.Zero).ToString(@"hh\:mm\:ss\.fff"));
+            if (stage.Name != null)
+                writer.WriteElementString("Name", stage.Name);
+            ReportXml.WriteTimes(writer, stage.StartTime, stage.EndTime);
+            ReportXml.WriteSimulations(writer, stage.Simulations);
             WriteStats(writer, stage.Ok, stage.Failed);
             WriteSteps(writer, stage.Steps.Values.ToList());
             writer.WriteEndElement();

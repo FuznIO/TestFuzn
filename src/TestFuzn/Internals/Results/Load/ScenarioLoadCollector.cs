@@ -31,7 +31,6 @@ internal class ScenarioLoadCollector
     private Exception _assertWhileWarmingUpException;
     private Exception _assertWhileRunningException;
     private Exception _assertWhenDoneException;
-    private List<string> _simulationDescriptions;
     private List<SimulationState> _simulations = new();
     private int? _inputDataCount;
     private string? _inputDataHash;
@@ -53,15 +52,9 @@ internal class ScenarioLoadCollector
         _stats = new IterationStatsCollector(scenario.Steps);
     }
 
-    internal void CacheSimulationDescriptions(Scenario scenario)
+    internal void CacheSimulations(Scenario scenario)
     {
-        _simulationDescriptions = new List<string>();
-        _simulations = new List<SimulationState>();
-        foreach (var simulation in scenario.SimulationsInternal)
-        {
-            _simulationDescriptions.Add(simulation.GetDescription());
-            _simulations.Add(new SimulationState { Description = simulation.GetDescription(), IsWarmup = simulation.IsWarmup, Stage = simulation.Stage });
-        }
+        _simulations = scenario.SimulationsInternal.Select(simulation => simulation.Describe()).ToList();
 
         // Every stage exists from the start, so an assert can read a stage that has not started yet.
         _stages = scenario.SimulationsInternal
@@ -227,10 +220,7 @@ internal class ScenarioLoadCollector
                 }
 
                 if (_simulations.Count == 0 && state.Simulations.Count > 0)
-                {
                     _simulations = new List<SimulationState>(state.Simulations);
-                    _simulationDescriptions = state.Simulations.Select(s => s.Description).ToList();
-                }
             }
 
             stats.SetPerSecond(measurementDuration);
@@ -453,8 +443,7 @@ internal class ScenarioLoadCollector
             result.Id = _id;
             result.Description = _description;
 
-            result.Simulations = _simulationDescriptions;
-            result.SimulationStates = new List<SimulationState>(_simulations);
+            result.Simulations = new List<SimulationState>(_simulations);
             result.InitStartTime = _initStartTime;
             result.InitEndTime = _initEndTime;
             // Warmup phase.
@@ -471,6 +460,8 @@ internal class ScenarioLoadCollector
             _stats.WriteResult(result);
             result.Hooks = _hooks.Values.Select(hook => hook.GetCurrentResult()).ToList();
             result.Stages = _stages.Select(stage => stage.GetCurrentResult(_measurementStartTime)).ToList();
+            foreach (var stage in result.Stages)
+                stage.Simulations = _simulations.Where(simulation => !simulation.IsWarmup && simulation.Stage == stage.Name).ToList();
             result.AssertWhileWarmingUpException = _assertWhileWarmingUpException;
             result.AssertWhileRunningException = _assertWhileRunningException;
             result.AssertWhenDoneException = _assertWhenDoneException;

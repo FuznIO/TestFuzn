@@ -105,11 +105,11 @@ A load test updates live while it runs, then prints the same sections as the sum
   Phase           Duration  Started   Ended
   Init            2s        14:04:21  14:04:23
   Warmup          30s       14:04:23  14:04:53
-    Fixed Load - Rate: 10, Interval: 0:00:01, Duration: 0:00:30 (Warmup)
-  Execution       1m 43s    14:04:53  —
-    Fixed Load - Rate: 400, Interval: 0:00:01, Duration: 0:05:00
-  Cleanup         —         —         —
-  Total Test Run  2m 15s    14:04:21  —
+    Fixed Load - Rate: 10, Interval: 1s, Duration: 30s
+  Measurement     1m 43s    14:04:53  -
+    Fixed Load - Rate: 400, Interval: 1s, Duration: 5m
+  Cleanup         -         -         -
+  Total Test Run  2m 15s    14:04:21  -
 
   Iterations ───────────────────────────────────────────────────────────────────────────────────
   Total Iterations 12512    Successful 12480 (99.7%)    Failed 32 (0.3%)    Iterations/s 142
@@ -136,7 +136,7 @@ In CI, in a container, or with the output piped to a file, the runner writes no 
 ```
 [Checkout flow] phase: Warmup
 [Checkout flow] elapsed 00:00:08  iterations 105  successful 104  failed 1  iterations/s 40  p95 513 ms
-[Checkout flow] phase: Execution
+[Checkout flow] phase: Measurement
 [Checkout flow] completed  elapsed 00:00:19  iterations 840  successful 807  failed 33  p95 519 ms
 ```
 
