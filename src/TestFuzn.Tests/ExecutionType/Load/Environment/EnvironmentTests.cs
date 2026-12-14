@@ -33,14 +33,12 @@ public class EnvironmentTests : Test
                 else if (context.Info.TargetEnvironment == "test")
                     simulations.GradualLoad(10, 100, TimeSpan.FromSeconds(20));
             })
-            .Load().AssertWhenDone((context, stats) =>
+            .Load().AssertWhenDone((context, asserts) =>
             {
                 if (context.Info.TargetEnvironment == "")
-                    Assert.AreEqual(10, stats.Count);
+                    asserts.Count(equal: 10);
                 else if (context.Info.TargetEnvironment == "test")
-                    Assert.AreEqual(20, stats.Count);
-                //else
-                //    Assert.Fail();
+                    asserts.Count(equal: 20);
             });
     }
 

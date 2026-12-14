@@ -105,7 +105,7 @@ public class StatsMergeTests : Test
                 Assert.AreEqual(1023, histogram.ValueAtPercentile(50));
                 Assert.AreEqual(2047, histogram.MaxValue());
             })
-            .Step("Percentiles are within 0.1 % of the exact values, from 1 tick to 8 hours", context =>
+            .Step("Percentiles are within 0.1% of the exact values, from 1 tick to 8 hours", context =>
             {
                 var random = new Random(1);
                 var values = new List<long>();

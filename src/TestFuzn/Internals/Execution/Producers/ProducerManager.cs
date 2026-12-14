@@ -64,7 +64,15 @@ internal class ProducerManager
                         && _testExecutionState.ExecutionStatus != ExecutionStatus.Stopped)
                         await Task.Delay(TimeSpan.FromMilliseconds(100), _testExecutionState.CancellationToken);
 
+                    if (_testExecutionState.TestSession.Cluster.Role != Cluster.ClusterRole.LoadChild
+                        && _testExecutionState.ExecutionStatus == ExecutionStatus.Running
+                        && Asserts.LoadAssertRunner.Has(scenario, Asserts.LoadAssertPhase.WhileWarmingUp))
+                        Execution.ExecutionManager.AssertWhileWarmingUp(_testExecutionState, scenario);
+
                     loadCollector!.MarkPhaseAsCompleted(LoadTestPhase.Warmup, DateTime.UtcNow);
+
+                    if (_testExecutionState.ExecutionStatus == ExecutionStatus.Stopped)
+                        break;
 
                     var loadChild = _testExecutionState.TestSession.Cluster.LoadChild;
                     if (loadChild != null)

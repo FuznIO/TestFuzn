@@ -328,7 +328,7 @@ public class ScenarioLiveMetricsTests : Test
             .Step("A snapshot missing stats or steps is tolerated with explicit defaults", context =>
             {
                 var bare = new ScenarioLoadResult();
-                bare.ScenarioName = "Checkout flow";
+                bare.Name = "Checkout flow";
                 bare.WarmupOkCount = 5;
 
                 var metrics = CreateMetrics();
@@ -337,7 +337,7 @@ public class ScenarioLiveMetricsTests : Test
                 Assert.IsEmpty(metrics.Current.Steps);
 
                 var bareLater = new ScenarioLoadResult();
-                bareLater.ScenarioName = "Checkout flow";
+                bareLater.Name = "Checkout flow";
                 bareLater.WarmupOkCount = 9;
                 metrics.Record(bareLater, SyntheticLoadSnapshots.At(1));
 

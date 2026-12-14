@@ -3,6 +3,7 @@ using Fuzn.TestFuzn.Internals.Execution.Consumers;
 using Fuzn.TestFuzn.Internals.Execution.Producers;
 using Fuzn.TestFuzn.Contracts;
 using Fuzn.TestFuzn.Internals.Cluster;
+using Fuzn.TestFuzn.Internals.Asserts;
 
 namespace Fuzn.TestFuzn.Internals.Execution;
 
@@ -102,7 +103,7 @@ internal class ExecutionManager
         }
     }
 
-    // AssertWhileRunning runs now and then, not after every iteration. This run sees the last iterations too.
+    // The AssertWhileRunning asserts are checked now and then, not after every iteration. This check sees the last iterations too.
     private void ExecuteLastAssertWhileRunning()
     {
         if (_testExecutionState.TestResult.TestType == TestType.Standard)
@@ -116,31 +117,42 @@ internal class ExecutionManager
             if (_testExecutionState.ExecutionStatus == ExecutionStatus.Stopped)
                 return;
 
-            if (scenario.AssertWhileRunningAction == null)
+            if (!LoadAssertRunner.Has(scenario, LoadAssertPhase.WhileRunning))
                 continue;
 
             var result = _testExecutionState.LoadCollectors[scenario.Name].GetCurrentResult(true);
-            AssertWhileRunning(_testExecutionState, _serviceProvider, scenario, result);
+            AssertWhileRunning(_testExecutionState, scenario, result);
         }
     }
 
-    internal static void AssertWhileRunning(TestExecutionState state, IServiceProvider serviceProvider, Scenario scenario, Contracts.Results.Load.ScenarioLoadResult result)
+    internal static void AssertWhileWarmingUp(TestExecutionState state, Scenario scenario)
     {
-        try
-        {
-            var context = ContextFactory.CreateScenarioContext(state.TestSession, serviceProvider, state.TestFramework, state.TestResult.Name, "AssertWhileRunning", state.CancellationToken, scenario);
-            scenario.AssertWhileRunningAction!(context, new AssertScenarioStats(result));
-        }
-        catch (Exception ex)
-        {
-            var collector = state.LoadCollectors[scenario.Name];
-            state.ExecutionStatus = ExecutionStatus.Stopped;
-            state.ExecutionStoppedReason = ex;
-            state.TestResult.Status = TestStatus.Failed;
-            state.FirstException = ex;
-            collector.SetAssertWhileRunningException(ex);
-            collector.SetStatus(TestStatus.Failed);
-        }
+        var collector = state.LoadCollectors[scenario.Name];
+        var failure = LoadAssertRunner.CheckWarmup(scenario, collector, collector.GetWarmupStats());
+        if (failure == null)
+            return;
+
+        state.ExecutionStatus = ExecutionStatus.Stopped;
+        state.ExecutionStoppedReason = failure;
+        state.TestResult.Status = TestStatus.Failed;
+        state.FirstException = failure;
+        collector.SetAssertWhileWarmingUpException(failure);
+        collector.SetStatus(TestStatus.Failed);
+    }
+
+    internal static void AssertWhileRunning(TestExecutionState state, Scenario scenario, Contracts.Results.Load.ScenarioLoadResult result)
+    {
+        var collector = state.LoadCollectors[scenario.Name];
+        var failure = LoadAssertRunner.CheckWhileRunning(scenario, collector, result);
+        if (failure == null)
+            return;
+
+        state.ExecutionStatus = ExecutionStatus.Stopped;
+        state.ExecutionStoppedReason = failure;
+        state.TestResult.Status = TestStatus.Failed;
+        state.FirstException = failure;
+        collector.SetAssertWhileRunningException(failure);
+        collector.SetStatus(TestStatus.Failed);
     }
 
     private void ExecuteAssertWhenDone()
@@ -154,30 +166,26 @@ internal class ExecutionManager
         if (_testExecutionState.TestSession.Cluster.Role == ClusterRole.LoadChild)
             return;
 
-        AssertWhenDone(_testExecutionState, _serviceProvider);
+        AssertWhenDone(_testExecutionState);
     }
 
-    internal static void AssertWhenDone(TestExecutionState state, IServiceProvider serviceProvider)
+    internal static void AssertWhenDone(TestExecutionState state)
     {
         foreach (var scenario in state.Scenarios)
         {
-            var scenarioCollector = state.LoadCollectors[scenario.Name];
-            var scenarioResult = scenarioCollector.GetCurrentResult();
-            if (scenario.AssertWhenDoneAction != null)
-            {
-                try
-                {
-                    var context = ContextFactory.CreateScenarioContext(state.TestSession, serviceProvider, state.TestFramework, state.TestResult.Name, "AssertWhenDoneAction", state.CancellationToken, scenario);
-                    scenario.AssertWhenDoneAction(context, new AssertScenarioStats(scenarioResult));
-                }
-                catch (Exception e)
-                {
-                    state.FirstException = e;
-                    state.TestResult.Status = TestStatus.Failed;
-                    scenarioCollector.SetAssertWhenDoneException(e);
-                    scenarioCollector.SetStatus(TestStatus.Failed);
-                }
-            }
+            if (!LoadAssertRunner.Has(scenario, LoadAssertPhase.WhenDone))
+                continue;
+
+            var collector = state.LoadCollectors[scenario.Name];
+            var failure = LoadAssertRunner.CheckWhenDone(scenario, collector, collector.GetCurrentResult());
+            if (failure == null)
+                continue;
+
+            if (state.FirstException == null)
+                state.FirstException = failure;
+            state.TestResult.Status = TestStatus.Failed;
+            collector.SetAssertWhenDoneException(failure);
+            collector.SetStatus(TestStatus.Failed);
         }
     }
 }

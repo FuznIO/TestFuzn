@@ -40,7 +40,7 @@ public class ClusterLoadTests : Test
             })
             .Load().Warmup((context, simulations) => simulations.OneTimeLoad(2))
             .Load().Simulations((context, simulations) => simulations.FixedLoad(10, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3)))
-            .Load().AssertWhenDone((context, stats) => Assert.AreEqual(30, stats.Count));
+            .Load().AssertWhenDone((context, asserts) => asserts.Count(equal: 30));
     }
 
     [Test]
@@ -55,11 +55,9 @@ public class ClusterLoadTests : Test
                     throw new InvalidOperationException("The input data did not come from the once data.");
             })
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(10))
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(10, stats.Count);
-                Assert.AreEqual(10, stats.Ok.Count);
-            })
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Count(equal: 10)
+                .Ok.Count(equal: 10))
             .Load().AfterScenarioOnce(context => context.Logger.LogInformation("Cleaned up the once data."));
     }
 
@@ -69,11 +67,7 @@ public class ClusterLoadTests : Test
         await Scenario()
             .Step("Work", async context => await Task.Delay(5))
             .Load().Simulations((context, simulations) => simulations.GradualLoad(4, 9, TimeSpan.FromSeconds(3)))
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.IsGreaterThan(18, stats.Count);
-                Assert.IsLessThan(23, stats.Count);
-            });
+            .Load().AssertWhenDone((context, asserts) => asserts.Count(min: 19, max: 22));
     }
 
     [Test]
@@ -82,7 +76,7 @@ public class ClusterLoadTests : Test
         await Scenario()
             .Step("Work", async context => await Task.Delay(5))
             .Load().Simulations((context, simulations) => simulations.RandomLoad(6, 6, TimeSpan.FromSeconds(2)))
-            .Load().AssertWhenDone((context, stats) => Assert.AreEqual(12, stats.Count));
+            .Load().AssertWhenDone((context, asserts) => asserts.Count(equal: 12));
     }
 
     [Test]
@@ -91,11 +85,7 @@ public class ClusterLoadTests : Test
         await Scenario()
             .Step("Work", async context => await Task.Delay(200))
             .Load().Simulations((context, simulations) => simulations.FixedConcurrentLoad(6, TimeSpan.FromSeconds(2)))
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.IsGreaterThan(49, stats.Count);
-                Assert.IsLessThan(73, stats.Count);
-            });
+            .Load().AssertWhenDone((context, asserts) => asserts.Count(min: 50, max: 72));
     }
 
     [Test]
@@ -106,13 +96,12 @@ public class ClusterLoadTests : Test
             .Load().Simulations((context, simulations) => simulations
                 .Stage("First", stage => stage.OneTimeLoad(6))
                 .Stage("Second", stage => stage.OneTimeLoad(9)))
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(15, stats.Count);
-                Assert.AreEqual(6, stats.GetStage("First").Count);
-                Assert.AreEqual(9, stats.GetStage("Second").Count);
-                Assert.AreEqual(9, stats.GetStage("Second").GetStep("Work").Ok.Count);
-            });
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Count(equal: 15)
+                .Stage("First", stage => stage.Count(equal: 6))
+                .Stage("Second", stage => stage
+                    .Count(equal: 9)
+                    .Step("Work", step => step.Ok.Count(equal: 9))));
     }
 
     // About 90 seconds with three scenarios, so the report and Cockpit get charts with stage bands for each scenario.
@@ -145,7 +134,7 @@ public class ClusterLoadTests : Test
                 .Stage("Peak", stage => stage.FixedConcurrentLoad(20, TimeSpan.FromSeconds(40)))
                 .Stage("Spike", stage => stage.FixedConcurrentLoad(45, TimeSpan.FromSeconds(10)))
                 .Stage("Recovery", stage => stage.FixedConcurrentLoad(10, TimeSpan.FromSeconds(20))))
-            .Load().AssertWhenDone((context, stats) => AssertStagesAddUp(stats, "Ramp up", "Peak", "Spike", "Recovery"));
+            .Load().AssertWhenDone((context, asserts) => StagesAddUp(asserts, "Ramp up", "Peak", "Spike", "Recovery"));
 
         var search = Scenario("Search")
             .Id("search")
@@ -159,7 +148,7 @@ public class ClusterLoadTests : Test
             .Load().Simulations((context, simulations) => simulations
                 .Stage("Quiet", stage => stage.FixedLoad(15, TimeSpan.FromSeconds(30)))
                 .Stage("Busy", stage => stage.RandomLoad(30, 60, TimeSpan.FromSeconds(60))))
-            .Load().AssertWhenDone((context, stats) => AssertStagesAddUp(stats, "Quiet", "Busy"));
+            .Load().AssertWhenDone((context, asserts) => StagesAddUp(asserts, "Quiet", "Busy"));
 
         await Scenario("Browse products")
             .Id("browse-products")
@@ -170,16 +159,16 @@ public class ClusterLoadTests : Test
                 .Stage("Ramp up", stage => stage.GradualLoad(6, 60, TimeSpan.FromSeconds(20)))
                 .Stage("Steady", stage => stage.FixedLoad(60, TimeSpan.FromSeconds(50)))
                 .Stage("Ramp down", stage => stage.GradualLoad(60, 6, TimeSpan.FromSeconds(20))))
-            .Load().AssertWhenDone((context, stats) => AssertStagesAddUp(stats, "Ramp up", "Steady", "Ramp down"))
+            .Load().AssertWhenDone((context, asserts) => StagesAddUp(asserts, "Ramp up", "Steady", "Ramp down"))
             .Load().IncludeScenario(checkout)
             .Load().IncludeScenario(search);
     }
 
-    private static void AssertStagesAddUp(AssertScenarioStats stats, params string[] stages)
+    private static void StagesAddUp(ScenarioAsserts asserts, params string[] stages)
     {
         foreach (var stage in stages)
-            Assert.IsGreaterThan(0, stats.GetStage(stage).Count, stage);
-        Assert.AreEqual(stats.Count, stages.Sum(stage => stats.GetStage(stage).Count));
+            asserts.Stage(stage, stageAsserts => stageAsserts.Count(min: 1));
+        asserts.Value("Iterations outside the stages", stats => stats.Count - stages.Sum(stage => stats.GetStage(stage).Count), equal: 0);
     }
 
     private static Task Pause(int minMs, int maxMs) => Task.Delay(Random.Shared.Next(minMs, maxMs + 1));
@@ -200,10 +189,10 @@ public class ClusterLoadTests : Test
         await Scenario()
             .Step("Work", async context => await Task.Delay(5))
             .Load().Simulations((context, simulations) => simulations.FixedLoad(10, TimeSpan.FromSeconds(4)))
-            .Load().AssertWhileRunning((context, stats) =>
+            .Load().AssertWhileRunning((context, asserts) =>
             {
-                if (context.Info.WorkerCount > 1 && stats.Count > 5)
-                    throw new InvalidOperationException("Too many iterations for this test.");
+                if (context.Info.WorkerCount > 1)
+                    asserts.Value("Too many iterations for this test", stats => stats.Count, max: 5);
             });
     }
 }

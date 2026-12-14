@@ -23,10 +23,8 @@ public class PlaywrightTests : Test
                 Assert.AreEqual("Login - TestWebApp", title);
             })
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(10))
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(10, stats.Ok.Count);
-            });
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Ok.Count(equal: 10));
     }
 
     [Test]
@@ -102,9 +100,7 @@ public class PlaywrightTests : Test
                 Assert.AreEqual("Login - TestWebApp", title);
             })
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(9))
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(9, stats.Ok.Count);
-            });
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Ok.Count(equal: 9));
     }
 }

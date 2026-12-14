@@ -56,8 +56,9 @@ Rules:
 - A load test is a normal scenario with .Load().Simulations(...). Reuse the steps of an existing test when one fits.
 - Pick the simulation from the load-testing page. The rate is iterations started per second.
 - Add a short .Load().Warmup(...) before the measured load.
-- Check the goal in .Load().AssertWhenDone((context, stats) => ...), for example stats.Failed.Count
-  and stats.Ok.DurationPercentile99. Use stats.GetStep("name") for one step.
+- Declare the goal in .Load().AssertWhenDone((context, asserts) => asserts...), for example
+  asserts.Failed.Count(max: 0) and asserts.Ok.DurationPercentile99(max: TimeSpan.FromSeconds(1)).
+  Use asserts.Step("name", step => step...) for one step. Do not write Assert.* calls in that lambda.
 - No shared mutable state between iterations: use Scenario<TModel>() and context.Model, never a captured local.
 - Build, then run it with dotnet run --project <test project> -- load <full test name>
   and tell me the result.

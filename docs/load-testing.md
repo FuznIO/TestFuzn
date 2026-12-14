@@ -113,19 +113,18 @@ No metrics or statistics are collected during the warmup phase. Only iterations 
 
 ### Assert While Warming Up
 
-Validate warmup iterations and stop the test early if things are fundamentally broken (e.g., the target service is down). 
-Some failures during warmup are expected, so use conditions like minimum iteration count or elapsed time to avoid stopping prematurely:
+Stop the test early if things are fundamentally broken (e.g., the target service is down).
+Some failures during warmup are expected, so use `afterIterations` to wait for enough iterations before the assert is checked:
 
 ```csharp
-.Load().AssertWhileWarmingUp((context, warmup) =>
-{
-    // Stop if more than 80% of iterations fail after at least 10 have completed
-    if (warmup.Count >= 10 && warmup.FailedRate > 0.8)
-        throw new Exception("Too many failures during warmup");
-})
+.Load().AssertWhileWarmingUp((context, asserts) => asserts
+    // Stop if more than 80% of the iterations fail, after at least 10 have ended
+    .FailedRate(max: 0.8, afterIterations: 10))
 ```
 
-Available properties on `WarmupStats`:
+The warmup asserts are checked about one time each second, and one last time when the warmup ends. Warmup has counts and rates only: `Count`, `OkRate`, `FailedRate`, `Ok.Count` and `Failed.Count`, plus `Value` and `IsTrue` for your own code. See [Assertions](#assertions).
+
+Available properties on `WarmupStats`, which `Value` and `IsTrue` get:
 
 | Property | Description |
 |----------|-------------|
@@ -296,18 +295,17 @@ Give parts of the load a name with `Stage(name, ...)`. Each stage gets its own s
     .Stage("Peak", stage => stage.FixedConcurrentLoad(100, TimeSpan.FromMinutes(5)))
     .Stage("Spike", stage => stage.FixedConcurrentLoad(300, TimeSpan.FromSeconds(30)))
     .Stage("Recovery", stage => stage.FixedConcurrentLoad(100, TimeSpan.FromMinutes(2))))
-.Load().AssertWhenDone((context, stats) =>
-{
-    Assert.IsLessThan(TimeSpan.FromMilliseconds(500), stats.GetStage("Peak").Ok.DurationPercentile95);
-    Assert.AreEqual(0, stats.GetStage("Recovery").Failed.Count);
-})
+.Load().AssertWhenDone((context, asserts) => asserts
+    .Stage("Peak", stage => stage.Ok.DurationPercentile95(max: TimeSpan.FromMilliseconds(500)))
+    .Stage("Recovery", stage => stage.Failed.Count(max: 0)))
 ```
 
 - An iteration counts in the stage that started it, also when it ends after that stage ended.
 - If a scenario uses stages, every simulation must be in a stage, also a `Pause`. So the stage counts add up to the count of the whole run. To wait between two stages, give the pause a stage of its own, such as `.Stage("Cool off", stage => stage.Pause(TimeSpan.FromSeconds(30)))`. It shows in the reports with 0 iterations.
 - A stage has one or more simulations. Its name must be unique in the scenario.
 - Warmup cannot have stages, and a stage cannot be inside another stage.
-- Before a stage starts, its stats are 0, so `AssertWhileRunning` can read every stage at any time.
+- An `AssertWhileRunning` assert on a stage is not checked before the stage has an iteration. Before a stage starts, its stats are 0.
+- An assert on a stage that the scenario does not have fails the test before the load starts.
 - The report and Cockpit show a table of the stages, and a band for each stage on the charts.
 - A scenario without stages has one stage without a name in the XML report. It holds all simulations and covers the whole Measurement phase. Asserts cannot read it: use the stats of the scenario.
 
@@ -315,41 +313,101 @@ Give parts of the load a name with `Stage(name, ...)`. Each stage gets its own s
 
 ## Assertions
 
-Validate performance during and after test execution.
-
-All assertion methods follow the same pattern: if the action throws an exception, the test is stopped and marked as failed.
-
-### Assert While Warming Up
-
-See [Warmup > Assert While Warming Up](#assert-while-warming-up) above.
-
-### Assert While Running
-
-Validation during the test. It runs now and then while the iterations run (about once per second), and once more when the last iteration has ended. If the assertion fails, the test stops:
+An assert is a requirement that the load test must meet to pass. You declare the asserts; TestFuzn checks them and shows every assert in the terminal, the reports and Cockpit, with its limit, its value and its result. So a reader sees what the test requires without reading the code, also when the test passed.
 
 ```csharp
-.Load().AssertWhileRunning((context, stats) =>
-{
-    Assert.IsTrue(stats.Count < 10000, "Too many iterations");
-    Assert.IsTrue(stats.Ok.DurationMean < TimeSpan.FromSeconds(1), "Response too slow");
-    Assert.AreEqual(0, stats.Failed.Count, "Should have no failures");
-})
+.Load().AssertWhileWarmingUp((context, asserts) => asserts
+    .FailedRate(max: 0.8, afterIterations: 10))
+.Load().AssertWhileRunning((context, asserts) => asserts
+    .FailedRate(max: 0.2))
+.Load().AssertWhenDone((context, asserts) => asserts
+    .FailedRate(max: 0.01)
+    .Ok.DurationPercentile95(max: TimeSpan.FromMilliseconds(500))
+    .Step("Checkout", step => step.Ok.DurationMean(max: TimeSpan.FromMilliseconds(300))))
 ```
 
-### Assert When Done
+| Method | Checked | A failed assert |
+|--------|---------|-----------------|
+| `AssertWhileWarmingUp` | About one time each second during warmup, and when the warmup ends | Stops the run and fails the test |
+| `AssertWhileRunning` | About one time each second while the load runs, and one last time at the end | Stops the run and fails the test |
+| `AssertWhenDone` | One time, when the load is done. Not after a stop | Fails the test |
 
-Final validation after test completion:
+- The lambda runs **one time, before the load starts**. It only declares the asserts. Do not call `Assert.*` in it: there are no stats yet. Put your own checks in `Value` or `IsTrue`.
+- Every assert of a phase is checked, also when one fails. The test fails with a `LoadAssertException` that lists every failed assert.
+- When the run stops early, the asserts that were not reached show **Not checked**.
+- A value equal to the limit passes.
+- A load test that declares no asserts passes whatever the numbers are. The terminal, the HTML report and Cockpit say so.
+
+### What you can assert on
+
+The names are the same as on the [statistics](#statistics): what you read as `stats.Ok.DurationPercentile95`, you limit as `asserts.Ok.DurationPercentile95(...)`.
+
+| Assert | Limit type |
+|--------|-----------|
+| `Count`, `Ok.Count`, `Failed.Count` | `int` |
+| `OkRate`, `FailedRate` (0.0 to 1.0) | `double` |
+| `Ok.PerSecond`, `Failed.PerSecond` | `double` |
+| `Ok.DurationMean`, `DurationMedian`, `DurationMin`, `DurationMax`, `DurationStandardDeviation`, `DurationPercentile75`, `90`, `95`, `99`, and the same on `Failed` | `TimeSpan` |
+
+Every assert takes `max:`, `min:` or `equal:`. `min:` and `max:` together give a range. An assert without a limit fails the test before the load starts.
 
 ```csharp
-.Load().AssertWhenDone((context, stats) =>
+asserts.Failed.Count(max: 0);
+asserts.Ok.PerSecond(min: 100);
+asserts.Ok.Count(equal: 50);
+asserts.Ok.DurationMean(min: TimeSpan.FromMilliseconds(5), max: TimeSpan.FromMilliseconds(500));
+```
+
+### Steps and stages
+
+`Step(name, ...)` and `Stage(name, ...)` assert on the stats of one step or one [stage](#stages). A stage can have steps:
+
+```csharp
+.Load().AssertWhenDone((context, asserts) => asserts
+    .Step("Login", step => step.Ok.DurationPercentile95(max: TimeSpan.FromMilliseconds(300)))
+    .Stage("Peak", stage => stage
+        .Ok.PerSecond(min: 100)
+        .Step("Checkout", step => step.FailedRate(max: 0.01))))
+```
+
+### Wait for enough iterations
+
+While the load warms up or runs, an assert is checked only when its stats have at least 1 iteration. So an assert on a stage waits until the stage starts. `afterIterations:` raises that number, for a limit that is not stable with only a few iterations:
+
+```csharp
+.Load().AssertWhileRunning((context, asserts) => asserts
+    .FailedRate(max: 0.2, afterIterations: 100))
+```
+
+In `AssertWhenDone`, an assert is always checked, except when it has `afterIterations` and its stats have fewer iterations.
+
+### Your own code: Value and IsTrue
+
+`Value` checks a number or a duration that your code returns. The reports show the name, the limit and the value. `IsTrue` checks any code: it passes when the code returns `true`, and fails when it returns `false` or throws an exception. The reports show the name and the result, and the exception message on a failure.
+
+```csharp
+.Load().AssertWhenDone((context, asserts) => asserts
+    .Value("Order queue length", stats => orderQueue.Count, max: 0)
+    .Value("Slowest login", stats => stats.GetStep("Login").Ok.DurationMax, max: TimeSpan.FromSeconds(2))
+    .IsTrue("Spike is slower than Peak", stats =>
+        stats.GetStage("Spike").Ok.DurationPercentile95 > stats.GetStage("Peak").Ok.DurationPercentile95))
+```
+
+Both get the [statistics](#statistics) of where they are declared: the scenario, a stage or a step. Prefer a stat assert, then `Value`, then `IsTrue`: the reader sees more.
+
+### The environment picks the limits
+
+The lambda is plain code and gets the `context`. The reports show only the asserts that it declares, not the code that picked them:
+
+```csharp
+.Load().AssertWhenDone((context, asserts) =>
 {
-    Assert.AreEqual(0, stats.Failed.Count, "Expected no failures");
-    Assert.IsTrue(stats.Ok.DurationMean < TimeSpan.FromSeconds(0.5));
-    Assert.IsTrue(stats.Ok.DurationPercentile99 < TimeSpan.FromSeconds(1));
-    
-    // Per-step assertions
-    var createProductStats = stats.GetStep("Call POST /Products to create a new product");
-    Assert.IsTrue(createProductStats.Ok.DurationMean < TimeSpan.FromMilliseconds(300));
+    var isProd = context.Info.TargetEnvironment == "prod";
+
+    asserts.Ok.DurationPercentile95(max: isProd ? TimeSpan.FromMilliseconds(300) : TimeSpan.FromMilliseconds(800));
+
+    if (context.Info.TargetEnvironment != "dev")
+        asserts.Ok.PerSecond(min: 100);
 })
 ```
 
@@ -357,7 +415,7 @@ Final validation after test completion:
 
 ## Statistics
 
-One pass through the scenario is an iteration. The scenario stats count iterations; the stats of a step (`stats.GetStep("name")`) count the times that step ran; the stats of a [stage](#stages) (`stats.GetStage("name")`) count the iterations that stage started, and also have `GetStep`. All have the same shape:
+`Value` and `IsTrue` in the [assertions](#assertions) get the stats (`ScenarioStats`, `StageStats` or `StepStats`). One pass through the scenario is an iteration. The scenario stats count iterations; the stats of a step (`stats.GetStep("name")`) count the times that step ran; the stats of a [stage](#stages) (`stats.GetStage("name")`) count the iterations that stage started, and also have `GetStep`. All have the same shape:
 
 | Metric | Description |
 |--------|-------------|

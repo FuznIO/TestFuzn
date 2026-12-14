@@ -50,7 +50,7 @@ public class ClusterRunTests : Test
             {
                 var run = await RunClient("load", TestClass + "ShouldFail_in_cluster_assert_while_running", "--mode=cluster-save");
                 Assert.AreEqual(1, run.ExitCode, run.Output);
-                Assert.Contains("Too many iterations for this test.", run.Output);
+                Assert.Contains("Too many iterations for this test: ", run.Output);
             });
     }
 

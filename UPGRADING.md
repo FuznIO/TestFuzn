@@ -4,6 +4,72 @@ Breaking changes and the steps to move across them. Newest first.
 
 ---
 
+## 0.9.0 - load asserts are declared, and the stats types have new names
+
+`AssertWhileWarmingUp`, `AssertWhileRunning` and `AssertWhenDone` keep their names, but they no longer get the stats to run `Assert.*` on. They get a builder, and you declare the asserts on it. TestFuzn checks them and shows every assert with its limit, value and result in the terminal, the reports and Cockpit. See [Assertions](docs/load-testing.md#assertions).
+
+The lambda now runs **one time, before the load starts**. Old code does not compile, so nothing changes without you seeing it.
+
+```csharp
+// Before
+.Load().AssertWhileWarmingUp((context, warmup) =>
+{
+    if (warmup.Count >= 10 && warmup.FailedRate > 0.8)
+        throw new Exception("Too many failures during warmup");
+})
+.Load().AssertWhenDone((context, stats) =>
+{
+    Assert.AreEqual(0, stats.Failed.Count);
+    Assert.IsTrue(stats.Ok.DurationPercentile95 < TimeSpan.FromMilliseconds(500));
+    Assert.IsTrue(stats.GetStep("Login").Ok.DurationMean < TimeSpan.FromMilliseconds(300));
+    Assert.AreEqual(0, stats.GetStage("Recovery").Failed.Count);
+})
+
+// Now
+.Load().AssertWhileWarmingUp((context, asserts) => asserts
+    .FailedRate(max: 0.8, afterIterations: 10))
+.Load().AssertWhenDone((context, asserts) => asserts
+    .Failed.Count(max: 0)
+    .Ok.DurationPercentile95(max: TimeSpan.FromMilliseconds(500))
+    .Step("Login", step => step.Ok.DurationMean(max: TimeSpan.FromMilliseconds(300)))
+    .Stage("Recovery", stage => stage.Failed.Count(max: 0)))
+```
+
+| Before | Now |
+|--------|-----|
+| `Assert.AreEqual(n, stats.X)` | `asserts.X(equal: n)` |
+| `Assert.IsTrue(stats.X < limit)` | `asserts.X(max: limit)`. A value equal to the limit now passes |
+| `Assert.IsTrue(stats.X > limit)` | `asserts.X(min: limit)` |
+| `stats.GetStep("name")`, `stats.GetStage("name")` | `asserts.Step("name", step => ...)`, `asserts.Stage("name", stage => ...)` |
+| `if (stats.Count >= n) ...` | `afterIterations: n` on the assert |
+| A check on something else, such as a queue length | `asserts.Value("Order queue length", stats => queue.Count, max: 0)` |
+| Any other code | `asserts.IsTrue("name", stats => { ...; return true; })`. `Assert.*` calls work in it: an exception fails the assert |
+| `if (context.Info.TargetEnvironment == "prod") ...` around asserts | The same `if` in the lambda, around the declarations |
+
+What else changed:
+
+- `AssertWhileWarmingUp` is checked about one time each second and when the warmup ends, not after every warmup iteration.
+- While the load warms up or runs, an assert is checked only when its stats have at least 1 iteration.
+- `AssertWhenDone` checks every assert, also when one fails. A failed assert no longer hides the ones after it.
+- A failed assert fails the test with `LoadAssertException`, not with the exception of the assert library. Change `catch (AssertFailedException)` around a load test.
+- An assert on a stage that the scenario does not have fails the test before the load starts.
+
+The stats types lost the word `Assert`. Only code that names the types needs a change:
+
+| Before | Now |
+|--------|-----|
+| `AssertScenarioStats` | `ScenarioStats` |
+| `AssertStageStats` | `StageStats` |
+| `AssertStepStats` | `StepStats` |
+| `AssertIterationStats` | `IterationStats` |
+| `AssertStats` (the type of `Ok` and `Failed`) | `LoadStats` |
+| `WarmupOutcomeStats` | `WarmupLoadStats` |
+| `AssertStepStats.StepName` | `StepStats.Name` |
+
+In the load XML report, `<AssertWhileWarmingUpFailure>`, `<AssertWhileRunningFailure>` and `<AssertWhenDoneFailure>` are gone. A scenario now has `<Asserts>` with one `<Assert>` for each declared assert. See [Test Reports](docs/test-reports.md#xml-report-shape).
+
+---
+
 ## 0.9.0 - phases and simulations in the XML reports
 
 The XML reports changed shape. Only tools that read the XML files need a change.

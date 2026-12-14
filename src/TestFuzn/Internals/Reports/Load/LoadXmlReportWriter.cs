@@ -155,7 +155,7 @@ internal class LoadXmlReportWriter : ILoadReport
     private void WriteScenario(XmlWriter writer, LoadReportData data, ScenarioLoadResult scenarioResult)
     {
         writer.WriteStartElement("Scenario");
-        writer.WriteElementString("Name", scenarioResult.ScenarioName);
+        writer.WriteElementString("Name", scenarioResult.Name);
         writer.WriteElementString("Id", scenarioResult.Id);
         writer.WriteElementString("Description", scenarioResult.Description);
         writer.WriteElementString("Status", scenarioResult.Status.ToString());
@@ -169,26 +169,7 @@ internal class LoadXmlReportWriter : ILoadReport
 
         WriteStats(writer, scenarioResult.Ok, scenarioResult.Failed);
 
-        if (scenarioResult.AssertWhileWarmingUpException != null)
-        {
-            writer.WriteStartElement("AssertWhileWarmingUpFailure");
-            WriteExceptionBody(writer, scenarioResult.AssertWhileWarmingUpException);
-            writer.WriteEndElement();
-        }
-
-        if (scenarioResult.AssertWhileRunningException != null)
-        {
-            writer.WriteStartElement("AssertWhileRunningFailure");
-            WriteExceptionBody(writer, scenarioResult.AssertWhileRunningException);
-            writer.WriteEndElement();
-        }
-
-        if (scenarioResult.AssertWhenDoneException != null)
-        {
-            writer.WriteStartElement("AssertWhenDoneFailure");
-            WriteExceptionBody(writer, scenarioResult.AssertWhenDoneException);
-            writer.WriteEndElement();
-        }
+        WriteAsserts(writer, scenarioResult);
 
         WriteSteps(writer, scenarioResult.Steps.Values.ToList());
 
@@ -200,9 +181,9 @@ internal class LoadXmlReportWriter : ILoadReport
             writer.WriteEndElement();
         }
 
-        WriteSnapshots(writer, data, scenarioResult.ScenarioName);
-        WriteTimeline(writer, data, scenarioResult.ScenarioName);
-        WriteDistribution(writer, data, scenarioResult.ScenarioName);
+        WriteSnapshots(writer, data, scenarioResult.Name);
+        WriteTimeline(writer, data, scenarioResult.Name);
+        WriteDistribution(writer, data, scenarioResult.Name);
 
         writer.WriteEndElement();
     }
@@ -400,18 +381,30 @@ internal class LoadXmlReportWriter : ILoadReport
         }
     }
 
-    private static void WriteExceptionBody(XmlWriter writer, Exception exception)
+    private static void WriteAsserts(XmlWriter writer, ScenarioLoadResult scenarioResult)
     {
-        writer.WriteElementString("Message", exception.Message);
-        writer.WriteElementString("Type", exception.GetType().FullName);
-        if (exception.StackTrace != null)
-            writer.WriteElementString("StackTrace", exception.StackTrace);
-        if (exception.InnerException != null)
+        writer.WriteStartElement("Asserts");
+        foreach (var assert in scenarioResult.Asserts)
         {
-            writer.WriteStartElement("InnerException");
-            WriteExceptionBody(writer, exception.InnerException);
+            writer.WriteStartElement("Assert");
+            writer.WriteElementString("Phase", assert.Phase);
+            writer.WriteElementString("Kind", assert.Kind);
+            writer.WriteElementString("Name", assert.Name);
+            writer.WriteElementString("Limit", assert.Limit);
+            if (assert.Value != null)
+                writer.WriteElementString("Value", assert.Value.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+            if (assert.ValueText != null)
+                writer.WriteElementString("ValueText", assert.ValueText);
+            writer.WriteElementString("Result", assert.Outcome);
+            if (assert.Error != null)
+                writer.WriteElementString("Error", assert.Error);
+            if (assert.FailedAtSeconds != null)
+                writer.WriteElementString("FailedAtSeconds", assert.FailedAtSeconds.Value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+            if (assert.StoppedRun)
+                writer.WriteElementString("StoppedRun", "true");
             writer.WriteEndElement();
         }
+        writer.WriteEndElement();
     }
 
     private void WriteSnapshots(XmlWriter writer, LoadReportData data, string scenarioName)

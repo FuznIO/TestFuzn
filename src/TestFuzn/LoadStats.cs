@@ -3,9 +3,9 @@ using Fuzn.TestFuzn.Contracts.Results.Load;
 namespace Fuzn.TestFuzn;
 
 /// <summary>
-/// Provides the load statistics of a scenario's iterations or of a step's runs, for assertions.
+/// Provides the load statistics of a scenario's iterations or of a step's runs.
 /// </summary>
-public class AssertStats
+public class LoadStats
 {
     /// <summary>
     /// Gets the number of iterations, or of step runs.
@@ -62,7 +62,7 @@ public class AssertStats
     /// </summary>
     public TimeSpan DurationPercentile99 { get; internal set; }
 
-    internal AssertStats(Stats stats)
+    internal LoadStats(Stats stats)
     {
         Count = stats.Count;
         PerSecond = stats.PerSecond;

@@ -33,6 +33,8 @@ internal sealed class LiveMetricsSnapshot
 
     public Exception? AssertWhenDoneException { get; init; }
 
+    public IReadOnlyList<Asserts.LoadAssertResult> Asserts { get; init; } = Array.Empty<Asserts.LoadAssertResult>();
+
     public int OkCount { get; init; }
 
     public int FailedCount { get; init; }

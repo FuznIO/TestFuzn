@@ -173,7 +173,7 @@ internal class CockpitSink : ISinkPlugin
             result = status.ToString(),
             scenarios = scenarios.Select(scenario => new
             {
-                name = scenario.ScenarioName,
+                name = scenario.Name,
                 status = scenario.Status.ToString(),
                 reason = (scenario.AssertWhenDoneException ?? scenario.AssertWhileRunningException
                     ?? scenario.AssertWhileWarmingUpException)?.Message

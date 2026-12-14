@@ -85,6 +85,7 @@ internal sealed class ScenarioLiveMetrics
                 AssertWhileWarmingUpException = snapshot.AssertWhileWarmingUpException,
                 AssertWhileRunningException = snapshot.AssertWhileRunningException,
                 AssertWhenDoneException = snapshot.AssertWhenDoneException,
+                Asserts = snapshot.Asserts,
                 OkCount = okStats.Count,
                 FailedCount = failedStats.Count,
                 WarmupOkCount = snapshot.WarmupOkCount,

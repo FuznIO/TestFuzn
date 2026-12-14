@@ -3,14 +3,14 @@
 namespace Fuzn.TestFuzn;
 
 /// <summary>
-/// Provides load test statistics for a specific step for assertions.
+/// Provides the load test statistics of one step.
 /// </summary>
-public class AssertStepStats
+public class StepStats
 {
     /// <summary>
     /// Gets the name of the step.
     /// </summary>
-    public string StepName { get; }
+    public string Name { get; }
 
     /// <summary>
     /// Gets the number of times the step ran.
@@ -20,12 +20,12 @@ public class AssertStepStats
     /// <summary>
     /// Gets the statistics of the ok step runs.
     /// </summary>
-    public AssertStats Ok { get; }
+    public LoadStats Ok { get; }
 
     /// <summary>
     /// Gets the statistics of the failed step runs.
     /// </summary>
-    public AssertStats Failed { get; }
+    public LoadStats Failed { get; }
 
     /// <summary>
     /// Gets the share of ok step runs (0.0 to 1.0).
@@ -37,11 +37,11 @@ public class AssertStepStats
     /// </summary>
     public double FailedRate { get; }
 
-    internal AssertStepStats(StepLoadResult stepResult)
+    internal StepStats(StepLoadResult stepResult)
     {
-        StepName = stepResult.Name;
-        Ok = new AssertStats(stepResult.Ok);
-        Failed = new AssertStats(stepResult.Failed);
+        Name = stepResult.Name;
+        Ok = new LoadStats(stepResult.Ok);
+        Failed = new LoadStats(stepResult.Failed);
         Count = Ok.Count + Failed.Count;
         OkRate = Count == 0 ? 0 : (double)Ok.Count / Count;
         FailedRate = Count == 0 ? 0 : (double)Failed.Count / Count;

@@ -166,6 +166,13 @@ internal class InitManager
                     new SimulationsBuilder(scenario, isWarmup: false));
 
                 CheckStages(scenario);
+
+                if (_testExecutionState.TestSession.Cluster.Role != ClusterRole.LoadChild)
+                {
+                    await Asserts.LoadAssertRunner.Build(scenario, hook =>
+                        ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, _serviceProvider, _testExecutionState.TestFramework, _testExecutionState.TestResult.Name, hook, _testExecutionState.CancellationToken, scenario));
+                    _testExecutionState.LoadCollectors[scenario.Name].SetAsserts(Asserts.LoadAssertRunner.Results(scenario));
+                }
             }
 
             if (scenario.SimulationsInternal.Count == 0)

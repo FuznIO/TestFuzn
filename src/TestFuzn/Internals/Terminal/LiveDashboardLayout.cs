@@ -166,6 +166,10 @@ internal static class LiveDashboardLayout
 
         AddSection(lines, StepPerformanceLayout.Header, StepPerformanceLayout.Render(StepRows(snapshot), width, colorMode), width, colorMode);
 
+        var assertLines = AssertsLayout.Lines(snapshot.Asserts);
+        if (assertLines.Count > 0)
+            AddSection(lines, AssertsLayout.Header, RenderErrorLines(assertLines, width, colorMode), width, colorMode);
+
         var failureLines = FailureDetailsLayout.Lines(snapshot.AssertWhileWarmingUpException, snapshot.AssertWhileRunningException,
             snapshot.AssertWhenDoneException, snapshot.Status, ScenarioFailedText, width);
         if (failureLines.Count > 0)

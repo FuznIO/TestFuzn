@@ -15,10 +15,8 @@ public class OneTimeLoadTests : Test
                 Interlocked.Increment(ref stepExecutionCount);
             })
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(50))
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(50, stats.Ok.Count);
-            });
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Ok.Count(equal: 50));
 
         Assert.AreEqual(50, stepExecutionCount);
     }
@@ -37,11 +35,9 @@ public class OneTimeLoadTests : Test
                     throw new Exception($"Simulated failure at step {stepExecutionCount}");
             })
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(50))
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(45, stats.Ok.Count);
-                Assert.AreEqual(5, stats.Failed.Count);
-            });
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Ok.Count(equal: 45)
+                .Failed.Count(equal: 5));
 
         Assert.AreEqual(50, stepExecutionCount);
     }

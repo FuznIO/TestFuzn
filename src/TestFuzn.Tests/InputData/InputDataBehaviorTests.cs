@@ -30,10 +30,8 @@ public class InputDataBehaviorTests : Test
                 var user = userExecuted[userName];
                 Interlocked.Increment(ref user.Counter);
             })
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(8, stats.Ok.Count);
-            })
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Ok.Count(equal: 8))
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(8));
 
         Assert.AreEqual(3, userExecuted["user1"].Counter);
@@ -64,10 +62,8 @@ public class InputDataBehaviorTests : Test
                 var user = userExecuted[userName];
                 Interlocked.Increment(ref user.Counter);
             })
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(100, stats.Ok.Count);
-            })
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Ok.Count(equal: 100))
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(100));
 
         Assert.AreEqual(1, userExecuted["user1"].Counter);
@@ -99,10 +95,8 @@ public class InputDataBehaviorTests : Test
                 var user = userExecuted[userName];
                 Interlocked.Increment(ref user.Counter);
             })
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(30, stats.Ok.Count);
-            })
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Ok.Count(equal: 30))
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(30));
 
         Assert.IsGreaterThan(1, userExecuted["user1"].Counter);
@@ -134,10 +128,8 @@ public class InputDataBehaviorTests : Test
                 var user = userExecuted[userName];
                 Interlocked.Increment(ref user.Counter);
             })
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(30, stats.Ok.Count);
-            })
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Ok.Count(equal: 30))
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(30));
 
         Assert.IsGreaterThan(1, userExecuted["user1"].Counter);

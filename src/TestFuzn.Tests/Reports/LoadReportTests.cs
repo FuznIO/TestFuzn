@@ -75,16 +75,14 @@ public class LoadReportTests : Test
                 {
                 })
                 .Load().Simulations((context, simulations) => simulations.OneTimeLoad(50))
-                .Load().AssertWhenDone((context, result) =>
-                {
-                    if (result.Failed.Count > 0)
-                        Assert.Fail("There should be no failing steps"); // This will make the scenario fail.
-                });
+                .Load().AssertWhenDone((context, asserts) => asserts
+                    .Failed.Count(max: 0)
+                    .IsTrue("There are no failing steps", stats => stats.GetStep("Step 3").Failed.Count == 0));
         }
-        catch (AssertFailedException ex)
+        catch (LoadAssertException ex)
         {
             catchWasRun = true;
-            Assert.Contains("There should be no failing steps", ex.Message);
+            Assert.Contains("There are no failing steps: returned false", ex.Message);
         }
 
         Assert.IsTrue(catchWasRun);
@@ -142,11 +140,21 @@ public class LoadReportTests : Test
                 .Stage("Spike", stage => stage.FixedConcurrentLoad(45, TimeSpan.FromSeconds(10)))
                 .Stage("Recovery", stage => stage.FixedConcurrentLoad(10, TimeSpan.FromSeconds(20)))
                 .Stage("Ramp down", stage => stage.GradualConcurrentLoad(10, 1, TimeSpan.FromSeconds(10))))
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(0, stats.GetStage("Ramp up").Failed.Count);
-                Assert.IsGreaterThan(stats.GetStage("Peak").Ok.DurationPercentile95, stats.GetStage("Spike").Ok.DurationPercentile95);
-            });
+            .Load().AssertWhileRunning((context, asserts) => asserts
+                .FailedRate(max: 0.2, afterIterations: 50)
+                .Stage("Peak", stage => stage.Failed.Count(max: 0)))
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .FailedRate(max: 0.05)
+                .Ok.DurationPercentile95(max: TimeSpan.FromSeconds(2))
+                .Stage("Ramp up", stage => stage.Failed.Count(equal: 0))
+                .Stage("Peak", stage => stage
+                    .Ok.DurationPercentile95(max: TimeSpan.FromSeconds(1))
+                    .Step("Pay", step => step.Ok.DurationMean(max: TimeSpan.FromMilliseconds(500))))
+                .Step("Send receipt", step => step.FailedRate(equal: 0))
+                .Value("Spike P95 over Peak P95", stats =>
+                    (stats.GetStage("Spike").Ok.DurationPercentile95 - stats.GetStage("Peak").Ok.DurationPercentile95).TotalMilliseconds, min: 0)
+                .IsTrue("Recovery is faster than Spike", stats =>
+                    stats.GetStage("Recovery").Ok.DurationMean < stats.GetStage("Spike").Ok.DurationMean));
     }
 
     [Test]

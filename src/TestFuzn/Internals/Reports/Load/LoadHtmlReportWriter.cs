@@ -180,14 +180,14 @@ internal class LoadHtmlReportWriter : ILoadReport
         b.AppendLine("<tr><th>Worker</th><th>State</th><th>OS</th><th>Iterations</th><th>Errors</th><th>CPU avg</th><th>CPU max</th><th>Memory max</th><th>Start lag max</th><th>Log folder</th></tr>");
         foreach (var worker in loadReportData.Workers)
         {
-            var cpuMax = worker.CpuMaxPercent.ToString("0", inv) + " %";
+            var cpuMax = worker.CpuMaxPercent.ToString("0", inv) + "%";
             if (worker.HasCpuWarning)
-                cpuMax = BrandHtml.Pill("warn", $"{cpuMax} (above {WorkerSummary.CpuWarningPercent.ToString("0", inv)} %)");
+                cpuMax = BrandHtml.Pill("warn", $"{cpuMax} (above {WorkerSummary.CpuWarningPercent.ToString("0", inv)}%)");
 
             b.AppendLine("<tr>");
             b.AppendLine($"<td>{E(worker.Id)}</td><td>{E(worker.State)}</td><td>{E(worker.Os)} ({worker.CpuCores} cores)</td>");
             b.AppendLine($"<td>{Count(worker.Iterations)}</td><td>{Count(worker.Errors)}</td>");
-            b.AppendLine($"<td>{worker.CpuAveragePercent.ToString("0", inv)} %</td><td>{cpuMax}</td>");
+            b.AppendLine($"<td>{worker.CpuAveragePercent.ToString("0", inv)}%</td><td>{cpuMax}</td>");
             b.AppendLine($"<td>{worker.MemoryMaxMb.ToString("0", inv)} MB</td><td>{worker.IterationStartLagMaxMs.ToString("0", inv)} ms</td>");
             b.AppendLine($"<td>{E(worker.LogFolder)}</td>");
             b.AppendLine("</tr>");
@@ -224,7 +224,7 @@ internal class LoadHtmlReportWriter : ILoadReport
 
     private static IReadOnlyList<LoadTimelinePoint> Timeline(LoadReportData loadReportData, ScenarioLoadResult scenario)
     {
-        if (loadReportData.Timelines.TryGetValue(scenario.ScenarioName, out var timeline) && timeline != null)
+        if (loadReportData.Timelines.TryGetValue(scenario.Name, out var timeline) && timeline != null)
             return timeline;
         return Array.Empty<LoadTimelinePoint>();
     }
@@ -234,11 +234,12 @@ internal class LoadHtmlReportWriter : ILoadReport
         var timeline = Timeline(loadReportData, scenarioResult);
 
         var title = loadReportData.ScenarioResults.Count == 1
-            ? $"Scenario - {E(DisplayText.Readable(scenarioResult.ScenarioName))}"
-            : $"Scenario {scenarioIndex} - {E(DisplayText.Readable(scenarioResult.ScenarioName))}";
+            ? $"Scenario - {E(DisplayText.Readable(scenarioResult.Name))}"
+            : $"Scenario {scenarioIndex} - {E(DisplayText.Readable(scenarioResult.Name))}";
         b.AppendLine($@"<h2 class=""lr-scenario-heading"">{title} {BrandHtml.StatusPill(scenarioResult.Status)}</h2>");
 
         WriteVerdicts(scenarioResult, timeline, b);
+        WriteAsserts(scenarioResult, b);
         WriteIterationGroups(scenarioResult, b);
         WriteStages(scenarioResult, b);
         WriteTimelineCharts(timeline, Bands(timeline, scenarioResult), b, scenarioIndex);
@@ -381,7 +382,7 @@ internal class LoadHtmlReportWriter : ILoadReport
                 continue;
 
             var text = $"{phase} failed: {E(exception.Message)}";
-            if (phase == "AssertWhileRunning")
+            if (phase != "AssertWhenDone")
                 text += " It stopped the test early.";
 
             yield return new Verdict(VerdictKind.Problem, text, ExceptionDetails(exception));
@@ -534,6 +535,32 @@ internal class LoadHtmlReportWriter : ILoadReport
             .ToArray();
     }
 
+    private static void WriteAsserts(ScenarioLoadResult scenario, StringBuilder b)
+    {
+        BrandHtml.CardStart(b, "list", "Asserts", "What the test requires to pass. An assert that was not reached shows Not checked.");
+        if (scenario.Asserts.Count == 0)
+        {
+            b.AppendLine($"<p>{E(Internals.Terminal.AssertsLayout.NoAsserts)}</p>");
+            BrandHtml.CardEnd(b);
+            return;
+        }
+
+        b.AppendLine(@"<div class=""lr-scroll""><table class=""lr-steps"">");
+        b.AppendLine(@"<thead><tr><th>Assert</th><th>When</th><th>Limit</th><th>Value</th><th>Result</th></tr></thead><tbody>");
+        foreach (var assert in scenario.Asserts)
+        {
+            var result = assert.OutcomeText();
+            if (assert.IsFailed && assert.Error != null)
+                result += ": " + assert.Error;
+            if (assert.StoppedRun && assert.FailedAtSeconds != null)
+                result += " (stopped the run at " + TimeSpan.FromSeconds(assert.FailedAtSeconds.Value).ToString(@"hh\:mm\:ss") + ")";
+            var value = assert.ValueText != null ? assert.ValueText : "-";
+            b.AppendLine($@"<tr><td>{E(assert.Name)}</td><td>{E(Internals.Asserts.LoadAssertResult.PhaseText(assert.Phase))}</td><td>{E(assert.Limit)}</td><td>{E(value)}</td><td>{E(result)}</td></tr>");
+        }
+        b.AppendLine("</tbody></table></div>");
+        BrandHtml.CardEnd(b);
+    }
+
     private static void WriteStages(ScenarioLoadResult scenario, StringBuilder b)
     {
         if (scenario.Stages.Count == 0)
@@ -658,7 +685,7 @@ internal class LoadHtmlReportWriter : ILoadReport
 
     private static void WriteDistribution(LoadReportData loadReportData, ScenarioLoadResult scenario, StringBuilder b)
     {
-        if (!loadReportData.Distributions.TryGetValue(scenario.ScenarioName, out var buckets) || buckets == null || buckets.Count == 0)
+        if (!loadReportData.Distributions.TryGetValue(scenario.Name, out var buckets) || buckets == null || buckets.Count == 0)
             return;
 
         var markers = scenario.Ok.Count > 0
@@ -926,7 +953,7 @@ internal class LoadHtmlReportWriter : ILoadReport
 
     private void WriteSnapshotTable(LoadReportData loadReportData, StringBuilder b, ScenarioLoadResult scenario)
     {
-        if (!loadReportData.Snapshots.TryGetValue(scenario.ScenarioName, out var snapshots) || snapshots == null || snapshots.Count == 0)
+        if (!loadReportData.Snapshots.TryGetValue(scenario.Name, out var snapshots) || snapshots == null || snapshots.Count == 0)
             return;
 
         b.AppendLine(@"<details class=""card lr-snapshots"">");

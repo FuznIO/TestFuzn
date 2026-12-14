@@ -88,9 +88,7 @@ public partial class ProductLoadTests : Test
                 Assert.AreEqual(System.Net.HttpStatusCode.NotFound, response.StatusCode);
             })
             .Load().Simulations((context, simulations) => simulations.FixedLoad(100, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(15)))
-            .Load().AssertWhenDone((context, result) =>
-            {
-                Assert.AreEqual(0, result.Failed.Count, "There should be no failing steps");
-            });
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Failed.Count(equal: 0));
     }
 }

@@ -90,8 +90,9 @@ Now make it a load test - same scenario, same steps, two extra lines:
             // 50 iterations per second for 30 seconds
             .Load().Simulations((context, simulations) =>
                 simulations.FixedLoad(rate: 50, duration: TimeSpan.FromSeconds(30)))
-            .Load().AssertWhenDone((context, stats) =>
-                Assert.AreEqual(0, stats.Failed.Count));
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Failed.Count(max: 0)
+                .Ok.DurationPercentile95(max: TimeSpan.FromMilliseconds(500)));
 
 ```
 

@@ -150,11 +150,13 @@ public class IterationFailureTests : Test
                 })
                 .Step("Step 1", (context) => { Interlocked.Increment(ref stepRuns); })
                 .Load().Simulations((context, simulations) => simulations.OneTimeLoad(10))
-                .Load().AssertWhenDone((context, stats) =>
-                {
-                    ok = stats.Ok.Count;
-                    failed = stats.Failed.Count;
-                });
+                .Load().AssertWhenDone((context, asserts) => asserts
+                    .IsTrue("Counts are read", stats =>
+                    {
+                        ok = stats.Ok.Count;
+                        failed = stats.Failed.Count;
+                        return true;
+                    }));
         });
 
         Assert.AreEqual(5, ok);

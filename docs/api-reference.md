@@ -77,8 +77,9 @@
 |--------|-------------|
 | `Warmup(Action)` | Configure warmup simulations |
 | `Simulations(Action/Func)` | Configure load simulations |
-| `AssertWhileRunning(Action)` | Add runtime assertions |
-| `AssertWhenDone(Action)` | Add post-execution assertions |
+| `AssertWhileWarmingUp(Action/Func)` | Declare the asserts that are checked during warmup. A failed assert stops the run |
+| `AssertWhileRunning(Action/Func)` | Declare the asserts that are checked while the load runs. A failed assert stops the run |
+| `AssertWhenDone(Action/Func)` | Declare the asserts that are checked when the load is done |
 | `BeforeScenarioOnce(Func)` | Run once before the load starts; the returned data is read with `context.OnceData<T>()` |
 | `AfterScenarioOnce(Func/Action)` | Run once after the load, also after a stop or failure |
 | `IncludeScenario(ScenarioBuilder)` | Include an additional scenario to execute in parallel with the main scenario. Multiple calls add multiple scenarios. |

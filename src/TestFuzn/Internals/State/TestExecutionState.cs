@@ -15,8 +15,8 @@ internal class TestExecutionState : IDisposable
     private CancellationTokenSource? _cancellationTokenSource;
     private long _maxIterationStartLagTicks;
     private volatile List<WorkerSummary> _workers = new();
-    private static readonly TimeSpan AssertWhileRunningInterval = TimeSpan.FromSeconds(1);
-    private readonly ConcurrentDictionary<string, long> _lastAssertWhileRunning = new();
+    private static readonly TimeSpan AssertCheckInterval = TimeSpan.FromSeconds(1);
+    private readonly ConcurrentDictionary<string, long> _lastAssertCheck = new();
 
     public ITestFrameworkAdapter TestFramework { get; private set; } = null!;
     public List<Scenario> Scenarios { get; private set; } = new();
@@ -199,17 +199,17 @@ internal class TestExecutionState : IDisposable
         }
     }
 
-    // AssertWhileRunning builds the full stats, so it runs at most this often and not after every iteration.
-    public bool TryClaimAssertWhileRunning(string scenarioName)
+    // The asserts need the full stats, so they are checked at most this often and not after every iteration.
+    public bool TryClaimAssertCheck(string key)
     {
         var now = System.Diagnostics.Stopwatch.GetTimestamp();
-        if (!_lastAssertWhileRunning.TryGetValue(scenarioName, out var last))
-            return _lastAssertWhileRunning.TryAdd(scenarioName, now);
+        if (!_lastAssertCheck.TryGetValue(key, out var last))
+            return _lastAssertCheck.TryAdd(key, now);
 
-        if (System.Diagnostics.Stopwatch.GetElapsedTime(last, now) < AssertWhileRunningInterval)
+        if (System.Diagnostics.Stopwatch.GetElapsedTime(last, now) < AssertCheckInterval)
             return false;
 
-        return _lastAssertWhileRunning.TryUpdate(scenarioName, now, last);
+        return _lastAssertCheck.TryUpdate(key, now, last);
     }
 
     public TimeSpan TakeMaxIterationStartLag()

@@ -12,18 +12,20 @@ internal static class LiveErrors
         if (result.Hooks != null)
         {
             foreach (var hook in result.Hooks)
-                Add(errors, result.ScenarioName + " > " + hook.Name, hook);
+                Add(errors, result.Name + " > " + hook.Name, hook);
         }
         if (result.Steps != null)
         {
             foreach (var step in result.Steps.Values)
-                Add(errors, result.ScenarioName + " > " + step.Name, step);
+                Add(errors, result.Name + " > " + step.Name, step);
         }
         return errors;
     }
 
     public static string? StoppedReason(ScenarioLoadResult result)
     {
+        if (result.AssertWhileWarmingUpException != null)
+            return result.AssertWhileWarmingUpException.Message;
         if (result.AssertWhileRunningException == null)
             return null;
         return result.AssertWhileRunningException.Message;

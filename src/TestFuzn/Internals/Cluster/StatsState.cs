@@ -109,4 +109,5 @@ internal class ScenarioTimesState
     public string? AssertWhileWarmingUpError { get; set; }
     public string? AssertWhileRunningError { get; set; }
     public string? AssertWhenDoneError { get; set; }
+    public List<Asserts.LoadAssertResult> Asserts { get; set; } = new();
 }

@@ -113,6 +113,10 @@ internal static class LoadSummaryLayout
 
         AddSection(lines, StepPerformanceLayout.Header, StepPerformanceLayout.Render(StepRows(result), width, colorMode), width, colorMode);
 
+        var assertLines = AssertsLayout.SummaryLines(result.Asserts);
+        if (assertLines.Count > 0)
+            AddSection(lines, AssertsLayout.Header, RenderMarkupLines(assertLines, width, colorMode), width, colorMode);
+
         var failureLines = FailureDetailsLayout.Lines(result.AssertWhileWarmingUpException, result.AssertWhileRunningException,
             result.AssertWhenDoneException, result.Status, LiveDashboardLayout.ScenarioFailedText, width);
         if (failureLines.Count > 0)

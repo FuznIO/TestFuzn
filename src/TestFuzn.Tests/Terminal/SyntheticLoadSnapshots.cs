@@ -14,7 +14,7 @@ internal static class SyntheticLoadSnapshots
     public static ScenarioLoadResult Snapshot(int ok = 0, int failed = 0, int warmupOk = 0, int warmupFailed = 0, double okPercentile95Ms = 0)
     {
         var result = new ScenarioLoadResult();
-        result.ScenarioName = "Checkout flow";
+        result.Name = "Checkout flow";
         result.Ok = BuildStats(ok, okPercentile95Ms);
         result.Failed = BuildStats(failed, 0);
         result.WarmupOkCount = warmupOk;

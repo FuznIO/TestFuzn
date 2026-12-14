@@ -44,9 +44,10 @@ internal class Scenario
     internal Func<ScenarioContext, SimulationsBuilder, Task> WarmupAction;
     internal Func<ScenarioContext, SimulationsBuilder, Task> SimulationsAction;
     internal List<ILoadConfiguration> SimulationsInternal { get; } = new();
-    internal Action<ScenarioContext, WarmupStats>? AssertWhileWarmingUpAction;
-    internal Action<ScenarioContext, AssertScenarioStats>? AssertWhileRunningAction;
-    internal Action<ScenarioContext, AssertScenarioStats>? AssertWhenDoneAction;
+    internal Func<ScenarioContext, WarmupAsserts, Task>? AssertWhileWarmingUpAction;
+    internal Func<ScenarioContext, ScenarioAsserts, Task>? AssertWhileRunningAction;
+    internal Func<ScenarioContext, ScenarioAsserts, Task>? AssertWhenDoneAction;
+    internal List<Internals.Asserts.LoadAssert> Asserts { get; } = new();
     internal Func<ScenarioContext, Task<object?>>? BeforeScenarioOnceAction;
     internal Func<ScenarioContext, Task>? AfterScenarioOnceAction;
 

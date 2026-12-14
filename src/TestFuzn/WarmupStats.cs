@@ -1,7 +1,7 @@
 namespace Fuzn.TestFuzn;
 
 /// <summary>
-/// Provides warmup phase statistics for assertions during warmup.
+/// Provides the statistics of the warmup phase.
 /// </summary>
 public class WarmupStats
 {
@@ -13,12 +13,12 @@ public class WarmupStats
     /// <summary>
     /// Gets the counts of the ok warmup iterations.
     /// </summary>
-    public WarmupOutcomeStats Ok { get; }
+    public WarmupLoadStats Ok { get; }
 
     /// <summary>
     /// Gets the counts of the failed warmup iterations.
     /// </summary>
-    public WarmupOutcomeStats Failed { get; }
+    public WarmupLoadStats Failed { get; }
 
     /// <summary>
     /// Gets the share of ok warmup iterations (0.0 to 1.0).
@@ -37,8 +37,8 @@ public class WarmupStats
 
     internal WarmupStats(int okCount, int failedCount, TimeSpan elapsed)
     {
-        Ok = new WarmupOutcomeStats(okCount);
-        Failed = new WarmupOutcomeStats(failedCount);
+        Ok = new WarmupLoadStats(okCount);
+        Failed = new WarmupLoadStats(failedCount);
         Count = okCount + failedCount;
         Elapsed = elapsed;
     }

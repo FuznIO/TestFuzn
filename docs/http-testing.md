@@ -439,11 +439,9 @@ public async Task Product_api_load_test()
         {
             simulations.FixedLoad(50, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1));
         })
-        .Load().AssertWhenDone((context, stats) =>
-        {
-            Assert.IsTrue(stats.Ok.DurationMean < TimeSpan.FromSeconds(1));
-            Assert.AreEqual(0, stats.Failed.Count);
-        });
+        .Load().AssertWhenDone((context, asserts) => asserts
+            .Ok.DurationMean(max: TimeSpan.FromSeconds(1))
+            .Failed.Count(max: 0));
 }
 ```
 

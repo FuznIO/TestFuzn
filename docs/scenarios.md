@@ -44,10 +44,8 @@ public async Task Load_test_example()
         {
             simulations.FixedConcurrentLoad(100, TimeSpan.FromSeconds(30));
         })
-        .Load().AssertWhenDone((context, stats) =>
-        {
-            Assert.AreEqual(0, stats.Failed.Count);
-        });
+        .Load().AssertWhenDone((context, asserts) => asserts
+            .Failed.Count(max: 0));
 }
 ```
 
@@ -199,14 +197,14 @@ The order in which TestFuzn runs your code. Each hook runs only when you add it.
 3. Load tests: `.Load().BeforeScenarioOnce()`.
 4. `IBeforeTest.BeforeTest()`, before each test.
 5. For each scenario: `BeforeScenario()`, then the input data (`InputDataFromList()`). A standard test has one scenario; a load test can run several in parallel.
-6. Load tests: the warmup, with `.Load().AssertWhileWarmingUp()`. It is not measured.
+6. Load tests: the warmup. Its `.Load().AssertWhileWarmingUp()` asserts are checked about one time each second. It is not measured.
 7. Each iteration:
    - `BeforeIteration()`
    - The steps, in order
    - The cleanup actions from `context.Cleanup()`, in reverse order
    - `AfterIteration()`
-8. Load tests: `.Load().AssertWhileRunning()` runs now and then while the iterations run.
-9. Load tests: `.Load().AssertWhenDone()`.
+8. Load tests: the `.Load().AssertWhileRunning()` asserts are checked about one time each second while the iterations run.
+9. Load tests: the `.Load().AssertWhenDone()` asserts are checked.
 10. `AfterScenario()`, for each scenario.
 11. Load tests: `.Load().AfterScenarioOnce()`, also after a stop or failure.
 12. `IAfterTest.AfterTest()`, after each test.

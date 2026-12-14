@@ -2,6 +2,7 @@ using Fuzn.TestFuzn.Contracts;
 using Fuzn.TestFuzn.Contracts.Results.Standard;
 using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Contracts.Sinks;
+using Fuzn.TestFuzn.Internals.Asserts;
 using Fuzn.TestFuzn.Internals.Cluster;
 using Fuzn.TestFuzn.Internals.Logging;
 using Fuzn.TestFuzn.Internals.State;
@@ -173,25 +174,12 @@ internal class ExecuteScenarioMessageHandler
                 if (hookFailure != null)
                     ThrowHookFailure(hookFailure);
 
-                if (scenario.AssertWhileWarmingUpAction != null
-                    && !isLoadChild
-                    && _testExecutionState.ExecutionStatus == ExecutionStatus.Running)
+                if (!isLoadChild
+                    && _testExecutionState.ExecutionStatus == ExecutionStatus.Running
+                    && LoadAssertRunner.Has(scenario, LoadAssertPhase.WhileWarmingUp)
+                    && _testExecutionState.TryClaimAssertCheck(scenario.Name + "/warmup"))
                 {
-                    try
-                    {
-                        var warmupStats = scenarioLoadCollector.GetWarmupStats();
-                        var context = ContextFactory.CreateScenarioContext(_testExecutionState.TestSession, iterationServiceProvider, _testExecutionState.TestFramework, _testExecutionState.TestResult.Name, "AssertWhileWarmingUp", _testExecutionState.CancellationToken, scenario);
-                        scenario.AssertWhileWarmingUpAction(context, warmupStats);
-                    }
-                    catch (Exception ex)
-                    {
-                        _testExecutionState.ExecutionStatus = ExecutionStatus.Stopped;
-                        _testExecutionState.ExecutionStoppedReason = ex;
-                        _testExecutionState.TestResult.Status = TestStatus.Failed;
-                        _testExecutionState.FirstException = ex;
-                        scenarioLoadCollector.SetAssertWhileWarmingUpException(ex);
-                        scenarioLoadCollector.SetStatus(TestStatus.Failed);
-                    }
+                    ExecutionManager.AssertWhileWarmingUp(_testExecutionState, scenario);
                 }
 
                 return;
@@ -209,12 +197,12 @@ internal class ExecuteScenarioMessageHandler
             if (isLoadChild)
                 return;
 
-            if (scenario.AssertWhileRunningAction != null
-                && _testExecutionState.ExecutionStatus == ExecutionStatus.Running
-                && _testExecutionState.TryClaimAssertWhileRunning(scenario.Name))
+            if (_testExecutionState.ExecutionStatus == ExecutionStatus.Running
+                && LoadAssertRunner.Has(scenario, LoadAssertPhase.WhileRunning)
+                && _testExecutionState.TryClaimAssertCheck(scenario.Name))
             {
                 scenarioLoadResult = scenarioLoadCollector.GetCurrentResult();
-                ExecutionManager.AssertWhileRunning(_testExecutionState, iterationServiceProvider, scenario, scenarioLoadResult);
+                ExecutionManager.AssertWhileRunning(_testExecutionState, scenario, scenarioLoadResult);
             }
 
             await WriteToSinksAndSnapshotCollector(_testExecutionState, scenario, () => scenarioLoadResult ?? scenarioLoadCollector.GetCurrentResult(), false);

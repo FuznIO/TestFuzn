@@ -4,7 +4,7 @@ namespace Fuzn.TestFuzn.Contracts.Results.Load;
 
 internal class ScenarioLoadResult : IterationStatsResult
 {
-    public string ScenarioName { get; internal set; }
+    public string Name { get; internal set; }
     public string Id { get; internal set; }
     public string Description { get; internal set; }
     public List<SimulationState> Simulations { get; internal set; } = new();
@@ -26,6 +26,7 @@ internal class ScenarioLoadResult : IterationStatsResult
     public Exception? AssertWhileWarmingUpException { get; internal set; }
     public Exception? AssertWhileRunningException { get; internal set; }
     public Exception? AssertWhenDoneException { get; internal set; }
+    public List<Internals.Asserts.LoadAssertResult> Asserts { get; internal set; } = new();
 
     internal bool HasWarmupStep()
     {

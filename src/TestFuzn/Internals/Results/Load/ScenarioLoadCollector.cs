@@ -31,6 +31,7 @@ internal class ScenarioLoadCollector
     private Exception _assertWhileWarmingUpException;
     private Exception _assertWhileRunningException;
     private Exception _assertWhenDoneException;
+    private List<Asserts.LoadAssertResult> _asserts = new();
     private List<SimulationState> _simulations = new();
     private int? _inputDataCount;
     private string? _inputDataHash;
@@ -259,7 +260,8 @@ internal class ScenarioLoadCollector
                 Status = _status.ToString(),
                 AssertWhileWarmingUpError = _assertWhileWarmingUpException != null ? _assertWhileWarmingUpException.Message : null,
                 AssertWhileRunningError = _assertWhileRunningException != null ? _assertWhileRunningException.Message : null,
-                AssertWhenDoneError = _assertWhenDoneException != null ? _assertWhenDoneException.Message : null
+                AssertWhenDoneError = _assertWhenDoneException != null ? _assertWhenDoneException.Message : null,
+                Asserts = new List<Asserts.LoadAssertResult>(_asserts)
             };
         }
     }
@@ -283,6 +285,8 @@ internal class ScenarioLoadCollector
             _assertWhileWarmingUpException = RemoteError(times.AssertWhileWarmingUpError);
             _assertWhileRunningException = RemoteError(times.AssertWhileRunningError);
             _assertWhenDoneException = RemoteError(times.AssertWhenDoneError);
+            if (times.Asserts != null)
+                _asserts = new List<Asserts.LoadAssertResult>(times.Asserts);
             _lastUpdated = DateTime.UtcNow;
         }
     }
@@ -439,7 +443,7 @@ internal class ScenarioLoadCollector
             }
 
             var result = new ScenarioLoadResult();
-            result.ScenarioName = _scenarioName;
+            result.Name = _scenarioName;
             result.Id = _id;
             result.Description = _description;
 
@@ -465,6 +469,7 @@ internal class ScenarioLoadCollector
             result.AssertWhileWarmingUpException = _assertWhileWarmingUpException;
             result.AssertWhileRunningException = _assertWhileRunningException;
             result.AssertWhenDoneException = _assertWhenDoneException;
+            result.Asserts = new List<Asserts.LoadAssertResult>(_asserts);
             // Cleanup phase.
             result.CleanupStartTime = _cleanupStartTime;
             result.CleanupEndTime = _cleanupEndTime;
@@ -473,6 +478,15 @@ internal class ScenarioLoadCollector
             _cachedCurrentResult = result;
 
             return result;
+        }
+    }
+
+    internal void SetAsserts(List<Asserts.LoadAssertResult> asserts)
+    {
+        lock (_lock)
+        {
+            _asserts = asserts;
+            _lastUpdated = DateTime.UtcNow;
         }
     }
 

@@ -109,7 +109,7 @@ public class SnapshotTimelineTests : Test
     private static LoadSnapshot Snapshot(TimeSpan at, Histogram histogram, long totalTicks = 0)
     {
         var count = (int) histogram.TotalCount;
-        var result = new ScenarioLoadResult { ScenarioName = "S", MeasurementStartTime = Start, Created = Start + at };
+        var result = new ScenarioLoadResult { Name = "S", MeasurementStartTime = Start, Created = Start + at };
         var ok = new StatsState { Count = count, TotalTicks = totalTicks, Histogram = count > 0 ? histogram.Encode() : null };
         return new LoadSnapshot(Start + at, result, ok);
     }

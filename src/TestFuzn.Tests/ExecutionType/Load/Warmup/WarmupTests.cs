@@ -22,11 +22,9 @@ public class WarmupTests : Test
             {
                 simulations.OneTimeLoad(20);
             })
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(30, executionCount);
-                Assert.AreEqual(20, stats.Count);
-            });
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Value("Executions with warmup", stats => executionCount, equal: 30)
+                .Count(equal: 20));
     }
 
     [Test]

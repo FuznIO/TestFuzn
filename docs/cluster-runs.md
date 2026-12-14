@@ -71,7 +71,7 @@ The workers start your test exe, with internal options that you never use. Its e
       "Workers": 3,
       "PackagePath": null
     },
-    "Cockpit": { "Url": "https://cockpit.example.com", "ApiKey": null, "Suite": "Checkout" }
+    "Cockpit": { "Url": "https://cockpit.example.com", "ApiKey": null, "Suite": "checkout" }
   }
 }
 ```
@@ -231,7 +231,7 @@ await Scenario()
 
 ## Workers, Logs and Reports
 
-- The live charts and the report show a row per worker: CPU, memory and iteration start lag (how late iterations start because the worker is busy). Above 80 % CPU the row is marked: an overloaded worker makes durations look slow while the system under test is fine.
+- The live charts and the report show a row per worker: CPU, memory and iteration start lag (how late iterations start because the worker is busy). Above 80% CPU the row is marked: an overloaded worker makes durations look slow while the system under test is fine.
 - Only report files go to Cockpit. The report has a short log of the test: the start and the end of the controller's log, and of each worker's. The full logs stay on the workers, under `TESTFUZN_KEEP_LAST_N_RUNS`, and the report shows the folder on each worker. A load test saves no attachments, so a worker has none.
 - A worker runs one load child at a time. A busy worker is not claimed; the run waits in the queue until enough workers are free. See [The queue](#the-queue).
 - [Cockpit](cockpit.md#the-live-load-tests-page) can show the whole cluster: every pool and worker, the runs going on with live charts, and a Stop button.
@@ -255,7 +255,7 @@ The build is uploaded to Cockpit once per hash; an unchanged build uploads nothi
 - Cluster runs need a Cockpit with its TestFuzn integration turned on. Cockpit, the workers and your test project must use the same TestFuzn version (protocol 3).
 - Workers must be running before a run; TestFuzn does not start or stop workers.
 - The split assumes equal workers; there are no per-worker weights.
-- `AssertWhileRunning` runs once per tick (every 2 s) on the merged stats, not after every iteration.
+- The `AssertWhileWarmingUp` and `AssertWhileRunning` asserts are checked once per tick (every 2 s) on the merged stats, not after every iteration.
 - A start reaches the workers through Cockpit, so it takes effect about 3 seconds after the controller sends it; all workers then start at the same moment.
 
 See [Set Up Workers](worker-setup.md) and [Run From a Pipeline](pipelines.md).

@@ -4,7 +4,7 @@ using System.Numerics;
 namespace Fuzn.TestFuzn.Internals.Results.Load;
 
 // Durations (in ticks) counted in buckets. Below 2048 every value has its own bucket; above it, each
-// doubling (2048-4095, 4096-8191, ...) has 1024 buckets, so a value is off by less than 0.1 %. The buckets
+// doubling (2048-4095, 4096-8191, ...) has 1024 buckets, so a value is off by less than 0.1%. The buckets
 // are kept in groups of 1024 (8 KB), and a group exists only once a time falls in it: the size follows the
 // spread of the times, not their number or the run length, and there is no longest time.
 // Not thread-safe; the collectors lock around it.

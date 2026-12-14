@@ -15,10 +15,10 @@ internal class InMemorySnapshotCollector
     {
         lock (_lock)
         {
-            if (!_snapshotsPerScenario.TryGetValue(scenarioResult.ScenarioName, out var snapshots))
+            if (!_snapshotsPerScenario.TryGetValue(scenarioResult.Name, out var snapshots))
             {
                 snapshots = new EvenlySpreadSnapshots(MaxSnapshots);
-                _snapshotsPerScenario[scenarioResult.ScenarioName] = snapshots;
+                _snapshotsPerScenario[scenarioResult.Name] = snapshots;
             }
 
             snapshots.AddSnapshot(new LoadSnapshot(DateTime.UtcNow, scenarioResult, ok, runningTicks));

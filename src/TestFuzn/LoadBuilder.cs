@@ -18,7 +18,7 @@ public class LoadBuilder<TModel>
 
     /// <summary>
     /// Configures a warmup phase for the load test using a synchronous action.
-    /// For these simulations no stats will be recorded, AssertWhileRunning, AssertWhenDone and sinks will not be called.
+    /// For these simulations no stats are recorded, the AssertWhileRunning and AssertWhenDone asserts are not checked and sinks are not called.
     /// </summary>
     /// <param name="action">The synchronous action that configures warmup simulations.</param>
     /// <returns>The parent <see cref="ScenarioBuilder{TModel}"/> instance for method chaining.</returns>
@@ -34,7 +34,7 @@ public class LoadBuilder<TModel>
 
     /// <summary>
     /// Configures a warmup phase for the load test using an asynchronous action.
-    /// For these simulations no stats will be recorded, AssertWhileRunning, AssertWhenDone and sinks will not be called.
+    /// For these simulations no stats are recorded, the AssertWhileRunning and AssertWhenDone asserts are not checked and sinks are not called.
     /// </summary>
     /// <param name="action">The asynchronous action that configures warmup simulations.</param>
     /// <returns>The parent <see cref="ScenarioBuilder{TModel}"/> instance for method chaining.</returns>
@@ -156,38 +156,104 @@ public class LoadBuilder<TModel>
     }
 
     /// <summary>
-    /// Registers an assertion action to run after each warmup iteration.
-    /// If an assertion throws an exception, the load test will be stopped and marked as failed.
+    /// Declares the asserts that are checked about one time each second while the load test warms up.
+    /// The action runs one time before the load starts. A failed assert stops the load test and fails it.
     /// </summary>
-    /// <param name="action">The action that performs assertions on warmup statistics.</param>
+    /// <param name="action">The action that declares the asserts on the warmup statistics.</param>
     /// <returns>The parent <see cref="ScenarioBuilder{TModel}"/> instance for method chaining.</returns>
-    public ScenarioBuilder<TModel> AssertWhileWarmingUp(Action<Context, WarmupStats> action)
+    public ScenarioBuilder<TModel> AssertWhileWarmingUp(Action<Context, WarmupAsserts> action)
     {
-        _scenarioBuilder.Scenario.AssertWhileWarmingUpAction = action;
+        if (action == null)
+            throw _scenarioBuilder.BuildFailed(new ArgumentNullException(nameof(action), "Action cannot be null."));
+
+        _scenarioBuilder.Scenario.AssertWhileWarmingUpAction = (context, asserts) =>
+        {
+            action(context, asserts);
+            return Task.CompletedTask;
+        };
         return _scenarioBuilder;
     }
 
     /// <summary>
-    /// Registers an assertion action to run periodically while the load test is running.
-    /// If an assertion fails, the load test will be stopped and marked as failed.
+    /// Declares the asserts that are checked about one time each second while the load test warms up.
+    /// The action runs one time before the load starts. A failed assert stops the load test and fails it.
     /// </summary>
-    /// <param name="action">The action that performs assertions on scenario statistics.</param>
+    /// <param name="action">The asynchronous action that declares the asserts on the warmup statistics.</param>
     /// <returns>The parent <see cref="ScenarioBuilder{TModel}"/> instance for method chaining.</returns>
-    public ScenarioBuilder<TModel> AssertWhileRunning(Action<Context, AssertScenarioStats> action)
+    public ScenarioBuilder<TModel> AssertWhileWarmingUp(Func<Context, WarmupAsserts, Task> action)
     {
-        _scenarioBuilder.Scenario.AssertWhileRunningAction = action;
+        if (action == null)
+            throw _scenarioBuilder.BuildFailed(new ArgumentNullException(nameof(action), "Action cannot be null."));
+
+        _scenarioBuilder.Scenario.AssertWhileWarmingUpAction = (context, asserts) => action(context, asserts);
         return _scenarioBuilder;
     }
 
     /// <summary>
-    /// Registers an assertion action to run after the load test completes.
-    /// If an assertion fails, the load test will be marked as failed.
+    /// Declares the asserts that are checked about one time each second while the load test runs, and one last time at the end.
+    /// The action runs one time before the load starts. A failed assert stops the load test and fails it.
     /// </summary>
-    /// <param name="action">The action that performs assertions on final scenario statistics.</param>
+    /// <param name="action">The action that declares the asserts on the scenario statistics.</param>
     /// <returns>The parent <see cref="ScenarioBuilder{TModel}"/> instance for method chaining.</returns>
-    public ScenarioBuilder<TModel> AssertWhenDone(Action<Context, AssertScenarioStats> action)
+    public ScenarioBuilder<TModel> AssertWhileRunning(Action<Context, ScenarioAsserts> action)
     {
-        _scenarioBuilder.Scenario.AssertWhenDoneAction = action;
+        if (action == null)
+            throw _scenarioBuilder.BuildFailed(new ArgumentNullException(nameof(action), "Action cannot be null."));
+
+        _scenarioBuilder.Scenario.AssertWhileRunningAction = (context, asserts) =>
+        {
+            action(context, asserts);
+            return Task.CompletedTask;
+        };
+        return _scenarioBuilder;
+    }
+
+    /// <summary>
+    /// Declares the asserts that are checked about one time each second while the load test runs, and one last time at the end.
+    /// The action runs one time before the load starts. A failed assert stops the load test and fails it.
+    /// </summary>
+    /// <param name="action">The asynchronous action that declares the asserts on the scenario statistics.</param>
+    /// <returns>The parent <see cref="ScenarioBuilder{TModel}"/> instance for method chaining.</returns>
+    public ScenarioBuilder<TModel> AssertWhileRunning(Func<Context, ScenarioAsserts, Task> action)
+    {
+        if (action == null)
+            throw _scenarioBuilder.BuildFailed(new ArgumentNullException(nameof(action), "Action cannot be null."));
+
+        _scenarioBuilder.Scenario.AssertWhileRunningAction = (context, asserts) => action(context, asserts);
+        return _scenarioBuilder;
+    }
+
+    /// <summary>
+    /// Declares the asserts that are checked one time when the load test is done. Every assert is checked, also when one fails.
+    /// The action runs one time before the load starts. A failed assert fails the load test.
+    /// </summary>
+    /// <param name="action">The action that declares the asserts on the final scenario statistics.</param>
+    /// <returns>The parent <see cref="ScenarioBuilder{TModel}"/> instance for method chaining.</returns>
+    public ScenarioBuilder<TModel> AssertWhenDone(Action<Context, ScenarioAsserts> action)
+    {
+        if (action == null)
+            throw _scenarioBuilder.BuildFailed(new ArgumentNullException(nameof(action), "Action cannot be null."));
+
+        _scenarioBuilder.Scenario.AssertWhenDoneAction = (context, asserts) =>
+        {
+            action(context, asserts);
+            return Task.CompletedTask;
+        };
+        return _scenarioBuilder;
+    }
+
+    /// <summary>
+    /// Declares the asserts that are checked one time when the load test is done. Every assert is checked, also when one fails.
+    /// The action runs one time before the load starts. A failed assert fails the load test.
+    /// </summary>
+    /// <param name="action">The asynchronous action that declares the asserts on the final scenario statistics.</param>
+    /// <returns>The parent <see cref="ScenarioBuilder{TModel}"/> instance for method chaining.</returns>
+    public ScenarioBuilder<TModel> AssertWhenDone(Func<Context, ScenarioAsserts, Task> action)
+    {
+        if (action == null)
+            throw _scenarioBuilder.BuildFailed(new ArgumentNullException(nameof(action), "Action cannot be null."));
+
+        _scenarioBuilder.Scenario.AssertWhenDoneAction = (context, asserts) => action(context, asserts);
         return _scenarioBuilder;
     }
 }

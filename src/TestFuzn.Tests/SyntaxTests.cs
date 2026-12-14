@@ -132,12 +132,9 @@ public class SyntaxTests : Test, IBeforeTest, IAfterTest
             {
                 simulations.FixedConcurrentLoad(10, TimeSpan.FromSeconds(3));
             })
-            // Assert during warmup. If the assertion throws, the test is stopped and marked as failed.
-            .Load().AssertWhileWarmingUp((context, warmup) =>
-            {
-                if (warmup.Count >= 10 && warmup.FailedRate > 0.8)
-                    throw new Exception("Too many failures during warmup");
-            })
+            // Asserts during warmup. A failed assert stops the test and marks it as failed.
+            .Load().AssertWhileWarmingUp((context, asserts) => asserts
+                .FailedRate(max: 0.8, afterIterations: 10))
             // Supports both sync and async.
             .Load().Simulations((context, simulations) =>
             {
@@ -158,26 +155,28 @@ public class SyntaxTests : Test, IBeforeTest, IAfterTest
                 simulations.RandomLoad(10, 50, TimeSpan.FromSeconds(100));
                 await Task.CompletedTask;
             })
-            .Load().AssertWhileRunning((context, stats) =>
+            // Asserts while the load runs. A failed assert stops the test and marks it as failed.
+            .Load().AssertWhileRunning((context, asserts) => asserts
+                .Count(max: 999)
+                .Failed.Count(equal: 0)
+                .FailedRate(max: 0.1, afterIterations: 50)
+                .Ok.DurationMean(max: TimeSpan.FromSeconds(0.8))
+                .Failed.DurationMean(max: TimeSpan.FromSeconds(0.8)))
+            // Asserts when the load is done. The builder is plain code, so the environment can pick the limits.
+            .Load().AssertWhenDone((context, asserts) =>
             {
-                Assert.IsLessThan(1000, stats.Count);
-                Assert.AreEqual(0, stats.Ok.Count);
-                Assert.AreEqual(0, stats.Failed.Count);
-                Assert.IsLessThan(TimeSpan.FromSeconds(0.1), stats.Ok.DurationMean);
-                Assert.IsLessThan(TimeSpan.FromSeconds(0.1), stats.Failed.DurationMean);
-                Assert.IsLessThan(TimeSpan.FromSeconds(0.8), stats.Ok.DurationMean);
-                Assert.IsLessThan(TimeSpan.FromSeconds(0.8), stats.Failed.DurationMean);
-            })
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(100, stats.Count);
-                Assert.AreEqual(100, stats.Ok.Count);
-                Assert.AreEqual(0, stats.Failed.Count);
-                Assert.IsLessThan(TimeSpan.FromSeconds(0.5), stats.Ok.DurationStandardDeviation);
-                Assert.IsLessThan(TimeSpan.FromSeconds(0.5), stats.Ok.DurationMean);
-                Assert.IsLessThan(TimeSpan.FromSeconds(0.8), stats.Ok.DurationMean);
+                var maxMean = context.Info.TargetEnvironment == "prod" ? TimeSpan.FromSeconds(0.5) : TimeSpan.FromSeconds(0.8);
 
-                Assert.AreEqual(3, stats.GetStep("Sub step 1.1").Ok.Count);
+                asserts
+                    .Count(equal: 100)
+                    .Ok.Count(equal: 100)
+                    .Failed.Count(equal: 0)
+                    .Ok.DurationStandardDeviation(max: TimeSpan.FromSeconds(0.5))
+                    .Ok.DurationMean(max: maxMean)
+                    .Ok.DurationPercentile95(min: TimeSpan.FromMilliseconds(1), max: TimeSpan.FromSeconds(1))
+                    .Step("Sub step 1.1", step => step.Ok.Count(equal: 3))
+                    .Value("Slowest step mean", stats => stats.GetStep("Sub step 1.1").Ok.DurationMean, max: TimeSpan.FromSeconds(0.5))
+                    .IsTrue("Free code", stats => stats.OkRate > 0.99);
             })
             .Load().IncludeScenario(scenario2)
             .AfterIteration((context) =>

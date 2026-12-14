@@ -98,7 +98,7 @@ internal static class LoadViewSamples
         scenario.SimulationsInternal.Add(new FixedLoadConfiguration(400, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(5)));
         var result = new ScenarioLoadResult
         {
-            ScenarioName = "Checkout flow",
+            Name = "Checkout flow",
             Description = "Buys a product and checks out",
             Simulations = new List<SimulationState> { new() { Type = SimulationState.FixedLoad, Rate = 400, Interval = TimeSpan.FromSeconds(1), Duration = TimeSpan.FromMinutes(5) } },
             InitStartTime = Start,
@@ -118,6 +118,11 @@ internal static class LoadViewSamples
             Ok = CoreStats(16001, 265, 12, 38, 15, 35, 48, 72, 94, 312),
             Failed = CoreStats(7999, 132, 88, 102, 20, 99, 110, 140, 160, 201),
             AssertWhileRunningException = new InvalidOperationException("Assert.IsLessThan failed. p95 too high: 240 ms"),
+            Asserts = new List<Fuzn.TestFuzn.Internals.Asserts.LoadAssertResult>
+            {
+                new() { Phase = "WhileRunning", Kind = "Stat", Name = "Ok P95", Limit = "max 200 ms", Value = 240, ValueText = "240 ms", Outcome = "Failed", Error = "240 ms is over max 200 ms", FailedAtSeconds = 60, StoppedRun = true },
+                new() { Phase = "WhenDone", Kind = "Stat", Name = "Failed count", Limit = "max 0", Outcome = "NotChecked" }
+            },
             Steps = new Dictionary<string, StepLoadResult>
             {
                 ["Add to cart"] = new StepLoadResult

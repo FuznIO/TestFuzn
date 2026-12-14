@@ -53,7 +53,7 @@ internal class TestFuznRunnerCore
         "  --keep-last-n-runs=<n>          How many old result folders to keep.",
         "  --cockpit-url=<url>             Cockpit's address.",
         "  --cockpit-api-key=<key>         A project API key from Cockpit.",
-        "  --cockpit-suite=<name>          The Cockpit suite that gets the results.",
+        "  --cockpit-suite=<key>           The key of the Cockpit suite that gets the results.",
         "  --cockpit-send-results          Send the report to Cockpit after a test run. A load run uses --mode.",
         "  --cluster-pool=<name>           The worker pool.",
         "  --cluster-workers=<n>           How many workers run the load.",

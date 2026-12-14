@@ -4,6 +4,7 @@ using Fuzn.TestFuzn.Internals.Cluster.Protocol;
 using Fuzn.TestFuzn.Contracts;
 using Fuzn.TestFuzn.Contracts.Results.Load;
 using Fuzn.TestFuzn.Internals;
+using Fuzn.TestFuzn.Internals.Asserts;
 using Fuzn.TestFuzn.Internals.Cluster;
 using Fuzn.TestFuzn.Internals.Cluster.LoadChild;
 using Fuzn.TestFuzn.Internals.Execution;
@@ -298,7 +299,9 @@ internal sealed class ControllerRun
 
             if (!_isStarted && _slots.All(slot => slot.ChildState == LoadChildStates.Ready))
             {
-                InitCompleted(now);
+                if (!InitCompleted(now))
+                    return;
+
                 _isStarted = true;
                 _pendingCommand = RunCommands.Start;
                 _liveState = "Running";
@@ -334,7 +337,7 @@ internal sealed class ControllerRun
     private static bool HasWarmup(Scenario scenario) => scenario.SimulationsInternal.Any(simulation => simulation.IsWarmup);
 
     // The load children send the simulations unsplit with Ready, so the report shows the total load.
-    private void InitCompleted(DateTime now)
+    private bool InitCompleted(DateTime now)
     {
         var stats = _slots.Select(slot => slot.Child != null ? slot.Child.Stats : null).FirstOrDefault(s => s != null);
         foreach (var scenario in _state.Scenarios)
@@ -350,15 +353,30 @@ internal sealed class ControllerRun
 
             var collector = _state.LoadCollectors[scenario.Name];
             collector.CacheSimulations(scenario);
+
+            try
+            {
+                LoadAssertRunner.Build(scenario, hook =>
+                    ContextFactory.CreateScenarioContext(_state.TestSession, _serviceProvider, _state.TestFramework, _state.TestResult.Name, hook, CancellationToken.None, scenario))
+                    .GetAwaiter().GetResult();
+                collector.SetAsserts(LoadAssertRunner.Results(scenario));
+            }
+            catch (Exception ex)
+            {
+                Fail(ex.Message);
+                return false;
+            }
+
             collector.MarkPhaseAsCompleted(LoadTestPhase.Init, now);
         }
 
         _state.TestResult.MarkPhaseAsCompleted(StandardTestPhase.Init, now);
         _state.TestResult.MarkPhaseAsStarted(StandardTestPhase.Execute, now);
+        return true;
     }
 
     // A tick counts only when every worker sent a status since the last one; otherwise one stale worker
-    // would make a false dip that could fail AssertWhileRunning or distort the charts.
+    // would make a false dip that could fail an AssertWhileRunning assert or distort the charts.
     private async Task<bool> TickStats(bool allFinal)
     {
         bool isComplete;
@@ -458,33 +476,25 @@ internal sealed class ControllerRun
         var isWarmingUp = result.WarmupStartTime != default && result.WarmupEndTime == default;
         var isMeasuring = result.MeasurementStartTime != default && !result.IsCompleted;
 
-        try
+        if (isWarmingUp && LoadAssertRunner.Has(scenario, LoadAssertPhase.WhileWarmingUp))
         {
-            if (isWarmingUp && scenario.AssertWhileWarmingUpAction != null)
+            var failure = LoadAssertRunner.CheckWarmup(scenario, collector, collector.GetWarmupStats());
+            if (failure != null)
             {
-                var context = ContextFactory.CreateScenarioContext(_state.TestSession, _serviceProvider, _state.TestFramework, _state.TestResult.Name, "AssertWhileWarmingUp", CancellationToken.None, scenario);
-                scenario.AssertWhileWarmingUpAction(context, collector.GetWarmupStats());
+                collector.SetAssertWhileWarmingUpException(failure);
+                AssertFailed(collector, failure);
+                return;
             }
-        }
-        catch (Exception ex)
-        {
-            collector.SetAssertWhileWarmingUpException(ex);
-            AssertFailed(collector, ex);
-            return;
         }
 
-        try
+        if (isMeasuring && LoadAssertRunner.Has(scenario, LoadAssertPhase.WhileRunning))
         {
-            if (isMeasuring && scenario.AssertWhileRunningAction != null)
+            var failure = LoadAssertRunner.CheckWhileRunning(scenario, collector, result);
+            if (failure != null)
             {
-                var context = ContextFactory.CreateScenarioContext(_state.TestSession, _serviceProvider, _state.TestFramework, _state.TestResult.Name, "AssertWhileRunning", CancellationToken.None, scenario);
-                scenario.AssertWhileRunningAction(context, new AssertScenarioStats(result));
+                collector.SetAssertWhileRunningException(failure);
+                AssertFailed(collector, failure);
             }
-        }
-        catch (Exception ex)
-        {
-            collector.SetAssertWhileRunningException(ex);
-            AssertFailed(collector, ex);
         }
     }
 
@@ -565,7 +575,7 @@ internal sealed class ControllerRun
             _state.TestResult.MarkPhaseAsCompleted(StandardTestPhase.Execute, now);
 
         if (_failure == null && !_isStopRequested && _isStarted)
-            ExecutionManager.AssertWhenDone(_state, _serviceProvider);
+            ExecutionManager.AssertWhenDone(_state);
 
         var cleanupStarted = DateTime.UtcNow;
         _state.TestResult.MarkPhaseAsStarted(StandardTestPhase.Cleanup, cleanupStarted);
@@ -641,7 +651,7 @@ internal sealed class ControllerRun
                 if (slot.LongestGap > GapWarning && !slot.IsLost)
                     AddWarning($"{slot.Info.WorkerId}: no status for {slot.LongestGap.TotalSeconds:0} s during the run; its counts were recovered from its next status, but the timeline has a gap.");
                 if (slot.CpuMax > WorkerSummary.CpuWarningPercent)
-                    AddWarning($"{slot.Info.WorkerId}: CPU reached {slot.CpuMax:0} % (above {WorkerSummary.CpuWarningPercent:0} %). Durations may be too high because the worker was busy; use more workers or less load per worker.");
+                    AddWarning($"{slot.Info.WorkerId}: CPU reached {slot.CpuMax:0}% (above {WorkerSummary.CpuWarningPercent:0}%). Durations may be too high because the worker was busy; use more workers or less load per worker.");
             }
         }
     }

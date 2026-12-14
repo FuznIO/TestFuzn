@@ -55,7 +55,7 @@ Rules:
   "TestFuzn": {
     "Cockpit": {
       "Url": "https://cockpit.example.com",
-      "Suite": "Checkout",
+      "Suite": "checkout",
       "SendResults": true
     }
   }
@@ -72,7 +72,7 @@ Rules:
 - An option wins, then a variable, then your node file, then the other appsettings files.
 - `--cockpit-send-results` is a switch. The bare option or `=true` turns it on, `=false` turns it off. In a variable or appsettings, use `true` or `false`.
 - The key belongs to a Cockpit project. Do not commit it: put it in your node file, `appsettings.node-{node name}.json`, or in a variable.
-- The suite is the name of the suite in Cockpit. Never the suite name in code, so renaming it in code changes nothing in Cockpit.
+- The suite is the key of the suite in Cockpit, such as `checkout`. Cockpit makes the key from the suite name, and a rename in Cockpit keeps it. It is never the suite name in code, so renaming it in code changes nothing in Cockpit.
 - There is no source setting. A TestFuzn report lists every test, so a TestFuzn suite in Cockpit has only the source Default, and every run goes there.
 - The suite must exist in Cockpit. Create it on Cockpit's **Send results** page; Cockpit refuses a suite it does not have.
 - Url, API key and suite alone send nothing. With `SendResults`, or a mode other than `local`, a missing URL, API key or suite stops the run at the start, with one message that lists every missing value and where to set it.

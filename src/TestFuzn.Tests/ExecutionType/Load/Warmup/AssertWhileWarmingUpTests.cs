@@ -5,9 +5,9 @@ namespace Fuzn.TestFuzn.Tests.ExecutionType.Load.Warmup;
 public class AssertWhileWarmingUpTests : Test
 {
     [Test]
-    public async Task ShouldFail_Verify_stops_when_assertion_throws()
+    public async Task ShouldFail_Verify_stops_when_assert_fails()
     {
-        var warmupExecutionCount = 0;
+        var stepExecutionCount = 0;
         var measurementExecutionCount = 0;
         var catchExecuted = false;
 
@@ -16,27 +16,25 @@ public class AssertWhileWarmingUpTests : Test
             await Scenario()
                 .Step("Step 1", (context) =>
                 {
+                    Interlocked.Increment(ref stepExecutionCount);
                     Assert.Fail("Simulated failure");
                 })
                 .Load().Warmup((context, simulations) =>
                 {
                     simulations.OneTimeLoad(20);
                 })
-                .Load().AssertWhileWarmingUp((context, warmup) =>
-                {
-                    Interlocked.Increment(ref warmupExecutionCount);
-
-                    if (warmup.Count >= 5 && warmup.FailedRate > 0.5)
-                        throw new Exception("Too many warmup failures");
-                })
+                .Load().AssertWhileWarmingUp((context, asserts) => asserts
+                    .FailedRate(max: 0.5, afterIterations: 5))
                 .Load().Simulations((context, simulations) =>
                 {
                     simulations.OneTimeLoad(10);
                 })
-                .Load().AssertWhenDone((context, stats) =>
-                {
-                    Interlocked.Increment(ref measurementExecutionCount);
-                });
+                .Load().AssertWhenDone((context, asserts) => asserts
+                    .IsTrue("Measurement is reached", stats =>
+                    {
+                        Interlocked.Increment(ref measurementExecutionCount);
+                        return true;
+                    }));
         }
         catch
         {
@@ -44,7 +42,7 @@ public class AssertWhileWarmingUpTests : Test
         }
 
         Assert.IsTrue(catchExecuted, "Test should have failed due to warmup assertion");
-        Assert.IsGreaterThanOrEqualTo(5, warmupExecutionCount, "Assertion should have been evaluated at least 5 times");
+        Assert.AreEqual(20, stepExecutionCount, "Only the warmup iterations should have run");
         Assert.AreEqual(0, measurementExecutionCount, "Measurement phase should not have been reached");
     }
 
@@ -62,20 +60,15 @@ public class AssertWhileWarmingUpTests : Test
             {
                 simulations.OneTimeLoad(10);
             })
-            .Load().AssertWhileWarmingUp((context, warmup) =>
-            {
-                if (warmup.Count >= 5 && warmup.FailedRate > 0.5)
-                    throw new Exception("Too many warmup failures");
-            })
+            .Load().AssertWhileWarmingUp((context, asserts) => asserts
+                .FailedRate(max: 0.5, afterIterations: 5))
             .Load().Simulations((context, simulations) =>
             {
                 simulations.OneTimeLoad(20);
             })
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(30, executionCount);
-                Assert.AreEqual(20, stats.Count);
-            });
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Value("Executions with warmup", stats => executionCount, equal: 30)
+                .Count(equal: 20));
     }
 
     [Test]
@@ -92,13 +85,15 @@ public class AssertWhileWarmingUpTests : Test
             {
                 simulations.OneTimeLoad(5);
             })
-            .Load().AssertWhileWarmingUp((context, warmup) =>
-            {
-                lock (capturedStats)
+            .Load().AssertWhileWarmingUp((context, asserts) => asserts
+                .IsTrue("Warmup stats are read", warmup =>
                 {
-                    capturedStats.Add(warmup);
-                }
-            })
+                    lock (capturedStats)
+                    {
+                        capturedStats.Add(warmup);
+                    }
+                    return true;
+                }))
             .Load().Simulations((context, simulations) =>
             {
                 simulations.OneTimeLoad(1);
@@ -133,10 +128,8 @@ public class AssertWhileWarmingUpTests : Test
             {
                 simulations.OneTimeLoad(20);
             })
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(30, executionCount);
-                Assert.AreEqual(20, stats.Count);
-            });
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Value("Executions with warmup", stats => executionCount, equal: 30)
+                .Count(equal: 20));
     }
 }

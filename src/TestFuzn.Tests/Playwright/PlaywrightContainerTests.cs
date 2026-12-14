@@ -76,10 +76,8 @@ public class PlaywrightContainerTests : Test
                 Assert.AreEqual(uniqueValue, iterationCookies[0].Value);
             })
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(5))
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(5, stats.Ok.Count);
-            });
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Ok.Count(equal: 5));
     }
 
     [Test]
@@ -130,10 +128,8 @@ public class PlaywrightContainerTests : Test
                 Interlocked.Increment(ref iterationCount);
             })
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(3))
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(3, stats.Ok.Count);
-            });
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Ok.Count(equal: 3));
 
         Assert.AreEqual(3, iterationCount);
     }

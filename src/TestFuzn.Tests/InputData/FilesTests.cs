@@ -136,11 +136,8 @@ public class FilesTests : Test
                     (s, i) => i + 1);
                 await Task.Delay(35);
             })
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                foreach (var e in dict)
-                    Assert.AreEqual(3, e.Value);
-            })
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Value("Input rows not used 3 times", stats => dict.Count(e => e.Value != 3), equal: 0))
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(9));
     }
 
@@ -163,11 +160,8 @@ public class FilesTests : Test
                     (s, i) => i + 1);
                 await Task.Delay(55);
             })
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                foreach (var e in dict)
-                    Assert.AreEqual(3, e.Value);
-            })
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Value("Input rows not used 3 times", stats => dict.Count(e => e.Value != 3), equal: 0))
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(9));
     }
 }

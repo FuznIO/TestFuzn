@@ -35,7 +35,7 @@ The load test reports include:
 - Duration distribution: how many ok and failed iterations fell in each time range
 - Per-step breakdown and error summary
 - Snapshot details with the totals at each snapshot
-- Workers: CPU, memory and iteration start lag of each worker that made the load. A run without a cluster shows one row, named after the node; above 80 % CPU the row is marked, because a busy worker makes durations look slow.
+- Workers: CPU, memory and iteration start lag of each worker that made the load. A run without a cluster shows one row, named after the node; above 80% CPU the row is marked, because a busy worker makes durations look slow.
 
 ---
 
@@ -58,6 +58,28 @@ A simulation is data, not text. `Type` is the name of the method, and the values
   <Duration>00:00:03.000</Duration>
 </Simulation>
 ```
+
+A load scenario has its [asserts](load-testing.md#assertions) in `<Asserts>`, in the order they were declared. Every assert is listed, also when it passed or was not checked. A scenario that declares no asserts has an empty `<Asserts />`:
+
+```xml
+<Assert>
+  <Phase>WhileRunning</Phase>
+  <Kind>Stat</Kind>
+  <Name>Failed rate</Name>
+  <Limit>max 20%</Limit>
+  <Value>0.31</Value>
+  <ValueText>31%</ValueText>
+  <Result>Failed</Result>
+  <Error>31% is over max 20%</Error>
+  <FailedAtSeconds>102.4</FailedAtSeconds>
+  <StoppedRun>true</StoppedRun>
+</Assert>
+```
+
+- `Name` starts with the stage and the step the assert reads, such as `Stage Peak - Step Checkout - Failed rate`.
+- `Phase` is `WhileWarmingUp`, `WhileRunning` or `WhenDone`. `Kind` is `Stat`, `Value` or `IsTrue`. `Result` is `Passed`, `Failed` or `NotChecked`.
+- `Value` is the number: a duration in milliseconds, a rate from 0 to 1. `ValueText` is the same value as text. An assert that was not checked has neither.
+- `Error`, `FailedAtSeconds` (seconds since the phase started) and `StoppedRun` are there only for a failed assert.
 
 ---
 

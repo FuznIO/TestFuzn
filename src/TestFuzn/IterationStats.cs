@@ -1,11 +1,11 @@
-﻿using Fuzn.TestFuzn.Contracts.Results.Load;
+using Fuzn.TestFuzn.Contracts.Results.Load;
 
 namespace Fuzn.TestFuzn;
 
 /// <summary>
-/// Provides assertion capabilities for the statistics of a set of load test iterations.
+/// Provides the statistics of a set of load test iterations.
 /// </summary>
-public abstract class AssertIterationStats
+public abstract class IterationStats
 {
     /// <summary>
     /// Gets the number of iterations.
@@ -15,12 +15,12 @@ public abstract class AssertIterationStats
     /// <summary>
     /// Gets the statistics of the ok iterations.
     /// </summary>
-    public AssertStats Ok { get; }
+    public LoadStats Ok { get; }
 
     /// <summary>
     /// Gets the statistics of the failed iterations.
     /// </summary>
-    public AssertStats Failed { get; }
+    public LoadStats Failed { get; }
 
     /// <summary>
     /// Gets the share of ok iterations (0.0 to 1.0).
@@ -32,13 +32,13 @@ public abstract class AssertIterationStats
     /// </summary>
     public double FailedRate { get; }
 
-    private Dictionary<string, AssertStepStats> _assertStepMetrics { get; set; }
+    private Dictionary<string, StepStats> _assertStepMetrics { get; set; }
 
-    internal AssertIterationStats(IterationStatsResult result)
+    internal IterationStats(IterationStatsResult result)
     {
         Count = result.Count;
-        Ok = new AssertStats(result.Ok);
-        Failed = new AssertStats(result.Failed);
+        Ok = new LoadStats(result.Ok);
+        Failed = new LoadStats(result.Failed);
         OkRate = Count == 0 ? 0 : (double)Ok.Count / Count;
         FailedRate = Count == 0 ? 0 : (double)Failed.Count / Count;
 
@@ -51,7 +51,7 @@ public abstract class AssertIterationStats
 
     private void AddStepStats(string name, StepLoadResult loadResult)
     {
-        _assertStepMetrics.TryAdd(name, new AssertStepStats(loadResult));
+        _assertStepMetrics.TryAdd(name, new StepStats(loadResult));
 
         if (loadResult.Steps == null || loadResult.Steps.Count == 0)
             return;
@@ -68,10 +68,17 @@ public abstract class AssertIterationStats
     /// <param name="stepName">The name of the step to retrieve statistics for.</param>
     /// <returns>The step statistics.</returns>
     /// <exception cref="KeyNotFoundException">Thrown when no step with the specified name exists.</exception>
-    public AssertStepStats GetStep(string stepName)
+    public StepStats GetStep(string stepName)
     {
         if (_assertStepMetrics.TryGetValue(stepName, out var metrics))
             return metrics;
         throw new KeyNotFoundException($"No step metrics found for step: {stepName}");
+    }
+
+    internal StepStats? FindStep(string stepName)
+    {
+        if (_assertStepMetrics.TryGetValue(stepName, out var metrics))
+            return metrics;
+        return null;
     }
 }

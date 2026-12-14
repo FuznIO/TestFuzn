@@ -34,16 +34,14 @@ public class CancellationTests : Test
                     Assert.Fail("Force stop");
                 })
                 .Load().Simulations((context, simulations) => simulations.OneTimeLoad(1))
-                .Load().AssertWhileRunning((context, stats) =>
-                {
-                    Assert.AreEqual(0, stats.Failed.Count);
-                })
+                .Load().AssertWhileRunning((context, asserts) => asserts
+                    .Failed.Count(equal: 0))
                 .AssertInternalState(state =>
                 {
                     capturedStatus = state.TestExecutionState.ExecutionStatus;
                 });
         }
-        catch (AssertFailedException)
+        catch (LoadAssertException)
         {
             // Expected
         }
@@ -70,16 +68,14 @@ public class CancellationTests : Test
                     Assert.Fail("Force failure");
                 })
                 .Load().Simulations((context, simulations) => simulations.FixedLoad(100, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(10)))
-                .Load().AssertWhileRunning((context, stats) =>
-                {
-                    Assert.AreEqual(0, stats.Failed.Count);
-                })
+                .Load().AssertWhileRunning((context, asserts) => asserts
+                    .Failed.Count(equal: 0))
                 .AssertInternalState(state =>
                 {
                     capturedStatus = state.TestExecutionState.ExecutionStatus;
                 });
         }
-        catch (AssertFailedException)
+        catch (LoadAssertException)
         {
             // Expected
         }
@@ -108,16 +104,14 @@ public class CancellationTests : Test
                     Assert.Fail("Force failure");
                 })
                 .Load().Simulations((context, simulations) => simulations.OneTimeLoad(1))
-                .Load().AssertWhileRunning((context, stats) =>
-                {
-                    Assert.AreEqual(0, stats.Failed.Count);
-                })
+                .Load().AssertWhileRunning((context, asserts) => asserts
+                    .Failed.Count(equal: 0))
                 .AssertInternalState(state =>
                 {
                     capturedStatus = state.TestExecutionState.ExecutionStatus;
                 });
         }
-        catch (AssertFailedException)
+        catch (LoadAssertException)
         {
             // Expected
         }
@@ -146,16 +140,14 @@ public class CancellationTests : Test
                     Assert.Fail("Force failure");
                 })
                 .Load().Simulations((context, simulations) => simulations.OneTimeLoad(1))
-                .Load().AssertWhileRunning((context, stats) =>
-                {
-                    Assert.AreEqual(0, stats.Failed.Count);
-                })
+                .Load().AssertWhileRunning((context, asserts) => asserts
+                    .Failed.Count(equal: 0))
                 .AssertInternalState(state =>
                 {
                     capturedStatus = state.TestExecutionState.ExecutionStatus;
                 });
         }
-        catch (AssertFailedException)
+        catch (LoadAssertException)
         {
             // Expected
         }
@@ -178,10 +170,8 @@ public class CancellationTests : Test
                 capturedStates.Add(state);
             })
             .Load().Simulations((context, simulations) => simulations.OneTimeLoad(5))
-            .Load().AssertWhenDone((context, stats) =>
-            {
-                Assert.AreEqual(5, stats.Ok.Count);
-            });
+            .Load().AssertWhenDone((context, asserts) => asserts
+                .Ok.Count(equal: 5));
 
         Assert.HasCount(5, capturedStates);
         Assert.IsTrue(capturedStates.All(s => s.CleanedUp),
@@ -204,12 +194,10 @@ public class CancellationTests : Test
                     Assert.Fail("Force failure");
                 })
                 .Load().Simulations((context, simulations) => simulations.OneTimeLoad(3))
-                .Load().AssertWhileRunning((context, stats) =>
-                {
-                    Assert.AreEqual(0, stats.Failed.Count);
-                });
+                .Load().AssertWhileRunning((context, asserts) => asserts
+                    .Failed.Count(equal: 0));
         }
-        catch (AssertFailedException)
+        catch (LoadAssertException)
         {
             // Expected
         }

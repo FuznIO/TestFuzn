@@ -11,7 +11,7 @@ jobs:
     env:
       TESTFUZN_COCKPIT_URL: https://cockpit.example.com
       TESTFUZN_COCKPIT_API_KEY: ${{ secrets.COCKPIT_API_KEY }}
-      TESTFUZN_COCKPIT_SUITE: Load tests
+      TESTFUZN_COCKPIT_SUITE: load-tests
     steps:
       - uses: actions/checkout@v4
       - run: dotnet build MyTests/MyTests.csproj -c Release
